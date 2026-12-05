@@ -30,13 +30,17 @@ It does not create `/etc/goblin-speaks/config.yml`; see [Getting Started](../get
 
 ## The Launcher Script
 
-The service runs [`launcher.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/launcher.sh), which:
+The service runs [`launcher.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/launcher.sh), which starts the application with the `run` command. It does not check for updates.
 
-1. Looks up the newest release on GitHub
-2. Downloads it and tries to install it with `apt`. The script runs as the `goblin` user without `sudo`, so unless that user has been given the rights, this step fails and the installed version is kept
-3. Starts the application with the `run` command
+## Updating
 
-To update by hand, use [`goblin-speaks update`](cli.md#update).
+Updates are manual. From an account with `sudo` rights, run:
+
+```bash
+goblin-speaks update
+```
+
+This installs the newest release (pre-releases included) and restarts the service. See [`update`](cli.md#update).
 
 ## The Systemd Service
 
