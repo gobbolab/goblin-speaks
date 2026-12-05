@@ -10,7 +10,7 @@ activators:
   greeting_sensor:
     type: gpiozero_button
     sequence: greeting
-    trigger_pin: 17
+    trigger_pin: 4
 
 audio_player:
   sound_banks:

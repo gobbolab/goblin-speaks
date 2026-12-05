@@ -3,6 +3,19 @@ import motor
 from src.config import Config
 from dispenser.base import Dispenser
 
+def _board_pin(value):
+    """Turn a pin from the config (17, "17" or "D17") into a board pin object."""
+    if not isinstance(value, (int, str)):
+        return value    # already a board pin, as the defaults are
+    name = str(value).strip().upper()
+    if not name.startswith('D'):
+        name = f'D{name}'
+    pin = getattr(board, name, None)
+    if pin is None:
+        raise ValueError(f"Unknown GPIO pin: {value!r}. Use a BCM number such as 17.")
+    return pin
+
+
 class SingleStepperDispenser(Dispenser):
     def __init__(self, config_prefix=None):
         if config_prefix is None:
@@ -25,7 +38,7 @@ class SingleStepperDispenser(Dispenser):
         self.retract_steps  = get_conf('retract_steps', 512)
         self.step_delay     = get_conf('step_delay', 0.002)
 
-        self.motor = motor.Stepper(pin1, pin2, pin3, pin4)
+        self.motor = motor.Stepper(*map(_board_pin, (pin1, pin2, pin3, pin4)))
 
         print(f"Pin_1: {pin1}")
         print(f"Pin_2: {pin2}")

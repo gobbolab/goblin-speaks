@@ -13,7 +13,7 @@ description: GPIO, power and IR sensor wiring for the two-motor card dispenser.
 
 ## Connections
 
-GPIO numbers are **BCM** numbers. The default pins avoid those in the goblin-speaks sample config (17 and 21) and the I2C pins (2 and 3). You can change them in the [config](../../software/component-classes/two-motor-card.md#configuration).
+GPIO numbers are **BCM** numbers. The default pins avoid those in the goblin-speaks sample config (4 and 21) and the I2C pins (2 and 3). You can change them in the [config](../../software/component-classes/two-motor-card.md#configuration).
 
 | BCM GPIO | Header pin | Connects to |
 |---|---|---|
