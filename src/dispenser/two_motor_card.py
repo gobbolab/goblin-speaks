@@ -128,8 +128,11 @@ class TwoMotorCardDispenser(Dispenser):
         self.pick_after = conf('pick_after_mm', 12)          # pick on until the exit rollers have it
         self.clear_limit = conf('clear_limit_mm', 140)
         self.eject = conf('eject_mm', 20)   # 20 drops the card out; 3 holds it in the exit rollers
+        self.debug = conf('debug', False)   # print a timeline after each card
         self.last_result = None
+        self._timeline = None
 
+        print(f"Debug Timeline: {'on' if self.debug else 'off'}")
         print(f"Pick Pins: {pick_pins}")
         print(f"Exit Pins: {exit_pins}")
         print(f"Beam Pin: {beam_pin} ({'blocked' if self._blocked() else 'clear'})")
@@ -137,6 +140,43 @@ class TwoMotorCardDispenser(Dispenser):
 
     def _blocked(self):
         return not self.beam.is_active
+
+    # ----- debug timeline -----
+    # Events are stored while the motors run and printed afterwards,
+    # so that printing does not disturb the step timing.
+
+    def _start_timeline(self):
+        self._timeline = [] if self.debug else None
+        self._origin = (time.monotonic(), self.pick.steps, self.exit.steps)
+        self._beam_was = None
+
+    def _log(self, event):
+        if self._timeline is None:
+            return
+        start, pick_mark, exit_mark = self._origin
+        self._timeline.append((time.monotonic() - start, self.pick.mm_since(pick_mark),
+                               self.exit.mm_since(exit_mark), event))
+
+    def _beam(self):
+        """Read the beam, logging each change."""
+        blocked = self._blocked()
+        if blocked != self._beam_was:
+            self._beam_was = blocked
+            self._log(f"beam {'BLOCKED' if blocked else 'CLEAR'}")
+        return blocked
+
+    def _stop(self, name, motor, why):
+        if motor.running:
+            motor.stop()
+            self._log(f"{name} motor stop ({why})")
+
+    def _print_timeline(self):
+        if self._timeline is None:
+            return
+        print("  time s  pick mm  exit mm  event")
+        for seconds, pick_mm, exit_mm, event in self._timeline:
+            print(f"  {seconds:6.3f}  {pick_mm:7.1f}  {exit_mm:7.1f}  {event}")
+        self._timeline = None
 
     def _spin(self):
         now = time.monotonic()
@@ -148,42 +188,52 @@ class TwoMotorCardDispenser(Dispenser):
 
     def _report(self, result, detail=""):
         self.last_result = result
+        self._log(f"result: {result}{detail}")
         print(f"Card dispenser: {result}{detail}")
 
     def _dispense_one(self):
-        if self._blocked():
-            self._report("jam, beam already blocked")
-            return
-
+        self._start_timeline()
         pick, exit_ = self.pick, self.exit
         try:
+            if self._beam():
+                self._report("jam, beam already blocked")
+                return
+
             mark = exit_.steps
             exit_.start()
+            self._log("exit motor start")
             while exit_.mm_since(mark) < 2:                 # exit rollers first
                 self._spin()
 
             mark = pick.steps
             pick.start()
-            while not self._blocked():
+            self._log("pick motor start")
+            while not self._beam():
                 self._spin()
                 if pick.mm_since(mark) > self.pick_limit:
                     self._report("no card")
                     return
 
             pick_mark, exit_mark = pick.steps, exit_.steps
-            while self._blocked():
+            while self._beam():
                 self._spin()
                 if pick.running and pick.mm_since(pick_mark) >= self.pick_after:
-                    pick.stop()
+                    self._stop("pick", pick, f"{self.pick_after} mm after the beam blocked")
                 if exit_.mm_since(exit_mark) > self.clear_limit:
                     self._report("jam")
                     return
-            length = exit_.mm_since(exit_mark) - self.length_offset
-            pick.stop()
+            travel = exit_.mm_since(exit_mark)
+            length = travel - self.length_offset
+            self._log(f"card length {travel:.1f} - {self.length_offset} offset = {length:.1f} mm")
+            self._stop("pick", pick, "card cleared the beam")
 
             mark = exit_.steps
+            self._log(f"eject {self.eject} mm")
             while exit_.mm_since(mark) < self.eject:
                 self._spin()
+                if self._timeline is not None:
+                    self._beam()    # log anything following the card
+            self._stop("exit", exit_, "eject done")
 
             if length > self.card_length + self.tolerance:
                 result = "double feed"
@@ -192,9 +242,14 @@ class TwoMotorCardDispenser(Dispenser):
             else:
                 result = "dealt"
             self._report(result, f" (length {length:.1f} mm)")
+        except BaseException as error:
+            self._log(f"interrupted by {type(error).__name__}")
+            raise
         finally:
             pick.off()
             exit_.off()
+            self._log("coils released")
+            self._print_timeline()
 
     # ----- diagnostics -----
 
@@ -267,11 +322,12 @@ class TwoMotorCardDispenser(Dispenser):
         print(f"Watching the beam for {BEAM_WATCH_SECONDS} s. Slide a card into the gap, then take it out.")
         print("Expect CLEAR -> BLOCKED -> CLEAR.")
         last = None
-        end = time.monotonic() + BEAM_WATCH_SECONDS
+        start = time.monotonic()
+        end = start + BEAM_WATCH_SECONDS
         while time.monotonic() < end:
             state = "BLOCKED" if self._blocked() else "CLEAR"
             if state != last:
-                print(f"  {state}")
+                print(f"  {time.monotonic() - start:6.2f} s  {state}")
                 last = state
             time.sleep(0.02)
         print("If it never changed, check that the emitter is lit (a phone camera can show it),")
@@ -315,7 +371,11 @@ class TwoMotorCardDispenser(Dispenser):
         self._jog([(self.pick, mm, TEST_RATE), (self.exit, mm, exit_rate)])
 
     def _test_dispense(self):
-        self.dispense(1)
+        debug, self.debug = self.debug, True    # always show the timeline here
+        try:
+            self.dispense(1)
+        finally:
+            self.debug = debug
         print(f"Result: {self.last_result}")
 
     def shutdown(self):

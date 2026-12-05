@@ -66,9 +66,18 @@ components:
 | `pick_after_mm` | `12` | Extra pick travel after the beam blocks |
 | `clear_limit_mm` | `140` | Exit travel with the beam blocked before `jam` |
 | `eject_mm` | `20` | Exit travel after the card clears the beam; `3` holds the card |
+| `debug` | `false` | Print a [timeline](#debug-timeline) after each card |
 | `dispense_delay` | `1.0` | *(Base Dispenser)* Seconds between cards when `count` is more than 1 |
 
 Distances use calculated figures of 27.03 steps per mm (pick) and 16.22 (exit). Neither these nor the default offset have been measured. See [calibration](../../hardware/two-motor-card-dispenser/calibration.md#calibrate).
+
+## Debug Timeline
+
+With `debug: true`, each card prints a timeline of motor starts and stops, beam changes, the length calculation and the result. **Dispense one card** in the test menu always shows it.
+
+Each row has the time since the cycle began and the travel of each roller. Travel is calculated from the steps sent to the motor, not measured, so it does not show slip or a stall. The table is printed after the motors stop, so that printing does not disturb their timing.
+
+For the service, view it by [attaching to the application terminal](../raspberry-pi-setup.md#accessing-the-application-terminal).
 
 ## Methods
 

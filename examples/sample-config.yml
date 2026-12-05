@@ -45,6 +45,7 @@ components:
   #   exit_direction: 1
   #   length_offset_mm: 4.6         # raise if single cards read longer than 88.9
   #   eject_mm: 20                  # 20 drops the card out; 3 holds it in the rollers
+  #   debug: false                  # true prints a timeline after each card
 
 sequences:
   fortune:

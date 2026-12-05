@@ -61,6 +61,8 @@ When you have finished:
 sudo systemctl start goblin.service
 ```
 
+**Dispense one card** also prints a [timeline](../../software/component-classes/two-motor-card.md#debug-timeline) of when each motor started and stopped and when the beam changed.
+
 ## Calibrate
 
 !!! note "Starting values are calculated, not measured"

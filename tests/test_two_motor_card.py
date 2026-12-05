@@ -170,3 +170,49 @@ def test_ctrl_c_in_menu_returns_to_menu(make, monkeypatch, capsys):
     d.test()
     assert "Stopped." in capsys.readouterr().out
     assert not any(coils(d))
+
+
+def test_debug_timeline_order(make, capsys):
+    d = make(debug=True)
+    feed_card(d, 88.9)
+    d.dispense()
+    out = capsys.readouterr().out
+    events = ["beam CLEAR", "exit motor start", "pick motor start", "beam BLOCKED",
+              "pick motor stop", "card length", "eject 20 mm", "exit motor stop",
+              "result: dealt", "coils released"]
+    table = out[out.index("time s"):]
+    positions = [table.index(event) for event in events]
+    assert positions == sorted(positions)
+
+
+def test_debug_off_by_default(make, capsys):
+    d = make()
+    feed_card(d, 88.9)
+    d.dispense()
+    assert "time s" not in capsys.readouterr().out
+
+
+def test_debug_timeline_printed_when_interrupted(make, capsys):
+    d = make(debug=True)
+
+    def blocked():
+        if d.pick.steps > 20:
+            raise KeyboardInterrupt
+        return False
+
+    d._blocked = blocked
+    with pytest.raises(KeyboardInterrupt):
+        d.dispense()
+    out = capsys.readouterr().out
+    assert "interrupted by KeyboardInterrupt" in out
+    assert not any(coils(d))
+
+
+def test_menu_dispense_shows_timeline_then_restores_setting(make, monkeypatch, capsys):
+    d = make()
+    feed_card(d, 88.9)
+    answers = iter(["7", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    d.test()
+    assert "time s" in capsys.readouterr().out
+    assert d.debug is False
