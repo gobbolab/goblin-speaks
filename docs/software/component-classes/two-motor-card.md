@@ -1,0 +1,98 @@
+---
+layout: default
+title: TwoMotorCardDispenser Class
+description: The built-in class for the two-motor, IR-sensing card dispenser.
+---
+
+# `TwoMotorCardDispenser` Class
+
+[`TwoMotorCardDispenser`](https://github.com/gobbolab/goblin-speaks/blob/main/src/dispenser/two_motor_card.py) implements the [`Dispenser`](dispenser-interface.md) interface for the [two-motor card dispenser](../../hardware/two-motor-card-dispenser/index.md). Its config class name is `two_motor_card`.
+
+!!! warning "Status: not yet run on hardware"
+    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
+    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
+    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+
+## How It Works
+
+Each card is one cycle:
+
+1. If the beam is already blocked, stop and report a jam. Nothing moves.
+2. Run the exit rollers 2 mm.
+3. Run the pick roller until a card blocks the beam. After `pick_limit_mm` of pick travel with no card, report `no card`.
+4. Keep picking for `pick_after_mm` so the exit rollers have the card, then stop the pick motor.
+5. While the beam stays blocked, count exit roller travel. After `clear_limit_mm`, report `jam`.
+6. Card length is that travel minus `length_offset_mm`.
+7. Run the exit rollers a further `eject_mm`, then classify the length.
+
+The coils are released after every cycle, including when it ends with an error or Ctrl-C.
+
+The class uses [gpiozero](https://gpiozero.readthedocs.io/) rather than the framework's `motor.Stepper`, because both motors must step at the same time while the beam is watched, and `Stepper` moves one motor and blocks until it finishes.
+
+## Wiring
+
+BCM numbers. See [Wiring](../../hardware/two-motor-card-dispenser/wiring.md) for power and the IR parts.
+
+| Config key | Default | Connects to |
+|---|---|---|
+| `pick_pins` | `[5, 6, 13, 26]` | Pick motor driver IN1–IN4 |
+| `exit_pins` | `[22, 23, 24, 25]` | Exit motor driver IN1–IN4 |
+| `beam_pin` | `16` | Phototransistor collector (emitter to ground, internal pull-up) |
+
+## Configuration
+
+All keys are optional and go under the component's entry.
+
+```yaml
+components:
+  card_dispenser:
+    type: dispenser
+    class: two_motor_card
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `pick_pins` | `[5, 6, 13, 26]` | Four BCM pins, IN1 to IN4, pick motor |
+| `exit_pins` | `[22, 23, 24, 25]` | Four BCM pins, IN1 to IN4, exit motor |
+| `beam_pin` | `16` | BCM pin of the IR receiver |
+| `pick_direction` | `-1` | `1` or `-1`; flip if the pick roller runs backwards |
+| `exit_direction` | `1` | `1` or `-1`; flip if the exit rollers run backwards |
+| `step_rate` | `400` | Top speed, full steps per second |
+| `acceleration` | `1500` | Ramp, full steps per second squared |
+| `card_length_mm` | `88.9` | Expected card length |
+| `length_tolerance_mm` | `4.0` | Allowed error either way |
+| `length_offset_mm` | `4.6` | Subtracted from the measured travel. Calibrate this |
+| `pick_limit_mm` | `40` | Pick travel before giving up with `no card` |
+| `pick_after_mm` | `12` | Extra pick travel after the beam blocks |
+| `clear_limit_mm` | `140` | Exit travel with the beam blocked before `jam` |
+| `eject_mm` | `20` | Exit travel after the card clears the beam; `3` holds the card |
+| `dispense_delay` | `1.0` | *(Base Dispenser)* Seconds between cards when `count` is more than 1 |
+
+Distances use calculated figures of 27.03 steps per mm (pick) and 16.22 (exit). Neither these nor the default offset have been measured. See [calibration](../../hardware/two-motor-card-dispenser/calibration.md#calibrate).
+
+## Methods
+
+### `dispense(count=1)`
+
+Deals `count` cards, waiting `dispense_delay` between them. It does not stop early after a failed card, and returns nothing. Each card prints a result line, and the latest result is kept in `last_result`.
+
+### `test()`
+
+An interactive submenu, reached with **Test Dispenser** in [`goblin-speaks menu`](../cli.md#menu): watch the beam, energise one coil at a time on either motor, move either motor forward then back, move both together, deal one card, or go back. See [First run](../../hardware/two-motor-card-dispenser/calibration.md#first-run).
+
+### `shutdown()`
+
+Releases the coils and closes the pins.
+
+## Results
+
+| Printed result | `last_result` | Meaning |
+|---|---|---|
+| `dealt (length … mm)` | `dealt` | Length within tolerance |
+| `double feed (length … mm)` | `double feed` | Longer than expected: probably overlapping cards |
+| `short read (length … mm)` | `short read` | Shorter than expected |
+| `no card` | `no card` | Nothing reached the beam |
+| `jam, beam already blocked` | `jam, beam already blocked` | The beam was blocked before starting; nothing moved |
+| `jam` | `jam` | The beam stayed blocked too long |
+
+Each line starts with `Card dispenser:`. See [Troubleshooting](../../hardware/two-motor-card-dispenser/troubleshooting.md).

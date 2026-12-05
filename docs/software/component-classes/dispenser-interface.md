@@ -8,7 +8,12 @@ description: Details on the Dispenser abstract base class.
 
 The [`Dispenser`](https://github.com/gobbolab/goblin-speaks/blob/main/src/dispenser/base.py) interface provides the core abstraction for all dispensers in the Goblin Speaks framework. 
 
-All specific dispenser implementations (like the `SingleStepperDispenser`) must inherit from this abstract base class and implement its required methods.
+All dispensers inherit from this abstract base class and implement its required methods. The built-in implementations are:
+
+| Config `class` | Class | Hardware |
+|---|---|---|
+| `single_stepper` | [`SingleStepperDispenser`](single-stepper-dispenser.md) | One stepper motor |
+| `two_motor_card` | [`TwoMotorCardDispenser`](two-motor-card.md) | Two stepper motors and an IR beam (not yet run on hardware) |
 
 ## Template Method: `dispense(count=1)`
 
@@ -22,6 +27,10 @@ Custom implementations must provide the following method:
 
 ### `_dispense_one()`
 Performs the actual hardware action to dispense a single item. This is called internally by the `dispense()` template method.
+
+## Optional Method: `test()`
+
+Called by **Test Dispenser** in the [test menu](../cli.md#menu). The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
 
 ## Configuration
 

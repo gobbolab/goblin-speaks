@@ -26,6 +26,8 @@ The stepper motor is driven via the ULN2003 board, which connects to four GPIO p
 | `pin_3` | `D27` | IN3 |
 | `pin_4` | `D22` | IN4 |
 
+Pins are BCM numbers. Set `pin_1` to `pin_4` to use other pins (`17` and `D17` are both accepted). Do not give an activator or another component a pin this dispenser uses.
+
 ## Configuration
 
 When declared in the `components` section (the normal case), all settings go directly under the component's entry. All keys are optional — the defaults listed below will be used if a key is absent.
@@ -36,10 +38,10 @@ components:
     type: dispenser
     class: single_stepper
     dispense_delay: 1.0       # seconds between dispenses when count > 1 (base Dispenser)
-    pin_1: 17             
-    pin_2: 18              
-    pin_3: 27              
-    pin_4: 22              
+    pin_1: 17
+    pin_2: 18
+    pin_3: 27
+    pin_4: 22
     dispense_steps: 2048   
     retract_steps: 512     
     step_delay: 0.002     
@@ -47,7 +49,7 @@ components:
 
 | Key | Default | Description |
 |---|---|---|
-| `pin_1` – `pin_4` | `D17`, `D18`, `D27`, `D22` | GPIO pins connected to the ULN2003 IN1–IN4 inputs |
+| `pin_1` – `pin_4` | `17`, `18`, `27`, `22` | BCM pins connected to the ULN2003 IN1–IN4 inputs |
 | `dispense_steps` | `2048` | Number of stepper steps for the forward stroke. 2048 steps = one full revolution of the 28BYJ-48 in full-step mode. Adjust if your mechanism needs more or less travel. |
 | `retract_steps` | `512` | Number of steps to retract after dispensing. Reduces drag on remaining items and prevents double-feeds. |
 | `step_delay` | `0.002` | Delay in seconds between each motor step. Lower values = faster motor movement. Going too low may cause the motor to stall. |

@@ -1,0 +1,172 @@
+import pytest
+
+from src.config import Config
+from dispenser import DispenserFactory, TwoMotorCardDispenser
+from dispenser import two_motor_card as module
+
+
+class Clock:
+    """Stands in for the time module so a deal runs instantly."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += max(seconds, 1e-4)
+
+
+def set_config(settings):
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"components": {"card_dispenser": settings}}
+
+
+@pytest.fixture
+def make(monkeypatch):
+    monkeypatch.setattr(module, "time", Clock())
+    made = []
+
+    def _make(**settings):
+        set_config(settings)
+        dispenser = DispenserFactory.create("two_motor_card", config_prefix="components.card_dispenser")
+        made.append(dispenser)
+        return dispenser
+
+    yield _make
+    for dispenser in made:
+        dispenser.shutdown()
+    Config._instance = None
+
+
+def feed_card(dispenser, length_mm, arrives_after_mm=10):
+    """Fake beam: a card arrives after some pick travel and has the given measured length."""
+    blocked_at = []
+
+    def blocked():
+        if not blocked_at:
+            if dispenser.pick.mm_since(0) < arrives_after_mm:
+                return False
+            blocked_at.append(dispenser.exit.steps)
+        return dispenser.exit.mm_since(blocked_at[0]) < length_mm + dispenser.length_offset
+
+    dispenser._blocked = blocked
+
+
+def coils(dispenser):
+    return [pin.value for motor in (dispenser.pick, dispenser.exit) for pin in motor.pins]
+
+
+def test_factory_builds_the_built_in(make):
+    assert isinstance(make(), TwoMotorCardDispenser)
+
+
+def test_steps_per_mm(make):
+    d = make()
+    assert d.pick.steps_per_mm == pytest.approx(2038 / (3.14159265 * 24), abs=0.01)
+    assert d.exit.steps_per_mm == pytest.approx(2038 / 2 / (3.14159265 * 20), abs=0.01)
+    d._jog([(d.pick, 10, 100)])
+    d._jog([(d.exit, 10, 100)])
+    assert (d.pick.steps, d.exit.steps) == (270, 162)
+
+
+@pytest.mark.parametrize("direction, sign, expected_index", [(1, 1, 1), (-1, 1, 3), (1, -1, 3), (-1, -1, 1)])
+def test_direction_sign(make, direction, sign, expected_index):
+    d = make(pick_direction=direction)
+    d.pick.start(sign)
+    d.pick.run(module.time.monotonic())
+    assert d.pick.index == expected_index
+    assert tuple(int(p.value) for p in d.pick.pins) == d.pick.SEQUENCE[expected_index]
+
+
+def test_beam_polarity(make):
+    d = make()
+    d.beam.pin.drive_low()      # phototransistor sees light
+    assert not d._blocked()
+    d.beam.pin.drive_high()     # card in the gap
+    assert d._blocked()
+
+
+@pytest.mark.parametrize("length, result", [(88.9, "dealt"), (100.0, "double feed"), (70.0, "short read")])
+def test_classification(make, length, result):
+    d = make()
+    feed_card(d, length)
+    d.dispense()
+    assert d.last_result == result
+    assert not any(coils(d))
+
+
+def test_no_card(make):
+    d = make()
+    d._blocked = lambda: False
+    d.dispense()
+    assert d.last_result == "no card"
+    assert d.pick.mm_since(0) == pytest.approx(40, abs=0.2)
+    assert not any(coils(d))
+
+
+def test_jam_before_start_does_not_move(make):
+    d = make()
+    d._blocked = lambda: True
+    d.dispense()
+    assert d.last_result == "jam, beam already blocked"
+    assert (d.pick.steps, d.exit.steps) == (0, 0)
+
+
+def test_jam_while_dealing(make):
+    d = make()
+    feed_card(d, length_mm=1000)
+    d.dispense()
+    assert d.last_result == "jam"
+    assert not any(coils(d))
+
+
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
+def test_coils_off_after_exception(make, error):
+    d = make()
+    reads = []
+
+    def blocked():
+        reads.append(1)
+        if len(reads) > 50:
+            raise error
+        return False
+
+    d._blocked = blocked
+    with pytest.raises(error):
+        d.dispense()
+    assert d.pick.steps > 0
+    assert not any(coils(d))
+
+
+def test_bad_pin_list(make):
+    with pytest.raises(ValueError, match="pick_pins"):
+        make(pick_pins=[5, 6, 13])
+
+
+def test_menu_moves_and_releases_coils(make, monkeypatch):
+    d = make()
+    answers = iter(["4", "", "5", "41", "6", "15", "2", "7", "9", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    d._blocked = lambda: True
+    d.test()
+    # pick: 10 mm forward and back (4), 15 mm together (6); exit move of 41 mm refused (5)
+    assert d.pick.steps == 270 + 270 + 405
+    assert d.exit.steps == 243
+    assert d.last_result == "jam, beam already blocked"
+    assert not any(coils(d))
+
+
+def test_ctrl_c_in_menu_returns_to_menu(make, monkeypatch, capsys):
+    d = make()
+    answers = iter(["4", "10", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+
+    def interrupt():
+        raise KeyboardInterrupt
+
+    d._spin = interrupt
+    d.test()
+    assert "Stopped." in capsys.readouterr().out
+    assert not any(coils(d))

@@ -1,7 +1,10 @@
 ---
 layout: default
 title: Goblin Speaks Head
-description: TODO
+description: The Goblin Speaks Head. Page coming soon.
 ---
 
-TODO
+# Goblin Speaks Head
+
+!!! info "Status: page coming soon"
+    The build guide for this part has not been written yet. See the [Components Overview](overview.md).

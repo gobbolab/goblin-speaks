@@ -1,0 +1,79 @@
+---
+layout: default
+title: Software and Calibration
+description: Configure, check and calibrate the two-motor card dispenser.
+---
+
+# Software and Calibration
+
+!!! warning "Status: not yet run on hardware"
+    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
+    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
+    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+
+The dispenser uses the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class; no plugin is needed. If your installed version does not list it, [update](../../software/cli.md#update) first.
+
+## Configure
+
+In `/etc/goblin-speaks/config.yml`, replace the `card_dispenser` entry under `components` with this. Sequences that call `card_dispenser.dispense` need no change.
+
+```yaml
+components:
+  card_dispenser:
+    type: dispenser
+    class: two_motor_card
+    pick_pins: [5, 6, 13, 26]     # BCM numbers, to IN1..IN4 of the pick board
+    exit_pins: [22, 23, 24, 25]   # IN1..IN4 of the exit board
+    beam_pin: 16                  # phototransistor collector
+    pick_direction: -1            # flip a sign if that roller runs backwards
+    exit_direction: 1
+    length_offset_mm: 4.6         # raise if single cards read longer than 88.9
+    eject_mm: 20                  # 20 drops the card out; 3 holds it in the rollers
+```
+
+## First run
+
+Stop the service so nothing else holds the pins, then open the test menu:
+
+```bash
+sudo systemctl stop goblin.service
+sudo -u goblin -H goblin-speaks menu
+```
+
+Choose **Test Dispenser (card_dispenser)** and work through the submenu in this order:
+
+| Order | Test | What to look for |
+|---|---|---|
+| 1 | Watch the beam | CLEAR, then BLOCKED with a card in the gap, then CLEAR |
+| 2 | One coil at a time (pick, then exit) | The shaft twitches on each of IN1 to IN4 rather than spinning |
+| 3 | Pick motor: forward, then back | The roller drives forward. On the way back it is expected to stay still or only drag |
+| 4 | Exit motor: forward, then back | Forward, then back |
+| 5 | Both motors together | Both rollers push the same way |
+| 6 | Dispense one card | A result line, ideally `dealt` |
+
+**Forward** means the top surface of the roller moves toward the front (the direction a card travels). The pick roller has a one-way bearing and turns freely by hand in the feed direction, so judge its direction while the motor drives it.
+
+The motor tests run slowly (100 steps per second), move 10 mm unless you ask otherwise (at most 40 mm, or 15 mm with both motors), and release the coils afterwards. Ctrl-C stops a running test.
+
+When you have finished:
+
+```bash
+sudo systemctl start goblin.service
+```
+
+## Calibrate
+
+!!! note "Starting values are calculated, not measured"
+    Steps per mm (27.03 pick, 16.22 exit, from 2038 steps per revolution, a 24 mm pick roller
+    and a 20 mm exit roller with 2:1 gearing), the 4.6 mm card length offset and the deal time of
+    roughly 6 seconds all come from calculation.
+
+1. **Direction.** If a roller runs backwards, flip the sign of `pick_direction` or `exit_direction`.
+2. **Gate.** Start with the gate low. Turn the gate screw clockwise until one card slides under it with light drag.
+3. **Card length.** Deal ten single cards. Each should read about 88.9 mm. Raise `length_offset_mm` if they read long, lower it if they read short.
+4. **Ejection.** `eject_mm: 20` drops the card out; `3` holds it in the rollers.
+5. **Timing.** A deal should take about 6 seconds by calculation.
+
+Restart the test menu after editing the config so the new values load. The steps-per-mm figures are fixed in the code; the length offset is what you adjust to correct the reading.
+
+Finish with the [final checks](assembly.md#final-checks).

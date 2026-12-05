@@ -5,10 +5,45 @@ theme:
     scheme: slate
   features:
     - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+validation:
+  anchors: warn
 
 nav:
   - Home: index.md
-  - Goblin Speaks Example: goblin-speaks-example.md
+  - Getting Started: getting-started.md
+  - Build a Machine:
+      - Goblin Speaks Example: goblin-speaks-example.md
+      - Serial Numbers: serial-numbers.md
+  - Hardware:
+      - Overview: components/overview.md
+      - Card Dispensers:
+          - Choosing a Dispenser: hardware/card-dispensers.md
+          - Single-Motor Card Dispenser: components/goblin-speaks-card-dispenser.md
+          - Two-Motor Card Dispenser:
+              - Overview and Status: hardware/two-motor-card-dispenser/index.md
+              - Bill of Materials: hardware/two-motor-card-dispenser/bom.md
+              - Printing: hardware/two-motor-card-dispenser/printing.md
+              - Assembly Steps: hardware/two-motor-card-dispenser/assembly.md
+              - Animations: hardware/two-motor-card-dispenser/animations.md
+              - Wiring: hardware/two-motor-card-dispenser/wiring.md
+              - Software and Calibration: hardware/two-motor-card-dispenser/calibration.md
+              - Troubleshooting: hardware/two-motor-card-dispenser/troubleshooting.md
+      - Animatronic Body: components/goblin-speaks-animatronic-body.md
+      - Head: components/goblin-speaks-head.md
+      - Coin Reader: components/goblin-speaks-coin-reader.md
   - Software:
       - Overview: software/overview.md
       - Configuration: software/configuration.md
@@ -18,9 +53,5 @@ nav:
       - Component Classes:
           - Dispenser Interface: software/component-classes/dispenser-interface.md
           - SingleStepperDispenser: software/component-classes/single-stepper-dispenser.md
+          - TwoMotorCardDispenser: software/component-classes/two-motor-card.md
       - Plugins: software/plugins.md
-  - Physical Components:
-      - Overview: components/overview.md
-      - Goblin Speaks Animatronic Body: components/goblin-speaks-animatronic-body.md
-      - Goblin Speaks Card Dispenser: components/goblin-speaks-card-dispenser.md
-      - Goblin Speaks Head: components/goblin-speaks-head.md

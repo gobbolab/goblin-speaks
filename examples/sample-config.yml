@@ -10,7 +10,7 @@ activators:
   greeting_sensor:
     type: gpiozero_button
     sequence: greeting
-    trigger_pin: 17
+    trigger_pin: 4
 
 audio_player:
   sound_banks:
@@ -32,6 +32,19 @@ components:
     class: single_stepper
     dispense_steps: 2048
     step_delay: 0.0015
+  # Two-motor card dealer (not yet run on hardware). To use it, replace the
+  # card_dispenser entry above with this one. Sequences need no change.
+  # Pins are BCM numbers.
+  # card_dispenser:
+  #   type: dispenser
+  #   class: two_motor_card
+  #   pick_pins: [5, 6, 13, 26]     # to IN1..IN4 of the pick motor's driver board
+  #   exit_pins: [22, 23, 24, 25]   # to IN1..IN4 of the exit motor's driver board
+  #   beam_pin: 16                  # phototransistor collector
+  #   pick_direction: -1            # flip a sign if that roller runs backwards
+  #   exit_direction: 1
+  #   length_offset_mm: 4.6         # raise if single cards read longer than 88.9
+  #   eject_mm: 20                  # 20 drops the card out; 3 holds it in the rollers
 
 sequences:
   fortune:
