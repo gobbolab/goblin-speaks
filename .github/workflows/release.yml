@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - '**.py'
+      - 'src/requirements.txt'
       - '.github/workflows/release.yml'
 
 jobs:
@@ -51,15 +52,15 @@ jobs:
 
       - name: Build with PyInstaller
         run: |
-          # 1. Download the JSON files directly to the GitHub runner workspace
-          curl -o board_imports.json https://raw.githubusercontent.com/adafruit/Adafruit_Blinka/main/src/board_imports.json
-          curl -o microcontroller_imports.json https://raw.githubusercontent.com/adafruit/Adafruit_Blinka/main/src/microcontroller_imports.json
-          
-          # 2. Build with PyInstaller
+          # collect-data and the gpiod metadata are needed by Blinka's startup check;
+          # gpiozero finds its pin factories through its metadata
           python -m PyInstaller \
             --name=goblin-speaks \
             --onedir \
             --collect-submodules=adafruit_blinka \
+            --collect-data=adafruit_blinka \
+            --copy-metadata=gpiod \
+            --copy-metadata=gpiozero \
             --hidden-import=adafruit_servokit \
             --hidden-import=RPi \
             --hidden-import=lgpio \
@@ -68,14 +69,32 @@ jobs:
             --hidden-import=pygame \
             --hidden-import=yaml \
             src/main.py
-            
-          # 3. Force copy the files to the correct dist folder
-          cp board_imports.json dist/goblin-speaks/_internal/
-          cp microcontroller_imports.json dist/goblin-speaks/_internal/
-          
-          # 4. Create the required subfolder and copy the file inside it
+
+          # Copy Blinka's board lists from the installed (pinned) version
+          SITE=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+          cp "$SITE/board_imports.json" "$SITE/microcontroller_imports.json" dist/goblin-speaks/_internal/
           mkdir -p dist/goblin-speaks/_internal/microcontroller
-          cp microcontroller_imports.json dist/goblin-speaks/_internal/microcontroller/
+          cp "$SITE/microcontroller_imports.json" dist/goblin-speaks/_internal/microcontroller/
+
+      # Starts the built app as a pretend Pi with mock pins, so a build that
+      # cannot start is never published. It does not exercise real hardware.
+      - name: Smoke test the build
+        env:
+          BLINKA_FORCECHIP: BCM2XXX
+          BLINKA_FORCEBOARD: RASPBERRY_PI_4B
+          GPIOZERO_PIN_FACTORY: mock
+          SDL_AUDIODRIVER: dummy
+        run: |
+          sudo mkdir -p /etc/goblin-speaks
+          printf '%s\n' \
+            'activators:' \
+            '  coin_reader: {type: gpiozero_button, sequence: deal, trigger_pin: 21}' \
+            'components:' \
+            '  card_dispenser: {type: dispenser, class: two_motor_card}' \
+            'sequences:' \
+            '  deal: [{component: card_dispenser, action: dispense}]' \
+            | sudo tee /etc/goblin-speaks/config.yml
+          echo 0 | timeout 120 dist/goblin-speaks/goblin-speaks menu
 
       - name: Package as .deb
         run: |

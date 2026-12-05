@@ -1,6 +1,8 @@
 RPi.GPIO
 adafruit-circuitpython-servokit
-Adafruit-Blinka
+# Pinned: the release build in .github/workflows/release.yml depends on what these ship
+Adafruit-Blinka==10.4.0
+gpiod==2.6.0
 pygame
 typer
 pyyaml
