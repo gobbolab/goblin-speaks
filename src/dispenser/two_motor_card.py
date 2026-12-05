@@ -1,0 +1,324 @@
+"""Two-motor, front-to-back single-card dealer with an IR beam sensor.
+
+Not yet run on hardware. The steps-per-mm figures, the card length offset and
+the other motion defaults are calculated starting values: calibrate them.
+
+Pin numbers are BCM numbers (gpiozero).
+"""
+import time
+
+from gpiozero import DigitalInputDevice, DigitalOutputDevice
+
+from src.config import Config
+from dispenser.base import Dispenser
+
+
+# Calculated, not measured: 2038 full steps per motor revolution
+PICK_STEPS_PER_MM = 27.03   # 2038 / (pi * 24 mm roller)
+EXIT_STEPS_PER_MM = 16.22   # 2038 / 2 / (pi * 20 mm roller), 2:1 gears
+
+# Limits for the diagnostic moves in test()
+TEST_RATE = 100             # full steps per second
+TEST_DEFAULT_MM = 10.0
+TEST_MAX_MM = 40.0
+TEST_MAX_BOTH_MM = 15.0
+BEAM_WATCH_SECONDS = 20
+
+FORWARD_MEANING = ("Forward means the top surface of the roller moves toward the front "
+                   "(the direction a card travels).")
+
+
+class _Motor:
+    """One 28BYJ-48 on a ULN2003 board, stepped without blocking."""
+
+    # Full-step order for IN1..IN4, the same as the framework's motor.Stepper
+    SEQUENCE = ((1, 1, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1))
+
+    def __init__(self, pins, direction, steps_per_mm, max_rate, accel):
+        self.pins = [DigitalOutputDevice(p) for p in pins]
+        self.direction = 1 if direction >= 0 else -1
+        self.steps_per_mm = steps_per_mm
+        self.max_rate = max_rate
+        self.accel = accel
+        self.index = 0
+        self.steps = 0
+        self.rate = 0.0
+        self.due = 0.0
+        self.running = False
+        self.sign = 1
+        self.limit = max_rate
+
+    def start(self, sign=1, rate=None):
+        """Start from rest. sign -1 runs backwards; rate overrides the top speed."""
+        self.sign = sign
+        self.limit = rate or self.max_rate
+        self.rate = 0.0
+        self.due = time.monotonic()
+        self.running = True
+
+    def stop(self):
+        self.running = False
+
+    def run(self, now):
+        """Take one step if it is due."""
+        if not self.running or now < self.due:
+            return
+        self.index = (self.index + self.direction * self.sign) % len(self.SEQUENCE)
+        for pin, level in zip(self.pins, self.SEQUENCE[self.index]):
+            pin.value = level
+        self.steps += 1
+        # ramp up from rest; timing from `now` means a late step is never followed by a burst
+        self.rate = min(self.limit, (self.rate ** 2 + 2 * self.accel) ** 0.5)
+        self.due = now + 1.0 / self.rate
+
+    def mm_since(self, mark):
+        return (self.steps - mark) / self.steps_per_mm
+
+    def off(self):
+        """Stop and release the coils so the motor stays cool."""
+        self.running = False
+        for pin in self.pins:
+            pin.off()
+
+    def close(self):
+        self.off()
+        for pin in self.pins:
+            pin.close()
+
+
+class TwoMotorCardDispenser(Dispenser):
+    """Pick roller plus geared exit rollers, with a beam that sees each card."""
+
+    def __init__(self, config_prefix=None):
+        if config_prefix is None:
+            super().__init__()
+            prefix = 'dispenser.two_motor_card'
+        else:
+            super().__init__(config_prefix)
+            prefix = config_prefix
+
+        config = Config()
+
+        def conf(key, default):
+            return config.get(f'{prefix}.{key}', default)
+
+        # BCM GPIO numbers
+        pick_pins = conf('pick_pins', [5, 6, 13, 26])
+        exit_pins = conf('exit_pins', [22, 23, 24, 25])
+        beam_pin = conf('beam_pin', 16)
+
+        for key, pins in (('pick_pins', pick_pins), ('exit_pins', exit_pins)):
+            if not isinstance(pins, (list, tuple)) or len(pins) != 4:
+                raise ValueError(f"{prefix}.{key} must be a list of four BCM pin numbers, got {pins!r}")
+
+        rate = conf('step_rate', 400)           # full steps per second
+        accel = conf('acceleration', 1500)      # full steps per second squared
+        self.pick = _Motor(pick_pins, conf('pick_direction', -1),
+                           PICK_STEPS_PER_MM, rate, accel)
+        self.exit = _Motor(exit_pins, conf('exit_direction', 1),
+                           EXIT_STEPS_PER_MM, rate, accel)
+
+        # phototransistor to ground: low while it sees light, high while a card blocks it
+        self.beam = DigitalInputDevice(beam_pin, pull_up=True)
+
+        self.card_length = conf('card_length_mm', 88.9)
+        self.tolerance = conf('length_tolerance_mm', 4.0)
+        self.length_offset = conf('length_offset_mm', 4.6)   # calibrate with single cards
+        self.pick_limit = conf('pick_limit_mm', 40)          # no card after this much pick travel
+        self.pick_after = conf('pick_after_mm', 12)          # pick on until the exit rollers have it
+        self.clear_limit = conf('clear_limit_mm', 140)
+        self.eject = conf('eject_mm', 20)   # 20 drops the card out; 3 holds it in the exit rollers
+        self.last_result = None
+
+        print(f"Pick Pins: {pick_pins}")
+        print(f"Exit Pins: {exit_pins}")
+        print(f"Beam Pin: {beam_pin} ({'blocked' if self._blocked() else 'clear'})")
+        print("")
+
+    def _blocked(self):
+        return not self.beam.is_active
+
+    def _spin(self):
+        now = time.monotonic()
+        self.pick.run(now)
+        self.exit.run(now)
+        due = [m.due for m in (self.pick, self.exit) if m.running]
+        if due:
+            time.sleep(max(0.0, min(due) - time.monotonic()))
+
+    def _report(self, result, detail=""):
+        self.last_result = result
+        print(f"Card dispenser: {result}{detail}")
+
+    def _dispense_one(self):
+        if self._blocked():
+            self._report("jam, beam already blocked")
+            return
+
+        pick, exit_ = self.pick, self.exit
+        try:
+            mark = exit_.steps
+            exit_.start()
+            while exit_.mm_since(mark) < 2:                 # exit rollers first
+                self._spin()
+
+            mark = pick.steps
+            pick.start()
+            while not self._blocked():
+                self._spin()
+                if pick.mm_since(mark) > self.pick_limit:
+                    self._report("no card")
+                    return
+
+            pick_mark, exit_mark = pick.steps, exit_.steps
+            while self._blocked():
+                self._spin()
+                if pick.running and pick.mm_since(pick_mark) >= self.pick_after:
+                    pick.stop()
+                if exit_.mm_since(exit_mark) > self.clear_limit:
+                    self._report("jam")
+                    return
+            length = exit_.mm_since(exit_mark) - self.length_offset
+            pick.stop()
+
+            mark = exit_.steps
+            while exit_.mm_since(mark) < self.eject:
+                self._spin()
+
+            if length > self.card_length + self.tolerance:
+                result = "double feed"
+            elif length < self.card_length - self.tolerance:
+                result = "short read"
+            else:
+                result = "dealt"
+            self._report(result, f" (length {length:.1f} mm)")
+        finally:
+            pick.off()
+            exit_.off()
+
+    # ----- diagnostics -----
+
+    def test(self):
+        """Interactive step-by-step hardware checks, called from the test menu."""
+        actions = {
+            '1': ("Watch the beam", self._test_beam),
+            '2': ("Pick motor: one coil at a time", lambda: self._test_coils('pick', self.pick)),
+            '3': ("Exit motor: one coil at a time", lambda: self._test_coils('exit', self.exit)),
+            '4': ("Pick motor: forward, then back", lambda: self._test_motor('pick', self.pick)),
+            '5': ("Exit motor: forward, then back", lambda: self._test_motor('exit', self.exit)),
+            '6': ("Both motors together, forward", self._test_both),
+            '7': ("Dispense one card and print the result", self._test_dispense),
+        }
+        while True:
+            print("\nTwo-motor card dispenser tests (Ctrl-C stops a running test)")
+            print(FORWARD_MEANING)
+            for key, (description, _) in actions.items():
+                print(f"{key}. {description}")
+            print("0. Back")
+
+            try:
+                choice = input("Enter your choice: ").strip()
+            except (KeyboardInterrupt, EOFError):
+                print("")
+                return
+            if choice == '0':
+                return
+            if choice not in actions:
+                print("Invalid input.")
+                continue
+
+            try:
+                actions[choice][1]()
+            except (KeyboardInterrupt, EOFError):
+                print("\nStopped.")
+            finally:
+                self.pick.off()
+                self.exit.off()
+
+    def _ask_mm(self, maximum):
+        raw = input(f"Distance in mm [{TEST_DEFAULT_MM:g}, max {maximum:g}]: ").strip()
+        try:
+            mm = float(raw) if raw else TEST_DEFAULT_MM
+        except ValueError:
+            mm = 0
+        if not 0 < mm <= maximum:
+            print(f"Enter a number above 0 and no more than {maximum:g}.")
+            return None
+        return mm
+
+    def _jog(self, moves, sign=1):
+        """Run (motor, mm, rate) moves together, then release the coils."""
+        pending = []
+        try:
+            for motor, mm, rate in moves:
+                pending.append((motor, motor.steps + round(mm * motor.steps_per_mm)))
+                motor.start(sign, rate)
+            while pending:
+                self._spin()
+                for motor, target in list(pending):
+                    if motor.steps >= target:
+                        motor.stop()
+                        pending.remove((motor, target))
+        finally:
+            for motor, _, _ in moves:
+                motor.off()
+
+    def _test_beam(self):
+        print(f"Watching the beam for {BEAM_WATCH_SECONDS} s. Slide a card into the gap, then take it out.")
+        print("Expect CLEAR -> BLOCKED -> CLEAR.")
+        last = None
+        end = time.monotonic() + BEAM_WATCH_SECONDS
+        while time.monotonic() < end:
+            state = "BLOCKED" if self._blocked() else "CLEAR"
+            if state != last:
+                print(f"  {state}")
+                last = state
+            time.sleep(0.02)
+        print("If it never changed, check that the emitter is lit (a phone camera can show it),")
+        print("the receiver wiring and beam_pin.")
+
+    def _test_coils(self, name, motor):
+        print(f"{name}: energising one coil at a time, 1 s each. The shaft should twitch, not spin.")
+        try:
+            for number, pin in enumerate(motor.pins, start=1):
+                motor.off()
+                print(f"  IN{number} only")
+                pin.on()
+                time.sleep(1.0)
+        finally:
+            motor.off()
+
+    def _test_motor(self, name, motor):
+        print(FORWARD_MEANING)
+        if motor is self.pick:
+            print("The pick roller has a one-way bearing and turns freely by hand in the feed direction,")
+            print("so judge direction while the motor drives it. On the way back the motor turns but the")
+            print("roller is expected to stay still or only drag.")
+        mm = self._ask_mm(TEST_MAX_MM)
+        if mm is None:
+            return
+        print(f"{name}: {mm:g} mm FORWARD")
+        self._jog([(motor, mm, TEST_RATE)])
+        time.sleep(1.0)
+        print(f"{name}: {mm:g} mm BACK")
+        self._jog([(motor, mm, TEST_RATE)], sign=-1)
+        print(f"If forward was backwards, flip the sign of {name}_direction in the config.")
+
+    def _test_both(self):
+        print(FORWARD_MEANING)
+        mm = self._ask_mm(TEST_MAX_BOTH_MM)
+        if mm is None:
+            return
+        print(f"both: {mm:g} mm FORWARD at matching surface speed. Both rollers should push the same way.")
+        # the exit motor needs fewer steps per mm, so it steps more slowly
+        exit_rate = TEST_RATE * self.exit.steps_per_mm / self.pick.steps_per_mm
+        self._jog([(self.pick, mm, TEST_RATE), (self.exit, mm, exit_rate)])
+
+    def _test_dispense(self):
+        self.dispense(1)
+        print(f"Result: {self.last_result}")
+
+    def shutdown(self):
+        self.pick.close()
+        self.exit.close()
+        self.beam.close()

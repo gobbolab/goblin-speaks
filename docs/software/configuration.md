@@ -12,7 +12,7 @@ The Goblin Speaks machine is configured through a single YAML file located at `/
 
 The `audio` component is always available and does not need to be declared anywhere in the config. It provides access to the [Audio Player](audio-player.md) and its sound banks, and can be referenced directly from any sequence step as `component: audio`.
 
-See [Audio Player](audio-player.md) for details on configuring sound banks and files.
+Sound banks are configured in a top-level `audio_player` section, described in full on the [Audio Player](audio-player.md#configuration-reference) page.
 
 ## Activators
 
@@ -42,7 +42,9 @@ A GPIO button or digital sensor backed by the [gpiozero](https://gpiozero.readth
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `trigger_pin` | `21` | The GPIO pin number to listen on. |
+| `trigger_pin` | `21` | The BCM GPIO number to listen on. The input is pulled up, so the sensor or button connects it to ground. |
+
+Do not reuse a pin that a component uses: `single_stepper` uses GPIO 17, 18, 27 and 22.
 
 ## Components
 
@@ -73,7 +75,7 @@ components:
 | Type | Description | Available Classes |
 |------|-------------|-------------------|
 | `animatronic` | Controls animatronic movement and routines | `gs_body` |
-| `dispenser` | Controls item/prize dispensing mechanisms | `single_stepper` |
+| `dispenser` | Controls item/prize dispensing mechanisms | [`single_stepper`](component-classes/single-stepper-dispenser.md), [`two_motor_card`](component-classes/two-motor-card.md) |
 
 ### Component Names
 

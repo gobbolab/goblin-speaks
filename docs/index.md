@@ -28,6 +28,8 @@ The framework provides several ready to use components like animatronic characte
 Most likely your unique machine will require some components that are not provided directly by the framework.
 For this, a plugin system, allowing you to write a Python file implementing the component's interface — drop it in the plugins directory, and reference it from your config; no need to touch the framework source itself.
 
+**New here? Start with [Getting Started](getting-started.md).**
+
 [Read more about the Software](software/overview.md) · [Read more about Components](components/overview.md)
 
 ## See it in Action

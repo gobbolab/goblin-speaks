@@ -35,7 +35,7 @@ With the config above, the audio player will load sounds from:
 
 ### Sounds Directory
 
-The `sounds_dir` key sets the root directory where sound bank subdirectories are located. It defaults to `~/.goblin-speaks/sounds`. Tilde (`~`) is expanded automatically.
+The `sounds_dir` key sets the root directory where sound bank subdirectories are located. It defaults to `~/.goblin-speaks/sounds`. Tilde (`~`) is expanded automatically, to the home directory of the user running the software: for the installed service that is `/home/goblin/.goblin-speaks/sounds`.
 
 ### Supported Formats
 

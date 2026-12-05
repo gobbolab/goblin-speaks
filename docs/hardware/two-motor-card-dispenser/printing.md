@@ -1,0 +1,55 @@
+---
+layout: default
+title: Printing
+description: Materials, slicer settings and fit checks for the two-motor card dispenser.
+---
+
+# Printing
+
+!!! warning "Status: not yet run on hardware"
+    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
+    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
+    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+
+## Print the coupon first
+
+Print the fit-test coupon (**P1**, `fit_test_coupon.stl`) and confirm each fit, as in [assembly step 1](assembly.md#step-1-test-the-fits), before printing anything else.
+
+To check your own cards before committing to the build, print the card fit gauge (`card_fit_gauge.stl`).
+
+## Material
+
+PETG for every part except the gate lip (**P11**), which is TPU 95A.
+
+## Slicer settings
+
+| Setting | Value |
+|---|---|
+| Layer height | 0.20 mm |
+| Walls | 4 |
+| Infill pattern | Gyroid |
+
+| Infill | Parts |
+|---|---|
+| 20% | Frames (P2, P3), front plate (P4), drive plate (P5), back wall (P6), card floor (P9), follower (P13), fit-test coupon (P1) |
+| 40% | Hubs (P14, P17, P18), gears (P22, P23), pick coupler (P24), spacers (P16, P20, P21), gate (P10), gate bridge (P12), receiver bar (P8), rear base bar (P7) |
+| Solid | Gate lip (P11), a 2.3 mm strip |
+
+## Orientation
+
+- The files are already turned to print without supports. Confirm this in your slicer.
+- The gate bridge (P12) prints upside down, with its two thin fingers standing up.
+- Add a brim to the long idler spacer (P20).
+
+## G-code
+
+G-code sliced for an **Original Prusa MK4S** is available from the project owner. It is for that printer only.
+
+## Fit values
+
+The files use these values. If you print from an earlier set, check them:
+
+| Fit | Value | Why |
+|---|---|---|
+| HF0812 one-way bearing pocket (pick hub and coupon) | 12.05 mm | An 11.9 mm pocket needed sanding and hammer taps on the first printer used |
+| Idler spring outside diameter (bought part H14) | 4 mm | A 4.5 mm spring leaves only 0.1 mm of room in the slot channel |

@@ -1,6 +1,7 @@
 from src.config import Config
 from src.plugin import PluginLoader
 from .single_stepper import SingleStepperDispenser
+from .two_motor_card import TwoMotorCardDispenser
 from .base import Dispenser
 
 class DispenserFactory:
@@ -8,6 +9,7 @@ class DispenserFactory:
 
     _dispensers = {
         'single_stepper': SingleStepperDispenser,
+        'two_motor_card': TwoMotorCardDispenser,
     }
 
     @staticmethod

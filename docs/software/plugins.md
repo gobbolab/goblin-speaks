@@ -15,6 +15,11 @@ When a factory creates a component, it follows this order:
 1. **Built-in components** are checked first (e.g., `single_stepper`, `gs_body`, `gpiozero_button`)
 2. **Plugins** are checked if no built-in component matches the requested type
 
+!!! note "Built-in names take precedence"
+    A plugin with the same filename as a built-in is ignored. If you copied an earlier
+    `two_motor_card.py` plugin into your plugins directory, the built-in
+    [`two_motor_card`](component-classes/two-motor-card.md) is used instead.
+
 Plugins are discovered automatically by scanning a plugins directory for Python files. Each file should contain a class that extends the appropriate abstract base class for its component type.
 
 ## Plugin Directory

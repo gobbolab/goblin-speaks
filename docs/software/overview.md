@@ -38,6 +38,10 @@ The `AudioPlayer` class handles all sound playback for the machine.
 
 [Read more about the Audio Player](audio-player.md)
 
+## Component Classes
+
+Built-in dispensers: [SingleStepperDispenser](component-classes/single-stepper-dispenser.md) and [TwoMotorCardDispenser](component-classes/two-motor-card.md), both based on the [Dispenser interface](component-classes/dispenser-interface.md).
+
 ## Plugins
 
 The framework supports plugins, allowing you to create and use your own custom components without modifying the core codebase. Drop a Python file into the plugins directory and reference it in your config — no need to touch the framework source.

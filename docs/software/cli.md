@@ -12,7 +12,7 @@ The Goblin Speaks software uses [typer](https://typer.tiangolo.com/) to provide 
 
 ### `run`
 
-Starts the machine and begins the main play loop.
+Starts the machine and waits for an activator. It exits if no activators are configured.
 
 ```bash
 goblin-speaks run
@@ -20,20 +20,29 @@ goblin-speaks run
 
 ### `menu`
 
-Launches an interactive test menu that lets you test individual components without running a full play sequence. The menu dynamically lists all components and sequences loaded from your config and allows you to:
+Opens an interactive, numbered test menu. It is built from your config, so the numbers depend on what you have declared:
 
-- Play each sequence defined in `sequences`
-- Test each animatronic
-- Test each dispenser
-- Test audio playback
+| Menu entry | Listed for |
+|---|---|
+| Play Sequence (name) | Each sequence in `sequences` |
+| Test Animatronic (name) | Each animatronic |
+| Test Dispenser (name) | Each dispenser |
+| Test Audio (audio - bank) | Each sound bank |
+| Test Activator (name) | Activators declared under `components` (not those under `activators`) |
+| `0` Exit | Always |
 
 ```bash
-goblin-speaks menu
+sudo systemctl stop goblin.service
+sudo -u goblin -H goblin-speaks menu
 ```
+
+Stop the service first so that two copies are not using the same pins. Activators under `activators` stay live while the menu is open.
+
+**Test Dispenser** depends on the class. `single_stepper` asks how many items to dispense. `two_motor_card` opens a submenu of [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
 ### `update`
 
-Pulls the latest release of Goblin Speaks from GitHub and runs the installer script. After a successful update, the process exits so that systemd can restart it with the new version.
+Pulls the latest release of Goblin Speaks from GitHub and runs the installer script. It runs the setup script with `sudo`; installing the package restarts `goblin.service`.
 
 ```bash
 goblin-speaks update

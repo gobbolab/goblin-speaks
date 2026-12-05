@@ -1,0 +1,50 @@
+---
+layout: default
+title: Wiring
+description: GPIO, power and IR sensor wiring for the two-motor card dispenser.
+---
+
+# Wiring
+
+!!! warning "Status: not yet run on hardware"
+    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
+    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
+    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+
+## Connections
+
+GPIO numbers are **BCM** numbers. The default pins avoid those in the goblin-speaks sample config (17 and 21) and the I2C pins (2 and 3). You can change them in the [config](../../software/component-classes/two-motor-card.md#configuration).
+
+| BCM GPIO | Header pin | Connects to |
+|---|---|---|
+| 5, 6, 13, 26 | 29, 31, 33, 37 | Pick motor driver, IN1 to IN4 |
+| 22, 23, 24, 25 | 15, 16, 18, 22 | Exit motor driver, IN1 to IN4 |
+| 16 | 36 | Phototransistor collector |
+| Ground | any ground pin | Phototransistor emitter, IR LED cathode, driver board negative |
+| 3V3 | 1 | IR LED anode, through the 220 Ω resistor |
+
+## Power
+
+!!! danger "Do not run both motors from the Pi's 5 V pins"
+    Two 28BYJ-48 motors draw about 0.4 A (estimated) on top of everything else on the Pi.
+    Power the driver boards from a **separate 5 V supply** and join its ground to a Pi ground
+    pin (**common ground**). Never power the motors from a microcontroller board's 5 V pin.
+
+Connect the supply's 5 V to the positive power pin of each ULN2003 board, and its ground to the negative pin of each board and to the Pi.
+
+## IR beam
+
+The **clear** LED is the emitter (gate bridge, top). The **dark** part is the phototransistor receiver (receiver bar, bottom).
+
+```text
+3V3 ── 220 Ω ── IR LED ── GND
+GPIO 16 ── collector [phototransistor] emitter ── GND
+```
+
+The software turns on the Pi's internal pull-up on the beam pin. The pin reads **low while the phototransistor sees light** and **high while a card blocks it**. Check your parts' datasheet or listing for which leg is which.
+
+Shield the receiver from room light. The open front lets more light in, so check the receiver where the dealer will run.
+
+## Mounting the driver boards
+
+The design has no mounts for the ULN2003 boards. Fix them wherever your cabinet allows.
