@@ -6,7 +6,7 @@ description: Set up a Raspberry Pi, write a first config, test it and run it.
 
 # Getting Started
 
-This gets a Raspberry Pi running Goblin Speaks with one card dispenser and one button.
+This gets a Raspberry Pi running Goblin Speaks with a card dispenser and a coin reader: drop in a coin, get a card.
 
 ## 1. Set up the Raspberry Pi
 
@@ -27,7 +27,7 @@ sudo nano /etc/goblin-speaks/config.yml
 
 ```yaml
 activators:
-  push_button:
+  coin_reader:
     type: gpiozero_button
     sequence: deal
     trigger_pin: 21
@@ -43,7 +43,11 @@ sequences:
       action: dispense
 ```
 
-Wire the button between GPIO 21 and ground, and the [single-motor dispenser](components/goblin-speaks-card-dispenser.md) driver to the [pins listed here](software/component-classes/single-stepper-dispenser.md#gpio-pin-wiring). The audio player always loads, so the Pi needs a working audio output.
+Wire the [single-motor dispenser](components/goblin-speaks-card-dispenser.md) driver to the [pins listed here](software/component-classes/single-stepper-dispenser.md#gpio-pin-wiring), and the output of the [coin reader](components/goblin-speaks-coin-reader.md) to GPIO 21, sharing a ground with the Pi. Its build guide is not written yet.
+
+The coin reader uses the `gpiozero_button` activator, which turns on the Pi's pull-up and triggers when the pin is **pulled low**. With a bare IR phototransistor (collector to the pin, emitter to ground) the pin goes high while a coin blocks the beam, so the sequence starts as the coin clears it. Do not feed more than 3.3 V into a GPIO pin.
+
+The audio player always loads, so the Pi needs a working audio output.
 
 ## 3. Test it
 
@@ -60,7 +64,7 @@ The [menu](software/cli.md#menu) lists your sequences and a test for each compon
 sudo systemctl start goblin.service
 ```
 
-Press the button to run the sequence. To watch the output, see [Raspberry Pi Setup](software/raspberry-pi-setup.md#accessing-the-application-terminal).
+Drop a coin through the reader to deal a card. To watch the output, see [Raspberry Pi Setup](software/raspberry-pi-setup.md#accessing-the-application-terminal).
 
 ## Next: build a machine
 
