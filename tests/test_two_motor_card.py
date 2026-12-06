@@ -312,3 +312,42 @@ def test_two_motor_fields_match_what_the_class_uses(make):
     assert dict((k, v) for k, v, _ in module.CONFIG_FIELDS)["pick_after_mm"] == 12
     assert d.pick_after == 12 and d.pick_limit == 40 and d.eject == 20
     assert d.config_fields() is module.CONFIG_FIELDS
+
+
+def feed_flickering_card(dispenser, length_mm, gaps, arrives_after_mm=10):
+    """Like feed_card, but the beam also reads clear over each (start, width) gap, in mm along the card."""
+    blocked_at = []
+
+    def blocked():
+        if not blocked_at:
+            if dispenser.pick.mm_since(0) < arrives_after_mm:
+                return False
+            blocked_at.append(dispenser.exit.steps)
+        along = dispenser.exit.mm_since(blocked_at[0])
+        if along >= length_mm + dispenser.length_offset:
+            return False
+        return not any(start <= along < start + width for start, width in gaps)
+
+    dispenser._blocked = blocked
+
+
+def test_brief_beam_flicker_is_not_the_end_of_the_card(make):
+    d = make()
+    feed_flickering_card(d, 88.9, gaps=[(0.5, 1.5)])     # clear for 1.5 mm at the very start
+    d.dispense(1)
+    assert d.last_result == "dealt"
+    assert not any(coils(d))
+
+
+def test_a_long_clear_still_ends_the_card(make):
+    d = make()
+    feed_flickering_card(d, 88.9, gaps=[(30, 8)])        # clear for 8 mm, longer than the grace
+    d.dispense(1)
+    assert d.last_result == "short read"
+
+
+def test_grace_can_be_changed(make):
+    d = make(beam_clear_grace_mm=10)
+    feed_flickering_card(d, 88.9, gaps=[(30, 8)])
+    d.dispense(1)
+    assert d.last_result == "dealt"

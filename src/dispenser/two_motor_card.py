@@ -50,6 +50,7 @@ CONFIG_FIELDS = [
     ("pick_limit_mm", 40, "Pick travel before giving up with 'no card'"),
     ("pick_after_mm", 12, "Extra pick travel after the beam blocks, then the pick motor stops"),
     ("clear_limit_mm", 140, "Exit travel with the beam blocked before reporting a jam"),
+    ("beam_clear_grace_mm", 3, "Exit travel the beam must stay clear to count as the card's end; shorter clears are flicker"),
     ("eject_mm", 20, "Exit travel after the card clears; 20 drops it, 3 holds it in the rollers"),
     ("debug", False, "Print a timeline of motor and beam events after each card"),
 ]
@@ -174,6 +175,7 @@ class TwoMotorCardDispenser(Dispenser):
         self.pick_limit = conf('pick_limit_mm')          # no card after this much pick travel
         self.pick_after = conf('pick_after_mm')          # pick on until the exit rollers have it
         self.clear_limit = conf('clear_limit_mm')
+        self.clear_grace = conf('beam_clear_grace_mm')   # a clear shorter than this is a flicker
         self.eject = conf('eject_mm')   # 20 drops the card out; 3 holds it in the exit rollers
         self.debug = conf('debug')   # print a timeline after each card
         self.last_result = None
@@ -273,19 +275,28 @@ class TwoMotorCardDispenser(Dispenser):
                     return
 
             pick_mark, exit_mark = pick.steps, exit_.steps
-            while self._beam():
+            cleared_at = None       # exit position where the beam went clear, until it stays clear
+            while True:
+                if self._beam():
+                    if cleared_at is not None:
+                        self._log(f"beam blocked again within {self.clear_grace} mm: the card continues")
+                        cleared_at = None
+                elif cleared_at is None:
+                    cleared_at = exit_.steps
+                elif exit_.mm_since(cleared_at) >= self.clear_grace:
+                    break           # clear for the whole grace distance: the card has passed
                 self._spin()
                 if pick.running and pick.mm_since(pick_mark) >= self.pick_after:
                     self._stop("pick", pick, f"{self.pick_after} mm after the beam blocked")
                 if exit_.mm_since(exit_mark) > self.clear_limit:
                     self._report("jam")
                     return
-            travel = exit_.mm_since(exit_mark)
+            travel = (cleared_at - exit_mark) / exit_.steps_per_mm     # to where it first cleared
             length = travel - self.length_offset
             self._log(f"card length {travel:.1f} - {self.length_offset} offset = {length:.1f} mm")
             self._stop("pick", pick, "card cleared the beam")
 
-            mark = exit_.steps
+            mark = cleared_at
             self._log(f"eject {self.eject} mm")
             while exit_.mm_since(mark) < self.eject:
                 self._spin()

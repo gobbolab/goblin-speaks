@@ -22,8 +22,9 @@ Each card is one cycle:
 3. Run the pick roller until a card blocks the beam. After `pick_limit_mm` of pick travel with no card, report `no card`.
 4. Keep picking for `pick_after_mm` so the exit rollers have the card, then stop the pick motor.
 5. While the beam stays blocked, count exit roller travel. After `clear_limit_mm`, report `jam`.
-6. Card length is that travel minus `length_offset_mm`.
-7. Run the exit rollers a further `eject_mm`, then classify the length.
+6. The card has passed when the beam stays clear for `beam_clear_grace_mm` of exit travel. If it blocks again before then, that was a flicker and the card continues.
+7. Card length is the travel up to the first clear, minus `length_offset_mm`.
+8. Run the exit rollers `eject_mm` past that point, then classify the length.
 
 The coils are released after every cycle, including when it ends with an error or Ctrl-C.
 
@@ -67,6 +68,7 @@ components:
 | `pick_limit_mm` | `40` | Pick travel before giving up with `no card` |
 | `pick_after_mm` | `12` | Extra pick travel after the beam blocks |
 | `clear_limit_mm` | `140` | Exit travel with the beam blocked before `jam` |
+| `beam_clear_grace_mm` | `3` | Exit travel the beam must stay clear to count as the end of the card. Shorter clears are ignored as flicker |
 | `eject_mm` | `20` | Exit travel after the card clears the beam; `3` holds the card |
 | `debug` | `false` | Print a [timeline](#debug-timeline) after each card |
 | `dispense_delay` | `1.0` | *(Base Dispenser)* Seconds between cards when `count` is more than 1 |

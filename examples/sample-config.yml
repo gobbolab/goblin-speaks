@@ -44,6 +44,7 @@ components:
   #   pick_direction: -1            # flip a sign if that roller runs backwards
   #   exit_direction: 1
   #   length_offset_mm: 4.6         # raise if single cards read longer than 88.9
+  #   beam_clear_grace_mm: 3        # beam flicker shorter than this is ignored
   #   eject_mm: 20                  # 20 drops the card out; 3 holds it in the rollers
   #   debug: false                  # true prints a timeline after each card
 
