@@ -9,6 +9,7 @@ import os
 import select
 import sys
 import termios
+import threading
 import time
 import tty
 from contextlib import contextmanager
@@ -41,7 +42,14 @@ def _single_keys():
     saved = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd)       # keys arrive one at a time; Ctrl-C still works
-        yield lambda: os.read(fd, 32) if select.select([fd], [], [], 0)[0] else b''
+        def read():
+            if not select.select([fd], [], [], 0)[0]:
+                return b''
+            data = os.read(fd, 32)
+            if not data:
+                raise EOFError("input closed")  # select reports a closed input as readable
+            return data
+        yield read
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 
@@ -149,6 +157,8 @@ class TwoMotorCardDispenser(Dispenser):
         self.debug = conf('debug', False)   # print a timeline after each card
         self.last_result = None
         self._timeline = None
+        # a coin trigger and the test menu share the motors; only one may use them at a time
+        self._in_use = threading.RLock()
 
         print(f"Debug Timeline: {'on' if self.debug else 'off'}")
         print(f"Pick Pins: {pick_pins}")
@@ -210,6 +220,15 @@ class TwoMotorCardDispenser(Dispenser):
         print(f"Card dispenser: {result}{detail}")
 
     def _dispense_one(self):
+        if not self._in_use.acquire(blocking=False):
+            print("Card dispenser: busy, ignoring this request")
+            return
+        try:
+            self._deal_card()
+        finally:
+            self._in_use.release()
+
+    def _deal_card(self):
         self._start_timeline()
         pick, exit_ = self.pick, self.exit
         try:
@@ -301,13 +320,14 @@ class TwoMotorCardDispenser(Dispenser):
                 print("Invalid input.")
                 continue
 
-            try:
-                actions[choice][1]()
-            except (KeyboardInterrupt, EOFError):
-                print("\nStopped.")
-            finally:
-                self.pick.off()
-                self.exit.off()
+            with self._in_use:      # waits for a card that is being dealt
+                try:
+                    actions[choice][1]()
+                except (KeyboardInterrupt, EOFError):
+                    print("\nStopped.")
+                finally:
+                    self.pick.off()
+                    self.exit.off()
 
     def _ask_mm(self, maximum):
         raw = input(f"Distance in mm [{TEST_DEFAULT_MM:g}, max {maximum:g}]: ").strip()

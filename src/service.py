@@ -19,11 +19,23 @@ def _tmux(*args):
     env = _clean_env()
     # the session runs this same packaged app, which must not inherit our runtime state
     env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-    return subprocess.run(command, env=env, capture_output=True, text=True)
+    try:
+        return subprocess.run(command, env=env, capture_output=True, text=True)
+    except FileNotFoundError as error:
+        typer.secho(f"Could not run {command[0]}: {error}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
 
 
 def _running():
-    return _tmux('has-session', '-t', SESSION).returncode == 0
+    result = _tmux('has-session', '-t', SESSION)
+    if result.returncode == 0:
+        return True
+    # tmux exits 1 for "no session" and "no server"; anything else (sudo refused, tmux missing) is an error
+    if 'no server running' in result.stderr or "can't find session" in result.stderr:
+        return False
+    typer.secho(f"Could not check the session: {result.stderr.strip() or 'exit code ' + str(result.returncode)}",
+                fg=typer.colors.RED)
+    raise typer.Exit(code=1)
 
 
 def start():

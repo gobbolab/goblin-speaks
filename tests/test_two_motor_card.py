@@ -239,3 +239,34 @@ def test_run_until_stopped_ignores_beam(make, monkeypatch, capsys, end_with):
     assert d.pick.steps > 0 and d.exit.steps > 0
     assert capsys.readouterr().out.count("Stopped after") == 1
     assert not any(coils(d))
+
+
+def test_request_while_motors_are_in_use_is_ignored(make, capsys):
+    import threading
+    dispenser = make()
+    done = []
+
+    def other_thread():
+        dispenser.dispense(1)
+        done.append(True)
+
+    with dispenser._in_use:
+        thread = threading.Thread(target=other_thread)
+        thread.start()
+        thread.join(timeout=5)
+    assert done == [True]
+    assert "busy" in capsys.readouterr().out
+    assert dispenser.last_result is None
+
+
+def test_run_test_stops_when_input_closes(monkeypatch, make):
+    import os
+    dispenser = make()
+    read, write = os.pipe()
+    os.close(write)     # closed input reads as end of file
+    monkeypatch.setattr(module.sys, "stdin", os.fdopen(read))
+    monkeypatch.setattr(module.termios, "tcgetattr", lambda fd: None)
+    monkeypatch.setattr(module.termios, "tcsetattr", lambda *args: None)
+    monkeypatch.setattr(module.tty, "setcbreak", lambda fd: None)
+    with pytest.raises(EOFError):
+        dispenser._test_run()

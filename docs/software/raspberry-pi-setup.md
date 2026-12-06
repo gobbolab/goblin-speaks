@@ -74,13 +74,13 @@ To view the current status of the Goblin Speaks systemd service:
 systemctl status goblin.service
 ```
 
-To view service logs:
+The application's own output goes to its tmux window, not the system journal. To watch it, attach to the session as described above. The journal only records the service starting and stopping:
 
 ```bash
 sudo journalctl -u goblin.service -f
 ```
 
-The `-f` flag will follow the logs in real-time.
+The `-f` flag will follow the log in real-time.
 
 ### Restarting the Service
 

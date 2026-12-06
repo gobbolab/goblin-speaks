@@ -17,7 +17,11 @@ class SequenceTestMenu:
             for key, (description, _) in menu_options.items():
                 print(f"{key}. {description}")
 
-            choice = input("Enter your choice: ")
+            try:
+                choice = input("Enter your choice: ")
+            except EOFError:
+                print("\nExiting...")
+                break
 
             if choice == "0":
                 print("Exiting...")
@@ -26,7 +30,12 @@ class SequenceTestMenu:
             selected = menu_options.get(choice)
             if selected:
                 _, func = selected
-                func()
+                try:
+                    func()
+                except KeyboardInterrupt:
+                    print("\nInterrupted.")
+                except Exception as error:     # a failing component must not end the session
+                    print(f"Error: {type(error).__name__}: {error}")
             else:
                 print("Invalid input.")
 

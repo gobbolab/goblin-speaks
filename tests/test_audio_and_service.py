@@ -29,14 +29,16 @@ class FakeTmux:
 
     def __call__(self, command, **kwargs):
         self.commands.append(command)
-        code = 0
+        code, err = 0, ""
         if "has-session" in command:
             code = 0 if self.running else 1
+            err = "" if self.running else "no server running on /tmp/tmux-1001/default"
+
         elif "new-session" in command:
             self.running = self.survives
         elif "kill-session" in command:
             self.running = False
-        return subprocess.CompletedProcess(command, code, "", "")
+        return subprocess.CompletedProcess(command, code, "", err)
 
 
 @pytest.fixture
@@ -75,3 +77,13 @@ def test_other_users_go_through_sudo(tmux):
     fake = tmux(user="james", running=True)
     service.stop()
     assert all(command[:3] == ["sudo", "-u", "goblin"] for command in fake.commands)
+
+
+def test_sudo_failure_is_reported_not_treated_as_stopped(monkeypatch, capsys):
+    def refuse(command, **kwargs):
+        return subprocess.CompletedProcess(command, 1, "", "sudo: a password is required")
+    monkeypatch.setattr(service.subprocess, "run", refuse)
+    monkeypatch.setattr(service.getpass, "getuser", lambda: "james")
+    with pytest.raises(typer.Exit):
+        service.stop()
+    assert "password is required" in capsys.readouterr().out
