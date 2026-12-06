@@ -29,7 +29,6 @@ EXIT_STEPS_PER_MM = 16.22   # 2038 / 2 / (pi * 20 mm roller), 2:1 gears
 TEST_RATE = 100             # full steps per second
 TEST_DEFAULT_MM = 10.0
 TEST_MAX_MM = 40.0
-TEST_MAX_BOTH_MM = 15.0
 BEAM_WATCH_SECONDS = 20
 
 FORWARD_MEANING = ("Forward means the top surface of the roller moves toward the front "
@@ -318,8 +317,6 @@ class TwoMotorCardDispenser(Dispenser):
                    guarded(lambda: self._test_motor('pick', self.pick, mm))),
             Action(f"Exit Motor: Move Test ({mm:g} mm forward, {mm:g} mm back)",
                    guarded(lambda: self._test_motor('exit', self.exit, mm))),
-            Action(f"Both Motors: Move Test ({mm:g} mm forward, {mm:g} mm back)",
-                   guarded(lambda: self._test_both(mm))),
             Action("Dispense One Card", guarded(self._test_dispense)),
             Action("Run Both Motors (until stopped, beam not used)", guarded(self._run_until), stoppable=True),
         ]
@@ -332,9 +329,8 @@ class TwoMotorCardDispenser(Dispenser):
             '3': ("Exit Motor: Coil Check", lambda: self._test_coils('exit', self.exit)),
             '4': ("Pick Motor: Move Test", lambda: self._test_motor('pick', self.pick)),
             '5': ("Exit Motor: Move Test", lambda: self._test_motor('exit', self.exit)),
-            '6': ("Both Motors: Move Test", self._test_both),
-            '7': ("Dispense one card and print the result", self._test_dispense),
-            '8': ("Run both motors until stopped (beam not used)", self._test_run),
+            '6': ("Dispense one card and print the result", self._test_dispense),
+            '7': ("Run both motors until stopped (beam not used)", self._test_run),
         }
         while True:
             print("\nTwo-motor card dispenser tests (Ctrl-C stops a running test)")
@@ -432,20 +428,6 @@ class TwoMotorCardDispenser(Dispenser):
             print(f"{name}: {mm:g} mm {'FORWARD' if sign > 0 else 'BACK'}")
             self._jog([(motor, mm, TEST_RATE)], sign=sign)
         print(f"If forward was backwards, flip the sign of {name}_direction in the config.")
-
-    def _test_both(self, mm=None):
-        print(FORWARD_MEANING)
-        mm = mm or self._ask_mm(TEST_MAX_BOTH_MM)
-        if mm is None:
-            return
-        # the exit motor needs fewer steps per mm, so it steps more slowly
-        exit_rate = TEST_RATE * self.exit.steps_per_mm / self.pick.steps_per_mm
-        for index, sign in enumerate((1, -1)):
-            if index:
-                time.sleep(1.0)
-            print(f"both: {mm:g} mm {'FORWARD' if sign > 0 else 'BACK'} at matching surface speed."
-                  + (" Both rollers should push the same way." if sign > 0 else ""))
-            self._jog([(self.pick, mm, TEST_RATE), (self.exit, mm, exit_rate)], sign=sign)
 
     def _test_dispense(self):
         debug, self.debug = self.debug, True    # always show the timeline here

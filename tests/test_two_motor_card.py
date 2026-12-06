@@ -149,13 +149,13 @@ def test_bad_pin_list(make):
 
 def test_menu_moves_and_releases_coils(make, monkeypatch):
     d = make()
-    answers = iter(["4", "", "5", "41", "6", "15", "2", "7", "9", "0"])
+    answers = iter(["4", "", "5", "41", "2", "6", "9", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
     d._blocked = lambda: True
     d.test()
-    # pick: 10 mm forward and back (4), 15 mm together forward and back (6); exit move of 41 mm refused (5)
-    assert d.pick.steps == 270 + 270 + 810
-    assert d.exit.steps == 486
+    # pick: 10 mm forward and back (4); exit move of 41 mm refused (5)
+    assert d.pick.steps == 270 + 270
+    assert d.exit.steps == 0
     assert d.last_result == "jam, beam already blocked"
     assert not any(coils(d))
 
@@ -213,7 +213,7 @@ def test_debug_timeline_printed_when_interrupted(make, capsys):
 def test_menu_dispense_shows_timeline_then_restores_setting(make, monkeypatch, capsys):
     d = make()
     feed_card(d, 88.9)
-    answers = iter(["7", "0"])
+    answers = iter(["6", "0"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
     d.test()
     assert "time s" in capsys.readouterr().out

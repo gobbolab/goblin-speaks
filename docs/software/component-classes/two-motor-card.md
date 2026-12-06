@@ -87,7 +87,7 @@ Deals `count` cards, waiting `dispense_delay` between them. It does not stop ear
 
 ### `test()`
 
-An interactive submenu, used by `goblin-speaks menu --plain`: watch the beam, energise one coil at a time on either motor, move either motor forward then back, move both together, deal one card, run both motors until you stop them (without using the beam), or go back. See [First run](../../hardware/two-motor-card-dispenser/calibration.md#first-run).
+An interactive submenu, used by `goblin-speaks menu --plain`: watch the beam, energise one coil at a time on either motor, move either motor forward then back, deal one card, run both motors until you stop them (without using the beam), or go back. See [First run](../../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
 ### `test_actions()` and `status()`
 
