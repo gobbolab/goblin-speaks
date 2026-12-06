@@ -153,9 +153,9 @@ def test_menu_moves_and_releases_coils(make, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
     d._blocked = lambda: True
     d.test()
-    # pick: 10 mm forward and back (4), 15 mm together (6); exit move of 41 mm refused (5)
-    assert d.pick.steps == 270 + 270 + 405
-    assert d.exit.steps == 243
+    # pick: 10 mm forward and back (4), 15 mm together forward and back (6); exit move of 41 mm refused (5)
+    assert d.pick.steps == 270 + 270 + 810
+    assert d.exit.steps == 486
     assert d.last_result == "jam, beam already blocked"
     assert not any(coils(d))
 

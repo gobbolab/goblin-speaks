@@ -314,11 +314,12 @@ class TwoMotorCardDispenser(Dispenser):
             Action("Beam Check (until stopped)", guarded(self._test_beam), stoppable=True),
             Action("Pick Motor: Coil Check", guarded(lambda: self._test_coils('pick', self.pick))),
             Action("Exit Motor: Coil Check", guarded(lambda: self._test_coils('exit', self.exit))),
-            Action("Pick Motor: Forward", guarded(lambda: self._test_motor('pick', self.pick, mm, (1,)))),
-            Action("Pick Motor: Back", guarded(lambda: self._test_motor('pick', self.pick, mm, (-1,)))),
-            Action("Exit Motor: Forward", guarded(lambda: self._test_motor('exit', self.exit, mm, (1,)))),
-            Action("Exit Motor: Back", guarded(lambda: self._test_motor('exit', self.exit, mm, (-1,)))),
-            Action("Both Motors: Forward", guarded(lambda: self._test_both(mm))),
+            Action(f"Pick Motor: Move Test ({mm:g} mm forward, {mm:g} mm back)",
+                   guarded(lambda: self._test_motor('pick', self.pick, mm))),
+            Action(f"Exit Motor: Move Test ({mm:g} mm forward, {mm:g} mm back)",
+                   guarded(lambda: self._test_motor('exit', self.exit, mm))),
+            Action(f"Both Motors: Move Test ({mm:g} mm forward, {mm:g} mm back)",
+                   guarded(lambda: self._test_both(mm))),
             Action("Dispense One Card", guarded(self._test_dispense)),
             Action("Run Both Motors (until stopped, beam not used)", guarded(self._run_until), stoppable=True),
         ]
@@ -329,9 +330,9 @@ class TwoMotorCardDispenser(Dispenser):
             '1': ("Beam Check", self._test_beam),
             '2': ("Pick Motor: Coil Check", lambda: self._test_coils('pick', self.pick)),
             '3': ("Exit Motor: Coil Check", lambda: self._test_coils('exit', self.exit)),
-            '4': ("Pick motor: forward, then back", lambda: self._test_motor('pick', self.pick)),
-            '5': ("Exit motor: forward, then back", lambda: self._test_motor('exit', self.exit)),
-            '6': ("Both motors together, forward", self._test_both),
+            '4': ("Pick Motor: Move Test", lambda: self._test_motor('pick', self.pick)),
+            '5': ("Exit Motor: Move Test", lambda: self._test_motor('exit', self.exit)),
+            '6': ("Both Motors: Move Test", self._test_both),
             '7': ("Dispense one card and print the result", self._test_dispense),
             '8': ("Run both motors until stopped (beam not used)", self._test_run),
         }
@@ -416,7 +417,7 @@ class TwoMotorCardDispenser(Dispenser):
         finally:
             motor.off()
 
-    def _test_motor(self, name, motor, mm=None, directions=(1, -1)):
+    def _test_motor(self, name, motor, mm=None):
         print(FORWARD_MEANING)
         if motor is self.pick:
             print("The pick roller has a one-way bearing and turns freely by hand in the feed direction,")
@@ -425,7 +426,7 @@ class TwoMotorCardDispenser(Dispenser):
         mm = mm or self._ask_mm(TEST_MAX_MM)
         if mm is None:
             return
-        for index, sign in enumerate(directions):
+        for index, sign in enumerate((1, -1)):
             if index:
                 time.sleep(1.0)
             print(f"{name}: {mm:g} mm {'FORWARD' if sign > 0 else 'BACK'}")
@@ -437,10 +438,14 @@ class TwoMotorCardDispenser(Dispenser):
         mm = mm or self._ask_mm(TEST_MAX_BOTH_MM)
         if mm is None:
             return
-        print(f"both: {mm:g} mm FORWARD at matching surface speed. Both rollers should push the same way.")
         # the exit motor needs fewer steps per mm, so it steps more slowly
         exit_rate = TEST_RATE * self.exit.steps_per_mm / self.pick.steps_per_mm
-        self._jog([(self.pick, mm, TEST_RATE), (self.exit, mm, exit_rate)])
+        for index, sign in enumerate((1, -1)):
+            if index:
+                time.sleep(1.0)
+            print(f"both: {mm:g} mm {'FORWARD' if sign > 0 else 'BACK'} at matching surface speed."
+                  + (" Both rollers should push the same way." if sign > 0 else ""))
+            self._jog([(self.pick, mm, TEST_RATE), (self.exit, mm, exit_rate)], sign=sign)
 
     def _test_dispense(self):
         debug, self.debug = self.debug, True    # always show the timeline here
