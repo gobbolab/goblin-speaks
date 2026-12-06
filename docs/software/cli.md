@@ -95,7 +95,7 @@ Things to know:
 - Changes apply the next time the menu starts, and for the service after `goblin-speaks stop` then `goblin-speaks start`. The running screen is not changed.
 - Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`.
 - The file belongs to root, so a save from the `goblin` account is refused with a hint. Run `sudo chown goblin /etc/goblin-speaks/config.yml` once, or open the menu with `sudo`.
-- Settings are listed for components that declare them (the two-motor card dispenser does). Others show only the keys already in your file, and you can add more with `a`. `type` and `class` are not editable here.
+- All built-in components list every setting with its default, so unset ones show the default value. A plugin appears with the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
 - Sequences and activators are edited in the file directly.
 
 The dispenser's actions depend on the class. `single_stepper` asks how many items to dispense. `two_motor_card` offers [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).

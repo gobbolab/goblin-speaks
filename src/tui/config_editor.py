@@ -73,7 +73,7 @@ class ConfigEditor(ModalScreen):
             if key in current:
                 value = Text(show_value(current[key]), style="bold green")
             else:
-                value = Text(show_value(default) if default is not None else "-", style="dim")
+                value = Text((show_value(default) if default is not None else "-") + "  (default)", style="dim")
             table.add_row(key, value, show_value(default) if key in self.fields else "", text, key=key)
         if keep in keys:
             table.move_cursor(row=keys.index(keep))

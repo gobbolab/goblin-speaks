@@ -7,11 +7,18 @@ from audio.sound_bank import SoundBank
 from terminal_helper import print_header
 
 
+# (key, default, what it does): the settings editor shows these under audio_player
+CONFIG_FIELDS = [
+    ("sounds_dir", "~/.goblin-speaks/sounds", "Folder holding one sub-folder of sounds per bank"),
+    ("sound_banks", {}, "The banks: name -> {mode: random | sequential}"),
+]
+
+
 class AudioPlayer:
     def __init__(self):
         config = Config()
 
-        sounds_dir = config.get('audio_player.sounds_dir', '~/.goblin-speaks/sounds')
+        sounds_dir = config.get('audio_player.sounds_dir', CONFIG_FIELDS[0][1])
         sounds_dir = os.path.expanduser(sounds_dir)
 
         banks_config = config.get('audio_player.sound_banks', {})
@@ -30,6 +37,9 @@ class AudioPlayer:
         for name, bank in self._banks.items():
             print(f"  {name}: {len(bank)} sounds")
         print("")
+
+    def config_fields(self):
+        return CONFIG_FIELDS
 
     @property
     def bank_names(self) -> list[str]:

@@ -4,33 +4,51 @@ from src.config import Config
 import threading
 import time
 
+# (key, default, what it does): the defaults the class uses and the settings editor shows
+CONFIG_FIELDS = [
+    ("arm_pin", 0, "Servo channel (0-15) of the arm"),
+    ("mouth_pin", 1, "Servo channel (0-15) of the mouth"),
+    ("mouth_movement_delay", 0.2, "Seconds between mouth open/close moves"),
+    ("mouth_closed_angle", 70, "Mouth servo angle when closed, in degrees"),
+    ("mouth_open_angle", 180, "Mouth servo angle when open, in degrees"),
+    ("arm_start", 0, "Arm servo start angle, in degrees"),
+    ("arm_end", 10, "Arm servo end angle, in degrees"),
+    ("arm_duration", 0.5, "Seconds for one arm sweep"),
+    ("arm_steps", 200, "Servo steps in one arm sweep (smoothness)"),
+    ("arm_delay", 1, "Seconds to wait between arm sweeps"),
+    ("arm_test_duration", 3, "Seconds the arm test runs"),
+    ("mouth_test_duration", 3, "Seconds the mouth test runs"),
+]
+_DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
+
+
 class GSBody(Animatronic):
     def __init__(self, config_prefix=None):
         config = Config()
         prefix = config_prefix or 'animatronic.gs_body'
 
-        def get_conf(key, default):
-            return config.get(f'{prefix}.{key}', default)
+        def get_conf(key):
+            return config.get(f'{prefix}.{key}', _DEFAULTS[key])
         
         # Load servo pin configuration with defaults
-        self.arm_pin   = get_conf('arm_pin', 0)
-        self.mouth_pin = get_conf('mouth_pin', 1)
+        self.arm_pin   = get_conf('arm_pin')
+        self.mouth_pin = get_conf('mouth_pin')
         
         # Load mouth animation parameters with defaults
-        self.mouth_movement_delay = get_conf('mouth_movement_delay', 0.2)
-        self.mouth_closed_angle   = get_conf('mouth_closed_angle', 70)
-        self.mouth_open_angle     = get_conf('mouth_open_angle', 180)
+        self.mouth_movement_delay = get_conf('mouth_movement_delay')
+        self.mouth_closed_angle   = get_conf('mouth_closed_angle')
+        self.mouth_open_angle     = get_conf('mouth_open_angle')
         
         # Load arm animation parameters with defaults
-        self.arm_start    = get_conf('arm_start', 0)
-        self.arm_end      = get_conf('arm_end', 10)
-        self.arm_duration = get_conf('arm_duration', 0.5)
-        self.arm_steps    = get_conf('arm_steps', 200)
-        self.arm_delay    = get_conf('arm_delay', 1)
+        self.arm_start    = get_conf('arm_start')
+        self.arm_end      = get_conf('arm_end')
+        self.arm_duration = get_conf('arm_duration')
+        self.arm_steps    = get_conf('arm_steps')
+        self.arm_delay    = get_conf('arm_delay')
         
         # Load test parameters with defaults
-        self.arm_test_duration   = get_conf('arm_test_duration', 3)
-        self.mouth_test_duration = get_conf('mouth_test_duration', 3)
+        self.arm_test_duration   = get_conf('arm_test_duration')
+        self.mouth_test_duration = get_conf('mouth_test_duration')
 
         # --- Log Loaded Values ---
         print("Values Loaded:")
@@ -45,6 +63,9 @@ class GSBody(Animatronic):
         kit = ServoKit(channels=16)
         self.arm = kit.servo[self.arm_pin]
         self.mouth = kit.servo[self.mouth_pin]
+
+    def config_fields(self):
+        return CONFIG_FIELDS
 
     def animate(self, duration: float):
         """
