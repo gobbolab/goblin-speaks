@@ -93,7 +93,7 @@ async def test_editor_changes_saves_and_resets(path):
         await pilot.pause(0.2)
         editor = app.screen
         assert isinstance(editor, ConfigEditor)
-        assert row_value(editor, "size") == "5"             # default shown
+        assert row_value(editor, "size") == "5  (default)"  # default shown
 
         await pilot.press("enter")                          # edit size
         editor.query_one("Input").value = "8"
@@ -104,7 +104,7 @@ async def test_editor_changes_saves_and_resets(path):
         await pilot.press("enter")
         editor.query_one("Input").value = "7"               # a number where a list is expected
         await pilot.press("enter")
-        assert row_value(editor, "pins") == "[1, 2]"        # refused
+        assert row_value(editor, "pins") == "[1, 2]  (default)"   # refused
 
         await pilot.press("escape")                          # cancel the prompt
         await pilot.press("s")
