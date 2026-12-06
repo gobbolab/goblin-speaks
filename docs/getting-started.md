@@ -56,7 +56,7 @@ sudo systemctl stop goblin.service
 sudo -u goblin -H goblin-speaks menu
 ```
 
-The [menu](software/cli.md#menu) lists your sequences and a test for each component. Choose `0` to exit.
+The [test screen](software/cli.md#menu) lists your sequences and the tests for each component. Use the arrow keys and Enter, and press `q` to leave.
 
 ## 4. Run it
 

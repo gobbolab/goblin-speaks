@@ -35,17 +35,30 @@ def run():
         player.shutdown()
 
 @app.command()
-def menu():
-    from sequence import SequenceTestMenu
+def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered text menu instead of the full-screen one.")):
+    """Test components and play sequences."""
     _exit_on_signals()
     player = load_player()
     try:
-        SequenceTestMenu(player).run()
+        _run_menu(player, plain)
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
         player.shutdown()
     sys.exit(0)
+
+def _run_menu(player, plain):
+    # the full-screen menu needs a real terminal; pipes and a missing library get the numbered one
+    if not plain and sys.stdin.isatty() and sys.stdout.isatty():
+        try:
+            from tui import TestApp
+        except ImportError as error:
+            print(f"Full-screen menu unavailable ({error}); using the numbered menu.")
+        else:
+            TestApp(player, __version__).run()
+            return
+    from sequence import SequenceTestMenu
+    SequenceTestMenu(player).run()
 
 @app.command()
 def start():

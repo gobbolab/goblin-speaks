@@ -30,7 +30,27 @@ Performs the actual hardware action to dispense a single item. This is called in
 
 ## Optional Method: `test()`
 
-Called by **Test Dispenser** in the [test menu](../cli.md#menu). The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
+Used by the [test screen](../cli.md#menu) as a single **Run test** action, and by `menu --plain`. The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
+
+## Optional Methods: `test_actions()` and `status()`
+
+For a richer entry in the test screen, add either or both:
+
+```python
+from test_actions import Action
+
+class MyDispenser(Dispenser):
+    def test_actions(self):
+        return [
+            Action("Dispense one", lambda: self.dispense(1)),
+            Action("Run until stopped", self._run_until, stoppable=True),   # called as func(stop_event)
+        ]
+
+    def status(self):
+        return "sensor clear"      # one short line, refreshed twice a second
+```
+
+Actions run in a background thread. Anything they print appears in the log pane. A stoppable action receives a `threading.Event` and must return soon after it is set. Take care to release your hardware when an action ends. Without `test_actions()`, the screen falls back to `test()`.
 
 ## Configuration
 

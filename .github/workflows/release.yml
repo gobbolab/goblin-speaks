@@ -69,6 +69,8 @@ jobs:
             --hidden-import=typer \
             --hidden-import=pygame \
             --hidden-import=yaml \
+            --collect-all=textual \
+            --collect-submodules=rich \
             src/main.py
 
           # Copy Blinka's board lists from the installed (pinned) version
@@ -96,6 +98,12 @@ jobs:
             '  deal: [{component: card_dispenser, action: dispense}]' \
             | sudo tee /etc/goblin-speaks/config.yml
           echo 0 | timeout 120 dist/goblin-speaks/goblin-speaks menu
+
+          # the full-screen menu on a pretend terminal: it must draw, then quit on 'q'
+          export TERM=xterm-256color
+          (sleep 15; printf q) | timeout 120 script -qec \
+            "stty cols 100 rows 30; dist/goblin-speaks/goblin-speaks menu" screen.txt
+          grep -q "Components" screen.txt
 
       - name: Package as .deb
         run: |

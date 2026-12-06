@@ -1,0 +1,103 @@
+import time
+
+import pytest
+
+from test_actions import Action, actions_for
+from tui import TestApp
+
+
+class FakePlayer:
+    sequence_names = ["fortune"]
+
+    def __init__(self, components):
+        self.components = components
+        self.played = []
+
+    def play(self, name):
+        self.played.append(name)
+        print(f"played {name}")
+
+
+class Thing:
+    def status(self):
+        return "beam clear"
+
+    def test_actions(self):
+        def spin(stop):
+            while not stop.is_set():
+                time.sleep(0.01)
+            print("spin stopped")
+        return [Action("Say hi", lambda: print("hi there")), Action("Spin", spin, stoppable=True)]
+
+
+class Plain:
+    def test(self):
+        pass
+
+
+def log_text(app):
+    return "\n".join(line.text for line in app.query_one("#log").lines)
+
+
+async def settle(pilot, until, tries=100):
+    for _ in range(tries):
+        await pilot.pause(0.05)
+        if until():
+            return
+    raise AssertionError("timed out")
+
+
+def test_plain_test_becomes_one_interactive_action():
+    [action] = actions_for(Plain())
+    assert action.interactive and action.label == "Run test"
+
+
+def test_component_without_tests_is_skipped():
+    assert actions_for(object()) == []
+
+
+@pytest.mark.asyncio
+async def test_run_action_shows_output_and_status():
+    app = TestApp(FakePlayer({"thing": Thing()}))
+    async with app.run_test() as pilot:
+        await pilot.press("down", "enter", "enter")      # thing -> actions -> Say hi
+        await settle(pilot, lambda: "hi there" in log_text(app))
+        assert "beam clear" in str(app.query_one("#status").render())
+
+
+@pytest.mark.asyncio
+async def test_sequence_plays_from_first_entry():
+    player = FakePlayer({"thing": Thing()})
+    app = TestApp(player)
+    async with app.run_test() as pilot:
+        await pilot.press("enter", "enter")              # Sequences -> Play fortune
+        await settle(pilot, lambda: "played fortune" in log_text(app))
+        assert player.played == ["fortune"]
+
+
+@pytest.mark.asyncio
+async def test_stoppable_action_toggles_and_escape_stops():
+    app = TestApp(FakePlayer({"thing": Thing()}))
+    async with app.run_test() as pilot:
+        await pilot.press("down", "enter", "down", "enter")    # start Spin
+        await settle(pilot, lambda: app._current is not None)
+        await pilot.press("enter")                              # Enter again stops it
+        await settle(pilot, lambda: app._current is None)
+        assert "spin stopped" in log_text(app)
+
+        await pilot.press("enter")
+        await settle(pilot, lambda: app._current is not None)
+        await pilot.press("escape")
+        await settle(pilot, lambda: app._current is None)
+
+
+@pytest.mark.asyncio
+async def test_second_action_while_busy_is_refused():
+    app = TestApp(FakePlayer({"thing": Thing()}))
+    async with app.run_test() as pilot:
+        await pilot.press("down", "enter", "down", "enter")    # Spin running
+        await settle(pilot, lambda: app._current is not None)
+        await pilot.press("up", "enter")                        # Say hi
+        await settle(pilot, lambda: "Busy with 'Spin'" in log_text(app))
+        await pilot.press("escape")
+        await settle(pilot, lambda: app._current is None)

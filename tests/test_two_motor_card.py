@@ -270,3 +270,38 @@ def test_run_test_stops_when_input_closes(monkeypatch, make):
     monkeypatch.setattr(module.tty, "setcbreak", lambda fd: None)
     with pytest.raises(EOFError):
         dispenser._test_run()
+
+
+def test_screen_actions_run_without_prompts_and_release_coils(make, monkeypatch):
+    dispenser = make()
+    monkeypatch.setattr("builtins.input", lambda prompt="": pytest.fail("asked for input"))
+    feed_card(dispenser, 88.9)
+    import threading
+    for action in dispenser.test_actions():
+        stop = threading.Event()
+        if action.stoppable:
+            stop.set()      # stoppable ones run until told to stop
+            action.func(stop)
+        else:
+            action.func()
+        assert not any(coils(dispenser)), action.label
+
+
+def test_run_until_stops_and_reports(make, capsys):
+    import threading
+    dispenser = make()
+    stop = threading.Event()
+    original = dispenser._spin
+    count = []
+
+    def spin():
+        original()
+        count.append(1)
+        if len(count) == 200:
+            stop.set()
+
+    dispenser._spin = spin
+    dispenser._run_until(stop)
+    assert "Stopped after" in capsys.readouterr().out
+    assert not any(coils(dispenser))
+    assert dispenser.status().startswith("beam")

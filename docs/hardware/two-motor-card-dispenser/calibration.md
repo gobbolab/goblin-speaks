@@ -40,7 +40,7 @@ sudo systemctl stop goblin.service
 sudo -u goblin -H goblin-speaks menu
 ```
 
-Choose **Test Dispenser (card_dispenser)** and work through the submenu in this order:
+Select **card_dispenser**, press Enter, and work through its actions in this order:
 
 | Order | Test | What to look for |
 |---|---|---|
@@ -53,9 +53,9 @@ Choose **Test Dispenser (card_dispenser)** and work through the submenu in this 
 
 **Forward** means the top surface of the roller moves toward the front (the direction a card travels). The pick roller has a one-way bearing and turns freely by hand in the feed direction, so judge its direction while the motor drives it.
 
-The motor tests run slowly (100 steps per second), move 10 mm unless you ask otherwise (at most 40 mm, or 15 mm with both motors), and release the coils afterwards. Ctrl-C stops a running test.
+The motor tests run slowly (100 steps per second), move 10 mm, and release the coils afterwards. **Watch the beam** keeps going until you stop it, and its CLEAR and BLOCKED changes appear in the log with the time they happened. Esc stops a running test. With `menu --plain` the same tests are a numbered submenu that asks for a distance (at most 40 mm, or 15 mm with both motors); Ctrl-C stops a running test there.
 
-**Run both motors until stopped** ignores the beam, which is useful if the IR parts are not working yet. Press Enter to start, Enter to stop and Esc to go back. It runs at normal speed and keeps feeding cards until you stop it.
+**Run both motors until stopped** ignores the beam, which is useful if the IR parts are not working yet. Press Enter on it to start and Enter again (or Esc) to stop. It runs at normal speed and keeps feeding cards until you stop it.
 
 When you have finished:
 

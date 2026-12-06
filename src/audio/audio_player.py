@@ -75,6 +75,12 @@ class AudioPlayer:
             time.sleep(duration)
         return duration
 
+    def test_actions(self):
+        """One entry per sound bank, for the test screen."""
+        from test_actions import Action
+        return [Action(f"Play {name} ({len(self._banks[name])} sounds)", lambda n=name: self.play(n))
+                for name in self._banks]
+
     def test(self):
         """Interactive submenu to play one sound bank at a time, used by the test menu."""
         if not self._banks:

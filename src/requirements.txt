@@ -8,3 +8,4 @@ typer
 pyyaml
 gpiozero
 rpi-lgpio
+textual

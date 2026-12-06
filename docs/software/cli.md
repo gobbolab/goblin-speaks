@@ -40,16 +40,33 @@ Both work as the `goblin` user. From another account they use `sudo`, which may 
 
 ### `menu`
 
-Opens an interactive, numbered test menu. It is built from your config, so the numbers depend on what you have declared:
+Opens the test screen, a full-screen console built from your config:
 
-| Menu entry | Listed for |
+```
+┌ Components ───────┐┌ Actions ───────────────────────────────┐
+│ Sequences         ││ Watch the beam                         │
+│ card_dispenser    ││ Pick motor: one coil at a time         │
+│ audio             ││ ...                                    │
+└───────────────────┘├ Status ────────────────────────────────┤
+                     │ beam clear   pick idle   exit idle     │
+┌ Log ─────────────────────────────────────────────────────────┐
+│ > Dispense one card and print the result                     │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| Key | Does |
 |---|---|
-| Play Sequence (name) | Each sequence in `sequences` |
-| Test Animatronic (name) | Each animatronic |
-| Test Dispenser (name) | Each dispenser |
-| Test Audio (audio) | Always. Opens a submenu with one entry per sound bank |
-| Test Activator (name) | Activators declared under `components` (not those under `activators`) |
-| `0` Exit | Always |
+| Up, Down | Move in the current list |
+| Enter | In Components: go to its actions. In Actions: run the highlighted one |
+| Left, Right, Tab | Switch between the two lists |
+| Esc | Stop the running action (or press Enter on it again) |
+| q | Quit |
+
+Left: **Sequences** (one *Play* action per sequence) and each component that offers tests. Right: the selected component's actions. Under them, a **Status** line is refreshed twice a second for components that report one (the card dispenser shows the beam, both motors and the last result). The **Log** shows everything the machine prints, including sequences started by a coin while you test. Only one action runs at a time.
+
+Some actions run until stopped. While one runs it is marked with a square (■). A component that has only the older `test()` method gets one **Run test** action; the screen steps aside while it asks its questions in the terminal, then comes back.
+
+If the terminal is not interactive (a pipe, for example), or you pass `--plain`, you get the older numbered menu instead, with one numbered entry per sequence and component and `0` to exit.
 
 ```bash
 goblin-speaks stop
@@ -58,7 +75,7 @@ sudo -u goblin -H goblin-speaks menu
 
 Stop the machine first so that two copies are not using the same pins. Activators under `activators` stay live while the menu is open.
 
-**Test Dispenser** depends on the class. `single_stepper` asks how many items to dispense. `two_motor_card` opens a submenu of [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
+The dispenser's actions depend on the class. `single_stepper` asks how many items to dispense. `two_motor_card` offers [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
 ### `update`
 

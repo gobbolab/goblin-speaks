@@ -18,6 +18,7 @@ from gpiozero import DigitalInputDevice, DigitalOutputDevice
 
 from src.config import Config
 from dispenser.base import Dispenser
+from test_actions import Action
 
 
 # Calculated, not measured: 2038 full steps per motor revolution
@@ -290,6 +291,38 @@ class TwoMotorCardDispenser(Dispenser):
 
     # ----- diagnostics -----
 
+    def status(self):
+        def motor(m):
+            return 'running' if m.running else 'idle'
+        return (f"beam {'BLOCKED' if self._blocked() else 'clear'}   pick {motor(self.pick)}   "
+                f"exit {motor(self.exit)}   last result: {self.last_result or '-'}")
+
+    def test_actions(self):
+        """Entries for the test screen. Distances are fixed; the plain menu asks for them."""
+        def guarded(func):
+            def run(*args):
+                with self._in_use:      # waits for a card that is being dealt
+                    try:
+                        func(*args)
+                    finally:
+                        self.pick.off()
+                        self.exit.off()
+            return run
+
+        mm = TEST_DEFAULT_MM
+        return [
+            Action("Watch the beam", guarded(self._test_beam), stoppable=True),
+            Action("Pick motor: one coil at a time", guarded(lambda: self._test_coils('pick', self.pick))),
+            Action("Exit motor: one coil at a time", guarded(lambda: self._test_coils('exit', self.exit))),
+            Action(f"Pick motor: {mm:g} mm forward, then back",
+                   guarded(lambda: self._test_motor('pick', self.pick, mm))),
+            Action(f"Exit motor: {mm:g} mm forward, then back",
+                   guarded(lambda: self._test_motor('exit', self.exit, mm))),
+            Action(f"Both motors together: {mm:g} mm forward", guarded(lambda: self._test_both(mm))),
+            Action("Dispense one card and print the result", guarded(self._test_dispense)),
+            Action("Run both motors until stopped (beam not used)", guarded(self._run_until), stoppable=True),
+        ]
+
     def test(self):
         """Interactive step-by-step hardware checks, called from the test menu."""
         actions = {
@@ -357,13 +390,13 @@ class TwoMotorCardDispenser(Dispenser):
             for motor, _, _ in moves:
                 motor.off()
 
-    def _test_beam(self):
-        print(f"Watching the beam for {BEAM_WATCH_SECONDS} s. Slide a card into the gap, then take it out.")
-        print("Expect CLEAR -> BLOCKED -> CLEAR.")
+    def _test_beam(self, stop=None):
+        """Print each beam change; for BEAM_WATCH_SECONDS, or until stop is set."""
+        print("Slide a card into the gap, then take it out. Expect CLEAR -> BLOCKED -> CLEAR.")
         last = None
         start = time.monotonic()
-        end = start + BEAM_WATCH_SECONDS
-        while time.monotonic() < end:
+        end = None if stop else start + BEAM_WATCH_SECONDS
+        while (end is None or time.monotonic() < end) and not (stop and stop.is_set()):
             state = "BLOCKED" if self._blocked() else "CLEAR"
             if state != last:
                 print(f"  {time.monotonic() - start:6.2f} s  {state}")
@@ -383,13 +416,13 @@ class TwoMotorCardDispenser(Dispenser):
         finally:
             motor.off()
 
-    def _test_motor(self, name, motor):
+    def _test_motor(self, name, motor, mm=None):
         print(FORWARD_MEANING)
         if motor is self.pick:
             print("The pick roller has a one-way bearing and turns freely by hand in the feed direction,")
             print("so judge direction while the motor drives it. On the way back the motor turns but the")
             print("roller is expected to stay still or only drag.")
-        mm = self._ask_mm(TEST_MAX_MM)
+        mm = mm or self._ask_mm(TEST_MAX_MM)
         if mm is None:
             return
         print(f"{name}: {mm:g} mm FORWARD")
@@ -399,9 +432,9 @@ class TwoMotorCardDispenser(Dispenser):
         self._jog([(motor, mm, TEST_RATE)], sign=-1)
         print(f"If forward was backwards, flip the sign of {name}_direction in the config.")
 
-    def _test_both(self):
+    def _test_both(self, mm=None):
         print(FORWARD_MEANING)
-        mm = self._ask_mm(TEST_MAX_BOTH_MM)
+        mm = mm or self._ask_mm(TEST_MAX_BOTH_MM)
         if mm is None:
             return
         print(f"both: {mm:g} mm FORWARD at matching surface speed. Both rollers should push the same way.")
@@ -444,6 +477,19 @@ class TwoMotorCardDispenser(Dispenser):
                     self._spin()
             if started is not None:
                 self._end_run(started, marks)
+
+    def _run_until(self, stop):
+        """Run both motors forward, beam ignored, until stop is set."""
+        print(FORWARD_MEANING)
+        marks = (self.pick.steps, self.exit.steps)
+        started = time.monotonic()
+        self.pick.start()
+        self.exit.start()
+        try:
+            while not stop.is_set():
+                self._spin()
+        finally:
+            self._end_run(started, marks)
 
     def _end_run(self, started, marks):
         self.pick.off()

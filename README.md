@@ -26,6 +26,6 @@ Then write `/etc/goblin-speaks/config.yml` and test it with `sudo -u goblin -H g
 
 ## Development
 
-Tests: `pip install pytest gpiozero pyyaml typer && python -m pytest tests`
+Tests: `pip install pytest pytest-asyncio gpiozero pyyaml typer textual && python -m pytest tests`
 
 Docs: `pip install -r requirements.txt && mkdocs serve`
