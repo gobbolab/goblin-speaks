@@ -44,13 +44,13 @@ Opens the test screen, a full-screen console built from your config:
 
 ```
 ┌ Components ───────┐┌ Actions ───────────────────────────────┐
-│ Sequences         ││ Watch the beam                         │
-│ card_dispenser    ││ Pick motor: one coil at a time         │
+│ Sequences         ││ Beam Check (until stopped)             │
+│ card_dispenser    ││ Pick Motor: Coil Check                 │
 │ audio             ││ ...                                    │
 └───────────────────┘├ Status ────────────────────────────────┤
                      │ beam clear   pick idle   exit idle     │
 ┌ Log ─────────────────────────────────────────────────────────┐
-│ > Dispense one card and print the result                     │
+│ > Dispense One Card                     │
 └──────────────────────────────────────────────────────────────┘
 ```
 

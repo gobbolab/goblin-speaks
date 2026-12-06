@@ -311,24 +311,24 @@ class TwoMotorCardDispenser(Dispenser):
 
         mm = TEST_DEFAULT_MM
         return [
-            Action("Watch the beam", guarded(self._test_beam), stoppable=True),
-            Action("Pick motor: one coil at a time", guarded(lambda: self._test_coils('pick', self.pick))),
-            Action("Exit motor: one coil at a time", guarded(lambda: self._test_coils('exit', self.exit))),
-            Action(f"Pick motor: {mm:g} mm forward, then back",
-                   guarded(lambda: self._test_motor('pick', self.pick, mm))),
-            Action(f"Exit motor: {mm:g} mm forward, then back",
-                   guarded(lambda: self._test_motor('exit', self.exit, mm))),
-            Action(f"Both motors together: {mm:g} mm forward", guarded(lambda: self._test_both(mm))),
-            Action("Dispense one card and print the result", guarded(self._test_dispense)),
-            Action("Run both motors until stopped (beam not used)", guarded(self._run_until), stoppable=True),
+            Action("Beam Check (until stopped)", guarded(self._test_beam), stoppable=True),
+            Action("Pick Motor: Coil Check", guarded(lambda: self._test_coils('pick', self.pick))),
+            Action("Exit Motor: Coil Check", guarded(lambda: self._test_coils('exit', self.exit))),
+            Action("Pick Motor: Forward", guarded(lambda: self._test_motor('pick', self.pick, mm, (1,)))),
+            Action("Pick Motor: Back", guarded(lambda: self._test_motor('pick', self.pick, mm, (-1,)))),
+            Action("Exit Motor: Forward", guarded(lambda: self._test_motor('exit', self.exit, mm, (1,)))),
+            Action("Exit Motor: Back", guarded(lambda: self._test_motor('exit', self.exit, mm, (-1,)))),
+            Action("Both Motors: Forward", guarded(lambda: self._test_both(mm))),
+            Action("Dispense One Card", guarded(self._test_dispense)),
+            Action("Run Both Motors (until stopped, beam not used)", guarded(self._run_until), stoppable=True),
         ]
 
     def test(self):
         """Interactive step-by-step hardware checks, called from the test menu."""
         actions = {
-            '1': ("Watch the beam", self._test_beam),
-            '2': ("Pick motor: one coil at a time", lambda: self._test_coils('pick', self.pick)),
-            '3': ("Exit motor: one coil at a time", lambda: self._test_coils('exit', self.exit)),
+            '1': ("Beam Check", self._test_beam),
+            '2': ("Pick Motor: Coil Check", lambda: self._test_coils('pick', self.pick)),
+            '3': ("Exit Motor: Coil Check", lambda: self._test_coils('exit', self.exit)),
             '4': ("Pick motor: forward, then back", lambda: self._test_motor('pick', self.pick)),
             '5': ("Exit motor: forward, then back", lambda: self._test_motor('exit', self.exit)),
             '6': ("Both motors together, forward", self._test_both),
@@ -416,7 +416,7 @@ class TwoMotorCardDispenser(Dispenser):
         finally:
             motor.off()
 
-    def _test_motor(self, name, motor, mm=None):
+    def _test_motor(self, name, motor, mm=None, directions=(1, -1)):
         print(FORWARD_MEANING)
         if motor is self.pick:
             print("The pick roller has a one-way bearing and turns freely by hand in the feed direction,")
@@ -425,11 +425,11 @@ class TwoMotorCardDispenser(Dispenser):
         mm = mm or self._ask_mm(TEST_MAX_MM)
         if mm is None:
             return
-        print(f"{name}: {mm:g} mm FORWARD")
-        self._jog([(motor, mm, TEST_RATE)])
-        time.sleep(1.0)
-        print(f"{name}: {mm:g} mm BACK")
-        self._jog([(motor, mm, TEST_RATE)], sign=-1)
+        for index, sign in enumerate(directions):
+            if index:
+                time.sleep(1.0)
+            print(f"{name}: {mm:g} mm {'FORWARD' if sign > 0 else 'BACK'}")
+            self._jog([(motor, mm, TEST_RATE)], sign=sign)
         print(f"If forward was backwards, flip the sign of {name}_direction in the config.")
 
     def _test_both(self, mm=None):

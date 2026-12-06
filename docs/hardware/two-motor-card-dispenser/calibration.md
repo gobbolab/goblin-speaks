@@ -44,18 +44,18 @@ Select **card_dispenser**, press Enter, and work through its actions in this ord
 
 | Order | Test | What to look for |
 |---|---|---|
-| 1 | Watch the beam | CLEAR, then BLOCKED with a card in the gap, then CLEAR |
-| 2 | One coil at a time (pick, then exit) | The shaft twitches on each of IN1 to IN4 rather than spinning |
-| 3 | Pick motor: forward, then back | The roller drives forward. On the way back it is expected to stay still or only drag |
-| 4 | Exit motor: forward, then back | Forward, then back |
-| 5 | Both motors together | Both rollers push the same way |
-| 6 | Dispense one card | A result line, ideally `dealt` |
+| 1 | Beam Check | CLEAR, then BLOCKED with a card in the gap, then CLEAR |
+| 2 | Pick Motor and Exit Motor: Coil Check | The shaft twitches on each of IN1 to IN4 rather than spinning |
+| 3 | Pick Motor: Forward, then Pick Motor: Back | The roller drives forward. On the way back it is expected to stay still or only drag |
+| 4 | Exit Motor: Forward, then Exit Motor: Back | Forward, then back |
+| 5 | Both Motors: Forward | Both rollers push the same way |
+| 6 | Dispense One Card | A result line, ideally `dealt` |
 
 **Forward** means the top surface of the roller moves toward the front (the direction a card travels). The pick roller has a one-way bearing and turns freely by hand in the feed direction, so judge its direction while the motor drives it.
 
-The motor tests run slowly (100 steps per second), move 10 mm, and release the coils afterwards. **Watch the beam** keeps going until you stop it, and its CLEAR and BLOCKED changes appear in the log with the time they happened. Esc stops a running test. With `menu --plain` the same tests are a numbered submenu that asks for a distance (at most 40 mm, or 15 mm with both motors); Ctrl-C stops a running test there.
+The motor tests run slowly (100 steps per second), move 10 mm, and release the coils afterwards. **Beam Check** keeps going until you stop it, and its CLEAR and BLOCKED changes appear in the log with the time they happened. Esc stops a running test. With `menu --plain` the same tests are a numbered submenu that asks for a distance (at most 40 mm, or 15 mm with both motors); Ctrl-C stops a running test there.
 
-**Run both motors until stopped** ignores the beam, which is useful if the IR parts are not working yet. Press Enter on it to start and Enter again (or Esc) to stop. It runs at normal speed and keeps feeding cards until you stop it.
+**Run Both Motors** ignores the beam, which is useful if the IR parts are not working yet. Press Enter on it to start and Enter again (or Esc) to stop. It runs at normal speed and keeps feeding cards until you stop it.
 
 When you have finished:
 
