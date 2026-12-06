@@ -35,8 +35,8 @@ BCM numbers. See [Wiring](../../hardware/two-motor-card-dispenser/wiring.md) for
 
 | Config key | Default | Connects to |
 |---|---|---|
-| `pick_pins` | `[5, 6, 13, 26]` | Pick motor driver IN1–IN4 |
-| `exit_pins` | `[22, 23, 24, 25]` | Exit motor driver IN1–IN4 |
+| `pick_pins` | `[17, 18, 27, 22]` | Pick motor driver IN1–IN4 |
+| `exit_pins` | `[5, 6, 12, 13]` | Exit motor driver IN1–IN4 |
 | `beam_pin` | `16` | Phototransistor collector (emitter to ground, internal pull-up) |
 
 ## Configuration
@@ -52,8 +52,8 @@ components:
 
 | Key | Default | Description |
 |---|---|---|
-| `pick_pins` | `[5, 6, 13, 26]` | Four BCM pins, IN1 to IN4, pick motor |
-| `exit_pins` | `[22, 23, 24, 25]` | Four BCM pins, IN1 to IN4, exit motor |
+| `pick_pins` | `[17, 18, 27, 22]` | Four BCM pins, IN1 to IN4, pick motor |
+| `exit_pins` | `[5, 6, 12, 13]` | Four BCM pins, IN1 to IN4, exit motor |
 | `beam_pin` | `16` | BCM pin of the IR receiver |
 | `pick_direction` | `-1` | `1` or `-1`; flip if the pick roller runs backwards |
 | `exit_direction` | `1` | `1` or `-1`; flip if the exit rollers run backwards |

@@ -13,15 +13,17 @@ description: GPIO, power and IR sensor wiring for the two-motor card dispenser.
 
 ## Connections
 
-GPIO numbers are **BCM** numbers. The default pins avoid those in the goblin-speaks sample config (4 and 21) and the I2C pins (2 and 3). You can change them in the [config](../../software/component-classes/two-motor-card.md#configuration).
+GPIO numbers are **BCM** numbers, not header pin positions. The default pins leave I2C (2 and 3) free for a servo board and GPIO 21 for a coin reader. You can change them in the [config](../../software/component-classes/two-motor-card.md#configuration).
+
+The pick motor uses GPIO 17, 18, 27 and 22, the same as `single_stepper`, so an existing driver board can stay wired. Do not give anything else those pins.
 
 | BCM GPIO | Header pin | Connects to |
 |---|---|---|
-| 5, 6, 13, 26 | 29, 31, 33, 37 | Pick motor driver, IN1 to IN4 |
-| 22, 23, 24, 25 | 15, 16, 18, 22 | Exit motor driver, IN1 to IN4 |
+| 17, 18, 27, 22 | 11, 12, 13, 15 | Pick motor driver, IN1 to IN4 |
+| 5, 6, 12, 13 | 29, 31, 32, 33 | Exit motor driver, IN1 to IN4 |
 | 16 | 36 | Phototransistor collector |
 | Ground | any ground pin | Phototransistor emitter, IR LED cathode, driver board negative |
-| 3V3 | 1 | IR LED anode, through the 220 Ω resistor |
+| 5 V rail | not a GPIO | IR LED anode, through the 220 Ω resistor. Always on |
 
 ## Power
 
@@ -37,7 +39,7 @@ Connect the supply's 5 V to the positive power pin of each ULN2003 board, and it
 The **clear** LED is the emitter (gate bridge, top). The **dark** part is the phototransistor receiver (receiver bar, bottom).
 
 ```text
-3V3 ── 220 Ω ── IR LED ── GND
+5 V ── 220 Ω ── IR LED ── GND
 GPIO 16 ── collector [phototransistor] emitter ── GND
 ```
 

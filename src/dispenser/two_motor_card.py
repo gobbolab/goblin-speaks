@@ -103,8 +103,8 @@ class TwoMotorCardDispenser(Dispenser):
             return config.get(f'{prefix}.{key}', default)
 
         # BCM GPIO numbers
-        pick_pins = conf('pick_pins', [5, 6, 13, 26])
-        exit_pins = conf('exit_pins', [22, 23, 24, 25])
+        pick_pins = conf('pick_pins', [17, 18, 27, 22])
+        exit_pins = conf('exit_pins', [5, 6, 12, 13])
         beam_pin = conf('beam_pin', 16)
 
         for key, pins in (('pick_pins', pick_pins), ('exit_pins', exit_pins)):

@@ -22,8 +22,8 @@ components:
   card_dispenser:
     type: dispenser
     class: two_motor_card
-    pick_pins: [5, 6, 13, 26]     # BCM numbers, to IN1..IN4 of the pick board
-    exit_pins: [22, 23, 24, 25]   # IN1..IN4 of the exit board
+    pick_pins: [17, 18, 27, 22]   # BCM numbers, to IN1..IN4 of the pick board
+    exit_pins: [5, 6, 12, 13]     # IN1..IN4 of the exit board
     beam_pin: 16                  # phototransistor collector
     pick_direction: -1            # flip a sign if that roller runs backwards
     exit_direction: 1
