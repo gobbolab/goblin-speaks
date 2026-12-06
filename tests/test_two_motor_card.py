@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 import pytest
 
 from src.config import Config
@@ -216,3 +218,24 @@ def test_menu_dispense_shows_timeline_then_restores_setting(make, monkeypatch, c
     d.test()
     assert "time s" in capsys.readouterr().out
     assert d.debug is False
+
+
+@pytest.mark.parametrize("end_with", [b"\n", b"\x1b"])
+def test_run_until_stopped_ignores_beam(make, monkeypatch, capsys, end_with):
+    d = make()
+    # start, run for 50 polls, then stop with Enter (and leave with Esc) or Esc directly
+    keys = iter([b"", b"\n"] + [b""] * 50 + [end_with, b"\x1b"])
+
+    @contextmanager
+    def fake_keys():
+        yield lambda: next(keys)
+
+    def no_beam():
+        raise AssertionError("the beam must not be read")
+
+    monkeypatch.setattr(module, "_single_keys", fake_keys)
+    d._blocked = no_beam
+    d._test_run()
+    assert d.pick.steps > 0 and d.exit.steps > 0
+    assert capsys.readouterr().out.count("Stopped after") == 1
+    assert not any(coils(d))

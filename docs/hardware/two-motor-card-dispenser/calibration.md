@@ -55,6 +55,8 @@ Choose **Test Dispenser (card_dispenser)** and work through the submenu in this 
 
 The motor tests run slowly (100 steps per second), move 10 mm unless you ask otherwise (at most 40 mm, or 15 mm with both motors), and release the coils afterwards. Ctrl-C stops a running test.
 
+**Run both motors until stopped** ignores the beam, which is useful if the IR parts are not working yet. Press Enter to start, Enter to stop and Esc to go back. It runs at normal speed and keeps feeding cards until you stop it.
+
 When you have finished:
 
 ```bash

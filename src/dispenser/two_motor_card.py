@@ -5,7 +5,13 @@ the other motion defaults are calculated starting values: calibrate them.
 
 Pin numbers are BCM numbers (gpiozero).
 """
+import os
+import select
+import sys
+import termios
 import time
+import tty
+from contextlib import contextmanager
 
 from gpiozero import DigitalInputDevice, DigitalOutputDevice
 
@@ -26,6 +32,18 @@ BEAM_WATCH_SECONDS = 20
 
 FORWARD_MEANING = ("Forward means the top surface of the roller moves toward the front "
                    "(the direction a card travels).")
+
+
+@contextmanager
+def _single_keys():
+    """Read key presses without waiting. Yields a function that returns b'' when none is pending."""
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)       # keys arrive one at a time; Ctrl-C still works
+        yield lambda: os.read(fd, 32) if select.select([fd], [], [], 0)[0] else b''
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 
 
 class _Motor:
@@ -263,6 +281,7 @@ class TwoMotorCardDispenser(Dispenser):
             '5': ("Exit motor: forward, then back", lambda: self._test_motor('exit', self.exit)),
             '6': ("Both motors together, forward", self._test_both),
             '7': ("Dispense one card and print the result", self._test_dispense),
+            '8': ("Run both motors until stopped (beam not used)", self._test_run),
         }
         while True:
             print("\nTwo-motor card dispenser tests (Ctrl-C stops a running test)")
@@ -377,6 +396,41 @@ class TwoMotorCardDispenser(Dispenser):
         finally:
             self.debug = debug
         print(f"Result: {self.last_result}")
+
+    def _test_run(self):
+        print(FORWARD_MEANING)
+        print("Both motors run forward at normal speed. The beam is ignored, so cards keep")
+        print("feeding until you stop.")
+        print("Enter = start / stop, Esc = back")
+        with _single_keys() as read_key:
+            started = None
+            while True:
+                key = read_key()
+                if key == b'\x1b':
+                    break
+                if key in (b'\n', b'\r'):
+                    if started is None:
+                        marks = (self.pick.steps, self.exit.steps)
+                        started = time.monotonic()
+                        self.pick.start()
+                        self.exit.start()
+                        print("Running. Enter to stop.")
+                    else:
+                        self._end_run(started, marks)
+                        started = None
+                if started is None:
+                    time.sleep(0.02)
+                else:
+                    self._spin()
+            if started is not None:
+                self._end_run(started, marks)
+
+    def _end_run(self, started, marks):
+        self.pick.off()
+        self.exit.off()
+        print(f"Stopped after {time.monotonic() - started:.1f} s: "
+              f"pick {self.pick.mm_since(marks[0]):.0f} mm, exit {self.exit.mm_since(marks[1]):.0f} mm "
+              "(calculated from steps).")
 
     def shutdown(self):
         self.pick.close()
