@@ -101,3 +101,12 @@ async def test_second_action_while_busy_is_refused():
         await settle(pilot, lambda: "Busy with 'Spin'" in log_text(app))
         await pilot.press("escape")
         await settle(pilot, lambda: app._current is None)
+
+
+@pytest.mark.asyncio
+async def test_bytes_written_to_stdout_do_not_crash_the_log():
+    import types
+    app = TestApp(FakePlayer({"thing": Thing()}))
+    async with app.run_test() as pilot:
+        app.on_print(types.SimpleNamespace(text=b"from bytes\n"))
+        await settle(pilot, lambda: "from bytes" in log_text(app))

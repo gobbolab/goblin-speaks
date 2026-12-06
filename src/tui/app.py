@@ -101,7 +101,10 @@ class TestApp(App):
         self.set_interval(0.5, self._refresh_status)
 
     def on_print(self, event: events.Print):
-        text = event.text.rstrip("\n")
+        text = event.text
+        if isinstance(text, (bytes, bytearray)):    # some libraries write bytes to stdout
+            text = bytes(text).decode(errors="replace")
+        text = text.rstrip("\n")
         if text.strip():
             self._write(text)
 

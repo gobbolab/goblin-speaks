@@ -71,7 +71,7 @@ def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered tex
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
-        player.shutdown()
+        _current_player().shutdown()    # not `player`: the screen may have reloaded the components
     sys.exit(0)
 
 def _run_menu(player, plain):
@@ -118,6 +118,13 @@ def plugin(component_type: str, name: str):
         print(e)
         sys.exit(1)
 
+_players = []     # the most recently built player is the one to shut down
+
+
+def _current_player():
+    return _players[-1]
+
+
 def reload_player(old):
     """Shut the old player down, forget the loaded config, and build a new player from the file."""
     old.shutdown()
@@ -136,7 +143,9 @@ def load_player():
     activators = ActivatorFactory.create_all()
     components = ComponentFactory.create_all()
     components['audio'] = AudioPlayer()
-    return SequencePlayer(components, activators)
+    player = SequencePlayer(components, activators)
+    _players.append(player)
+    return player
 
 if __name__ == "__main__":
     print_logo(__version__)

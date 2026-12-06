@@ -106,6 +106,9 @@ class SequencePlayer:
         return value
 
     def shutdown(self):
+        if getattr(self, '_shut_down', False):      # safe to call twice
+            return
+        self._shut_down = True
         for activator in self.activators:
             if hasattr(activator, 'shutdown'):
                 activator.shutdown()

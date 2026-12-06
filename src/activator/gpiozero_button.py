@@ -24,6 +24,9 @@ class GpioZeroButton(Activator):
         print("GpioZeroButton Activator is ready. Waiting for trigger...")
 
     def shutdown(self):
-        self.sensor.close()
+        sensor = getattr(self, 'sensor', None)
+        if sensor is None:
+            return
+        sensor.close()
         del self.sensor
         print("GpioZeroButton Activator is shut down.")

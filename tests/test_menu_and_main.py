@@ -77,3 +77,23 @@ def test_busy_detection_follows_the_error_chain():
     wrapped.__cause__ = OSError(errno.EBUSY, "Device or resource busy")
     assert main._is_busy_error(wrapped)
     assert not main._is_busy_error(ValueError("bad config"))
+
+
+def test_shutting_down_twice_is_harmless():
+    from sequence.player import SequencePlayer
+    from activator.gpiozero_button import GpioZeroButton
+
+    closed = []
+
+    class Sensor:
+        def close(self):
+            closed.append(1)
+
+    button = object.__new__(GpioZeroButton)
+    button.sensor = Sensor()
+    player = object.__new__(SequencePlayer)
+    player.activators, player.components = [button], {}
+    player.shutdown()
+    player.shutdown()
+    button.shutdown()
+    assert closed == [1]
