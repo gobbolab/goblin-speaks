@@ -137,3 +137,63 @@ async def test_unsaved_changes_need_a_second_escape(path):
         await pilot.pause(0.2)
         assert not isinstance(app.screen, ConfigEditor)
         assert yaml.safe_load(path.read_text())["components"]["thing"].get("size") is None
+
+
+class Reloadable(Thing):
+    def __init__(self, size):
+        self.size = size
+
+    def config_fields(self):
+        return [("size", 5, "How big")]
+
+
+@pytest.mark.asyncio
+async def test_saving_reloads_the_components(path):
+    path.write_text(path.read_text().replace("card_dispenser", "thing"))
+    calls = []
+
+    def reloader(old):
+        calls.append(old)
+        size = yaml.safe_load(path.read_text())["components"]["thing"].get("size", 5)
+        return FakePlayer({"thing": Reloadable(size)})
+
+    first = FakePlayer({"thing": Reloadable(5)})
+    app = TestApp(first, config_path=path, reloader=reloader)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("enter", "enter")
+        await pilot.pause(0.2)
+        editor = app.screen
+        editor.file.set("components.thing", "size", 8)
+        await pilot.press("s")
+        for _ in range(60):
+            await pilot.pause(0.05)
+            if app.player is not first:
+                break
+        assert calls == [first]
+        assert app.player.components["thing"].size == 8
+        assert not app._reloading
+
+
+@pytest.mark.asyncio
+async def test_failed_reload_restores_the_previous_config(path):
+    path.write_text(path.read_text().replace("card_dispenser", "thing"))
+    before = path.read_text()
+
+    def reloader(old):
+        if yaml.safe_load(path.read_text())["components"]["thing"].get("size") == 99:
+            raise ValueError("size 99 is impossible")
+        return FakePlayer({"thing": Reloadable(5)})
+
+    first = FakePlayer({"thing": Reloadable(5)})
+    app = TestApp(first, config_path=path, reloader=reloader)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("enter", "enter")
+        await pilot.pause(0.2)
+        app.screen.file.set("components.thing", "size", 99)
+        await pilot.press("s")
+        for _ in range(60):
+            await pilot.pause(0.05)
+            if app.player is not first:
+                break
+        assert app.player is not first                       # rebuilt from the restored file
+        assert yaml.safe_load(path.read_text()) == yaml.safe_load(before)

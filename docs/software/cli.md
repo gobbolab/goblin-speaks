@@ -92,7 +92,7 @@ Stop the machine first so that two copies are not using the same pins. Activator
 Things to know:
 
 - A value is rejected if its type does not match the default (a number where a list belongs, for example).
-- Changes apply the next time the menu starts, and for the service after `goblin-speaks stop` then `goblin-speaks start`. The running screen is not changed.
+- Saving reloads the components in the menu straight away: a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. The background service is a separate process: run `goblin-speaks stop` then `goblin-speaks start` to apply the change there.
 - Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`.
 - The file belongs to root, so a save from the `goblin` account is refused with a hint. Run `sudo chown goblin /etc/goblin-speaks/config.yml` once, or open the menu with `sudo`.
 - All built-in components list every setting with its default, so unset ones show the default value. A plugin appears with the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.

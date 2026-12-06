@@ -1,5 +1,7 @@
 """Full-screen test console: components on the left, their actions on the right, a live log below."""
+import shutil
 import threading
+import time
 
 from textual import events
 from textual.app import App, ComposeResult
@@ -8,6 +10,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
+import config as config_module
 from test_actions import Action, actions_for, status_of
 from .config_editor import ConfigEditor
 
@@ -42,9 +45,11 @@ class TestApp(App):
         Binding("tab", "toggle_pane", "Switch pane", show=False),
     ]
 
-    def __init__(self, player, version="", config_path=None):
+    def __init__(self, player, version="", config_path=None, reloader=None):
         super().__init__()
         self.config_path = config_path
+        self._reloader = reloader        # reloader(old_player) -> new player, rebuilt from the saved config
+        self._reloading = False
         self.player = player
         self.sub_title = version
         self._entries = self._build_entries()    # [(label, component or None, [Action])]
@@ -155,6 +160,9 @@ class TestApp(App):
             self._activate(entry[2][event.option_index])
 
     def _activate(self, action):
+        if self._reloading:
+            self._write("Reloading the configuration; try again in a moment.")
+            return
         if isinstance(action, ConfigAction):
             self.push_screen(ConfigEditor(action.name, action.prefix, action.fields, self.config_path))
             return
@@ -197,6 +205,56 @@ class TestApp(App):
         self._current = None
         self._refresh_actions()
         self._refresh_status()
+
+    # ----- reload after a settings change -----
+
+    def config_saved(self, backup):
+        """Called by the settings editor after a save: rebuild the components from the new file."""
+        if self._reloader is None or self._reloading:
+            return
+        self._reloading = True
+        self._write("Settings saved. Reloading the components...")
+        self.run_worker(lambda: self._reload(backup), thread=True)
+
+    def _reload(self, backup):
+        player = None
+        try:
+            if self._current is not None:
+                self._stop.set()
+                for _ in range(100):            # wait up to 10 s for the running action to end
+                    if self._current is None:
+                        break
+                    time.sleep(0.1)
+            try:
+                player = self._reloader(self.player)
+            except Exception as error:
+                print(f"Reload failed: {type(error).__name__}: {error}")
+                if backup:
+                    shutil.copy2(backup, self.config_path or config_module.CONFIG_PATH)
+                    print("Restoring the previous config and reloading it...")
+                    try:
+                        player = self._reloader(self.player)
+                        print("Back on the previous config. The change was not applied.")
+                    except Exception as again:
+                        print(f"Reload failed again: {type(again).__name__}: {again}")
+        finally:
+            self.call_from_thread(self._reloaded, player)
+
+    def _reloaded(self, player):
+        self._reloading = False
+        if player is None:
+            self._write("Nothing is loaded. Quit with q, fix the config file and start the menu again.")
+            return
+        self.player = player
+        selected = self._entry[0] if self._entry else None
+        self._entries = self._build_entries()
+        components = self._find("#components", OptionList)
+        components.clear_options()
+        for label, _, _ in self._entries:
+            components.add_option(Option(label))
+        names = [label for label, _, _ in self._entries]
+        components.highlighted = names.index(selected) if selected in names else 0
+        self._write("Reloaded. The new settings are in use.")
 
     # ----- keys -----
 

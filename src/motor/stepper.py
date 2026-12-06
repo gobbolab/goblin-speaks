@@ -40,6 +40,11 @@ class Stepper:
         ]
         self.step_index = 0
     
+    def close(self):
+        """Release the pins so they can be claimed again."""
+        for pin in self.pins:
+            pin.deinit()
+
     def move_forward(self, steps, delay=0.002):
         """Move stepper forward by N steps."""
         for _ in range(steps):

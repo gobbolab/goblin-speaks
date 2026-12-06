@@ -82,7 +82,7 @@ def _run_menu(player, plain):
         except ImportError as error:
             print(f"Full-screen menu unavailable ({error}); using the numbered menu.")
         else:
-            TestApp(player, __version__).run()
+            TestApp(player, __version__, reloader=reload_player).run()
             return
     from sequence import SequenceTestMenu
     SequenceTestMenu(player).run()
@@ -117,6 +117,16 @@ def plugin(component_type: str, name: str):
     except (ValueError, FileExistsError) as e:
         print(e)
         sys.exit(1)
+
+def reload_player(old):
+    """Shut the old player down, forget the loaded config, and build a new player from the file."""
+    old.shutdown()
+    for name in ('config', 'src.config'):       # the code imports the module under both names
+        module = sys.modules.get(name)
+        if module is not None:
+            module.Config._instance = None
+    return load_player()
+
 
 def load_player():
     from audio import AudioPlayer

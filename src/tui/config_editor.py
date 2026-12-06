@@ -54,7 +54,7 @@ class ConfigEditor(ModalScreen):
         table.add_column("What it does", key="what")
         self._fill()
         table.focus()
-        self._say("Enter edits the highlighted setting. Changes apply the next time the menu or service starts. "
+        self._say("Enter edits the highlighted setting. Saving reloads the components here. "
                   "Saving rewrites the file without its comments and keeps a .bak copy.")
 
     # ----- table -----
@@ -175,7 +175,11 @@ class ConfigEditor(ModalScreen):
         self._discard_armed = False
         self._fill(self._current_key())
         note = f" Previous file kept as {backup}." if backup else " No backup could be made."
-        self._say(f"Saved.{note} Restart the menu, and run goblin-speaks stop then start for the service, to apply.")
+        self._say(f"Saved.{note} Components reload now; the background service needs "
+                  "goblin-speaks stop then start to pick the change up.")
+        notify = getattr(self.app, 'config_saved', None)
+        if notify:
+            notify(backup)
 
     def action_close(self):
         if self.mode is not None:

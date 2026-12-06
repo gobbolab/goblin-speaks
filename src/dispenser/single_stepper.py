@@ -67,6 +67,9 @@ class SingleStepperDispenser(Dispenser):
     def config_fields(self):
         return CONFIG_FIELDS
 
+    def shutdown(self):
+        self.motor.close()
+
     def _dispense_one(self):
         """
         Performs a single dispense.
