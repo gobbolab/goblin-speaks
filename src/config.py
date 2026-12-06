@@ -2,6 +2,9 @@ import yaml
 from pathlib import Path
 from typing import Any, Dict
 
+CONFIG_PATH = Path("/etc/goblin-speaks/config.yml")
+
+
 class Config:
     """Loads and manages application configuration from config.yml"""
     
@@ -16,7 +19,7 @@ class Config:
     
     def _load_config(self):
         """Load configuration from config.yml if it exists"""
-        config_path = Path("/etc/goblin-speaks/config.yml")
+        config_path = CONFIG_PATH
         
         if config_path.exists():
             try:

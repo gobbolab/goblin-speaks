@@ -41,6 +41,8 @@ BCM numbers. See [Wiring](../../hardware/two-motor-card-dispenser/wiring.md) for
 
 ## Configuration
 
+You can also change these from the test screen: select the dispenser and choose **Edit Config** ([details](../cli.md#editing-settings)).
+
 All keys are optional and go under the component's entry.
 
 ```yaml

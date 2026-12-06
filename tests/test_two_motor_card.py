@@ -305,3 +305,10 @@ def test_run_until_stops_and_reports(make, capsys):
     assert "Stopped after" in capsys.readouterr().out
     assert not any(coils(dispenser))
     assert dispenser.status().startswith("beam")
+
+
+def test_two_motor_fields_match_what_the_class_uses(make):
+    d = make()
+    assert dict((k, v) for k, v, _ in module.CONFIG_FIELDS)["pick_after_mm"] == 12
+    assert d.pick_after == 12 and d.pick_limit == 40 and d.eject == 20
+    assert d.config_fields() is module.CONFIG_FIELDS

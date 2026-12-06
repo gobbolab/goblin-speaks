@@ -34,6 +34,27 @@ BEAM_WATCH_SECONDS = 20
 FORWARD_MEANING = ("Forward means the top surface of the roller moves toward the front "
                    "(the direction a card travels).")
 
+# (key, default, what it does): the defaults the class uses and the settings editor shows
+CONFIG_FIELDS = [
+    ("dispense_delay", 1.0, "Seconds to wait between cards when dealing several"),
+    ("pick_pins", [17, 18, 27, 22], "BCM pins to IN1..IN4 of the pick motor's driver board"),
+    ("exit_pins", [5, 6, 12, 13], "BCM pins to IN1..IN4 of the exit motor's driver board"),
+    ("beam_pin", 16, "BCM pin of the phototransistor collector"),
+    ("pick_direction", -1, "1 or -1; flip it if the pick roller runs backwards"),
+    ("exit_direction", 1, "1 or -1; flip it if the exit rollers run backwards"),
+    ("step_rate", 400, "Top speed in full steps per second"),
+    ("acceleration", 1500, "Full steps per second squared"),
+    ("card_length_mm", 88.9, "Length of one card"),
+    ("length_tolerance_mm", 4.0, "How far a measured length may differ before double feed / short read"),
+    ("length_offset_mm", 4.6, "Subtracted from the measured length; raise it if single cards read long"),
+    ("pick_limit_mm", 40, "Pick travel before giving up with 'no card'"),
+    ("pick_after_mm", 12, "Extra pick travel after the beam blocks, then the pick motor stops"),
+    ("clear_limit_mm", 140, "Exit travel with the beam blocked before reporting a jam"),
+    ("eject_mm", 20, "Exit travel after the card clears; 20 drops it, 3 holds it in the rollers"),
+    ("debug", False, "Print a timeline of motor and beam events after each card"),
+]
+_DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
+
 
 @contextmanager
 def _single_keys():
@@ -125,36 +146,36 @@ class TwoMotorCardDispenser(Dispenser):
 
         config = Config()
 
-        def conf(key, default):
-            return config.get(f'{prefix}.{key}', default)
+        def conf(key):
+            return config.get(f'{prefix}.{key}', _DEFAULTS[key])
 
         # BCM GPIO numbers
-        pick_pins = conf('pick_pins', [17, 18, 27, 22])
-        exit_pins = conf('exit_pins', [5, 6, 12, 13])
-        beam_pin = conf('beam_pin', 16)
+        pick_pins = conf('pick_pins')
+        exit_pins = conf('exit_pins')
+        beam_pin = conf('beam_pin')
 
         for key, pins in (('pick_pins', pick_pins), ('exit_pins', exit_pins)):
             if not isinstance(pins, (list, tuple)) or len(pins) != 4:
                 raise ValueError(f"{prefix}.{key} must be a list of four BCM pin numbers, got {pins!r}")
 
-        rate = conf('step_rate', 400)           # full steps per second
-        accel = conf('acceleration', 1500)      # full steps per second squared
-        self.pick = _Motor(pick_pins, conf('pick_direction', -1),
+        rate = conf('step_rate')           # full steps per second
+        accel = conf('acceleration')      # full steps per second squared
+        self.pick = _Motor(pick_pins, conf('pick_direction'),
                            PICK_STEPS_PER_MM, rate, accel)
-        self.exit = _Motor(exit_pins, conf('exit_direction', 1),
+        self.exit = _Motor(exit_pins, conf('exit_direction'),
                            EXIT_STEPS_PER_MM, rate, accel)
 
         # phototransistor to ground: low while it sees light, high while a card blocks it
         self.beam = DigitalInputDevice(beam_pin, pull_up=True)
 
-        self.card_length = conf('card_length_mm', 88.9)
-        self.tolerance = conf('length_tolerance_mm', 4.0)
-        self.length_offset = conf('length_offset_mm', 4.6)   # calibrate with single cards
-        self.pick_limit = conf('pick_limit_mm', 40)          # no card after this much pick travel
-        self.pick_after = conf('pick_after_mm', 12)          # pick on until the exit rollers have it
-        self.clear_limit = conf('clear_limit_mm', 140)
-        self.eject = conf('eject_mm', 20)   # 20 drops the card out; 3 holds it in the exit rollers
-        self.debug = conf('debug', False)   # print a timeline after each card
+        self.card_length = conf('card_length_mm')
+        self.tolerance = conf('length_tolerance_mm')
+        self.length_offset = conf('length_offset_mm')   # calibrate with single cards
+        self.pick_limit = conf('pick_limit_mm')          # no card after this much pick travel
+        self.pick_after = conf('pick_after_mm')          # pick on until the exit rollers have it
+        self.clear_limit = conf('clear_limit_mm')
+        self.eject = conf('eject_mm')   # 20 drops the card out; 3 holds it in the exit rollers
+        self.debug = conf('debug')   # print a timeline after each card
         self.last_result = None
         self._timeline = None
         # a coin trigger and the test menu share the motors; only one may use them at a time
@@ -289,6 +310,9 @@ class TwoMotorCardDispenser(Dispenser):
             self._print_timeline()
 
     # ----- diagnostics -----
+
+    def config_fields(self):
+        return CONFIG_FIELDS
 
     def status(self):
         def motor(m):

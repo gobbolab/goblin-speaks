@@ -32,7 +32,7 @@ Performs the actual hardware action to dispense a single item. This is called in
 
 Used by the [test screen](../cli.md#menu) as a single **Run test** action, and by `menu --plain`. The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
 
-## Optional Methods: `test_actions()` and `status()`
+## Optional Methods: `test_actions()`, `status()` and `config_fields()`
 
 For a richer entry in the test screen, add either or both:
 
@@ -48,6 +48,13 @@ class MyDispenser(Dispenser):
 
     def status(self):
         return "sensor clear"      # one short line, refreshed twice a second
+```
+
+`config_fields()` lists the settings the editor offers, as `(key, default, description)`:
+
+```python
+    def config_fields(self):
+        return [("dispense_steps", 2048, "Steps to dispense one item")]
 ```
 
 Actions run in a background thread. Anything they print appears in the log pane. A stoppable action receives a `threading.Event` and must return soon after it is set. Take care to release your hardware when an action ends. Without `test_actions()`, the screen falls back to `test()`.

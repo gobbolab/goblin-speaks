@@ -64,6 +64,8 @@ Opens the test screen, a full-screen console built from your config:
 
 Left: **Sequences** (one *Play* action per sequence) and each component that offers tests. Right: the selected component's actions. Under them, a **Status** line is refreshed twice a second for components that report one (the card dispenser shows the beam, both motors and the last result). The **Log** shows everything the machine prints, including sequences started by a coin while you test. Only one action runs at a time.
 
+Every component also has an **Edit Config** action, described below.
+
 Some actions run until stopped. While one runs it is marked with a square (■). A component that has only the older `test()` method gets one **Run test** action; the screen steps aside while it asks its questions in the terminal, then comes back.
 
 If the terminal is not interactive (a pipe, for example), or you pass `--plain`, you get the older numbered menu instead, with one numbered entry per sequence and component and `0` to exit.
@@ -74,6 +76,27 @@ sudo -u goblin -H goblin-speaks menu
 ```
 
 Stop the machine first so that two copies are not using the same pins. Activators under `activators` stay live while the menu is open.
+
+#### Editing settings
+
+**Edit Config** opens a table of that component's settings: the name, the value in use, the default and what it does. Settings you have set in `config.yml` are shown in bold green; the rest show the default.
+
+| Key | Does |
+|---|---|
+| Enter | Edit the highlighted setting. Type numbers, `true`/`false`, lists like `[17, 18, 27, 22]`, or text |
+| a | Add a setting that is not listed |
+| d | Reset to the default (removes it from the file) |
+| s | Save to `/etc/goblin-speaks/config.yml` |
+| Esc | Close (press twice to discard unsaved changes) |
+
+Things to know:
+
+- A value is rejected if its type does not match the default (a number where a list belongs, for example).
+- Changes apply the next time the menu starts, and for the service after `goblin-speaks stop` then `goblin-speaks start`. The running screen is not changed.
+- Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`.
+- The file belongs to root, so a save from the `goblin` account is refused with a hint. Run `sudo chown goblin /etc/goblin-speaks/config.yml` once, or open the menu with `sudo`.
+- Settings are listed for components that declare them (the two-motor card dispenser does). Others show only the keys already in your file, and you can add more with `a`. `type` and `class` are not editable here.
+- Sequences and activators are edited in the file directly.
 
 The dispenser's actions depend on the class. `single_stepper` asks how many items to dispense. `two_motor_card` offers [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
