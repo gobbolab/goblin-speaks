@@ -75,6 +75,31 @@ class AudioPlayer:
             time.sleep(duration)
         return duration
 
+    def test(self):
+        """Interactive submenu to play one sound bank at a time, used by the test menu."""
+        if not self._banks:
+            print("No sound banks configured.")
+            return
+
+        choices = {str(number): name for number, name in enumerate(self._banks, start=1)}
+        while True:
+            print("\nAudio tests")
+            for key, name in choices.items():
+                print(f"{key}. Play {name} ({len(self._banks[name])} sounds)")
+            print("0. Back")
+
+            try:
+                choice = input("Enter your choice: ").strip()
+            except (KeyboardInterrupt, EOFError):
+                print("")
+                return
+            if choice == '0':
+                return
+            if choice in choices:
+                self.play(choices[choice])
+            else:
+                print("Invalid input.")
+
     def play_sequence(self, sound_types: list[str], block: bool = False) -> float:
         """
         Plays a sequence of sound banks in order.

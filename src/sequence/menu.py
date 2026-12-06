@@ -57,12 +57,11 @@ class SequenceTestMenu:
                 key_num += 1
 
             elif isinstance(component, AudioPlayer):
-                for bank_name in component.bank_names:
-                    options[str(key_num)] = (
-                        f"Test Audio ({name} - {bank_name})",
-                        lambda c=component, b=bank_name: c.play(b)
-                    )
-                    key_num += 1
+                options[str(key_num)] = (
+                    f"Test Audio ({name})",
+                    component.test
+                )
+                key_num += 1
 
             elif isinstance(component, Activator):
                 def _test_activator(c=component):

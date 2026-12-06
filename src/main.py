@@ -1,6 +1,7 @@
 import signal
 import typer
 import sys
+import service
 from audio import AudioPlayer
 from version import __version__
 from update import perform_update
@@ -34,6 +35,20 @@ def menu():
     menu.run()
     player.shutdown()
     sys.exit(0)
+
+@app.command()
+def start():
+    """
+    Starts the machine in its background tmux session.
+    """
+    service.start()
+
+@app.command()
+def stop():
+    """
+    Stops the machine's background tmux session.
+    """
+    service.stop()
 
 @app.command()
 def update():
