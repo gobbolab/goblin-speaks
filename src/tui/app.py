@@ -6,6 +6,7 @@ import time
 from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.css.query import NoMatches
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
@@ -145,9 +146,12 @@ class TestApp(App):
         actions.highlighted = selected
 
     def _refresh_status(self):
-        entry = self._entry
-        text = status_of(entry[1]) if entry and entry[1] is not None else ""
-        self._find("#status", Static).update(text or "-")
+        try:
+            entry = self._entry
+            text = status_of(entry[1]) if entry and entry[1] is not None else ""
+            self._find("#status", Static).update(text or "-")
+        except NoMatches:       # the timer can fire while the screen is being built or torn down
+            pass
 
     # ----- running -----
 
