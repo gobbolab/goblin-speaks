@@ -1,3 +1,4 @@
+import errno
 import signal
 import typer
 import sys
@@ -18,10 +19,36 @@ def _exit_on_signals():
     signal.signal(signal.SIGTERM, _raise)
     signal.signal(signal.SIGHUP, _raise)
 
+def _is_busy_error(error):
+    """True for the "pin already claimed" errors the GPIO libraries raise (lgpio, gpiod, gpiozero)."""
+    while error is not None:
+        text = f"{type(error).__name__} {error}".lower()
+        if (isinstance(error, OSError) and error.errno == errno.EBUSY) \
+                or "busy" in text or "inuse" in text or "in use" in text:
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
+def _load_player_or_explain():
+    try:
+        return load_player()
+    except Exception as error:
+        if not _is_busy_error(error):
+            raise
+        typer.secho("The GPIO pins are already in use.", fg=typer.colors.RED, bold=True)
+        typer.echo("Another copy of Goblin Speaks is probably running, such as the background service.\n"
+                   "Stop it, then try again:\n\n"
+                   "    goblin-speaks stop\n\n"
+                   "(Start it again afterwards with 'goblin-speaks start'.)")
+        typer.echo(f"\nDetails: {type(error).__name__}: {error}")
+        raise typer.Exit(code=1)
+
+
 @app.command()
 def run():
     _exit_on_signals()
-    player = load_player()
+    player = _load_player_or_explain()
     if not player.activators:
         print("No activators configured. Shutting down...")
         player.shutdown()
@@ -38,7 +65,7 @@ def run():
 def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered text menu instead of the full-screen one.")):
     """Test components and play sequences."""
     _exit_on_signals()
-    player = load_player()
+    player = _load_player_or_explain()
     try:
         _run_menu(player, plain)
     except (KeyboardInterrupt, SystemExit):
