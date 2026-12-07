@@ -6,10 +6,12 @@ description: Common problems with the two-motor card dispenser and what to check
 
 # Troubleshooting
 
-!!! warning "Status: not yet run on hardware"
-    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
-    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
-    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+!!! info "Status: revision 10 built and running"
+    Revision 10 has been printed and assembled, and the builder reports that it deals multiple
+    cards "pretty consistently" with the latest follower weight. That is one build's report, not a
+    measured success rate. The motor timing and card-length figures are still calculated, not
+    measured. Pictures and animations still show revision 9 where the gate and follower differ;
+    see [Revision 10](revision-10.md).
 
 These are expected causes from the design, to be updated with what turns up on real hardware.
 
@@ -19,9 +21,9 @@ These are expected causes from the design, to be updated with what turns up on r
 | `jam, beam already blocked` | A card left in the gap. Receiver wiring. Room light on the receiver, or an unlit emitter |
 | `no card` | Hopper empty. Gate too low. Pick roller O-rings. Pick direction |
 | `jam` | A card stuck in the exit path. Exit direction. Exit hub grub screws loose |
-| `double feed` | Gate too high |
+| `double feed` | Gate too high on either side. The bottom card pulling the top card with it can also jam the exit wheels: see [Revision 10](revision-10.md#working-notes) |
 | `short read` | `length_offset_mm` too high, or the beam flickers (raise `beam_clear_grace_mm`; use the debug timeline to see it) |
-| Motor stalls or skips | Motor supply. `step_rate` too high. Direction. Grub screws loose. Too much follower ballast with a full hopper |
+| Motor stalls or skips | Motor supply. `step_rate` too high. Direction. Grub screws loose. Too much follower ballast with a full hopper. Exit springs too weak (a card edge can wedge into the exit nip) |
 | Pick hub locks both ways | The two one-way bearings are opposed. See [assembly step 3](assembly.md#step-3-prepare-the-rollers-and-gate) |
 | Motor buzzes or twitches without turning | Run the one-coil-at-a-time test; check IN1 to IN4 are wired in order |
 

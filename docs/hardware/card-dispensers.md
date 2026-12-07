@@ -17,9 +17,10 @@ Both dispensers are for poker-sized cards and work with the same `dispense` sequ
 | Printed parts | 3 | 24 pieces |
 | Reports problems | No | Double feed, short read, no card, jam |
 | Build effort | Small | Larger: bearings, cut rods, springs, heat-set inserts |
-| Status | Supported | **Not yet run on hardware** |
+| Status | Supported | Built; figures calculated, not measured |
 
 !!! warning "Two-motor dispenser status"
-    Checked in CAD. A dispenser has been assembled but not yet run on the machine, and the
-    software has only been run with simulated pins. Choose the single-motor dispenser if you
-    need something known to your build today.
+    Revision 10 has been printed, assembled and run, and deals multiple cards "pretty
+    consistently" in the builder's report. Motion timing and card-length figures are still
+    calculated rather than measured. Choose the single-motor dispenser if you need the
+    longest-proven option.

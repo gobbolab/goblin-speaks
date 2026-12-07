@@ -6,10 +6,12 @@ description: Configure, check and calibrate the two-motor card dispenser.
 
 # Software and Calibration
 
-!!! warning "Status: not yet run on hardware"
-    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
-    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
-    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+!!! info "Status: revision 10 built and running"
+    Revision 10 has been printed and assembled, and the builder reports that it deals multiple
+    cards "pretty consistently" with the latest follower weight. That is one build's report, not a
+    measured success rate. The motor timing and card-length figures are still calculated, not
+    measured. Pictures and animations still show revision 9 where the gate and follower differ;
+    see [Revision 10](revision-10.md).
 
 The dispenser uses the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class; no plugin is needed. If your installed version does not list it, [update](../../software/cli.md#update) first.
 
@@ -72,7 +74,7 @@ sudo systemctl start goblin.service
     roughly 6 seconds all come from calculation.
 
 1. **Direction.** If a roller runs backwards, flip the sign of `pick_direction` or `exit_direction`.
-2. **Gate.** Start with the gate low. Turn the gate screw clockwise until one card slides under it with light drag.
+2. **Gate.** Start with the gate low. Turn both gate screws clockwise together, a little at a time and by the same amount, until one card slides under it with light drag.
 3. **Card length.** Deal ten single cards. Each should read about 88.9 mm. Raise `length_offset_mm` if they read long, lower it if they read short.
 4. **Ejection.** `eject_mm: 20` drops the card out; `3` holds it in the rollers.
 5. **Timing.** A deal should take about 6 seconds by calculation.

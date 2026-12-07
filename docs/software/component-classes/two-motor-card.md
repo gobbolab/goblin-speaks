@@ -8,10 +8,12 @@ description: The built-in class for the two-motor, IR-sensing card dispenser.
 
 [`TwoMotorCardDispenser`](https://github.com/gobbolab/goblin-speaks/blob/main/src/dispenser/two_motor_card.py) implements the [`Dispenser`](dispenser-interface.md) interface for the [two-motor card dispenser](../../hardware/two-motor-card-dispenser/index.md). Its config class name is `two_motor_card`.
 
-!!! warning "Status: not yet run on hardware"
-    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
-    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
-    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+!!! info "Status: revision 10 built and running"
+    Revision 10 has been printed and assembled, and the builder reports that it deals multiple
+    cards "pretty consistently" with the latest follower weight. That is one build's report, not a
+    measured success rate. The motor timing and card-length figures are still calculated, not
+    measured. Pictures and animations still show revision 9 where the gate and follower differ;
+    see [Revision 10](../../hardware/two-motor-card-dispenser/revision-10.md).
 
 ## How It Works
 

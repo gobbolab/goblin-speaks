@@ -13,7 +13,7 @@ All dispensers inherit from this abstract base class and implement its required 
 | Config `class` | Class | Hardware |
 |---|---|---|
 | `single_stepper` | [`SingleStepperDispenser`](single-stepper-dispenser.md) | One stepper motor |
-| `two_motor_card` | [`TwoMotorCardDispenser`](two-motor-card.md) | Two stepper motors and an IR beam (not yet run on hardware) |
+| `two_motor_card` | [`TwoMotorCardDispenser`](two-motor-card.md) | Two stepper motors and an IR beam (running on one built dispenser) |
 
 ## Template Method: `dispense(count=1)`
 

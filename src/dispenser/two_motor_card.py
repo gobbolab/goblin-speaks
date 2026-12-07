@@ -1,6 +1,6 @@
 """Two-motor, front-to-back single-card dealer with an IR beam sensor.
 
-Not yet run on hardware. The steps-per-mm figures, the card length offset and
+Running on one built dispenser. The steps-per-mm figures, the card length offset and
 the other motion defaults are calculated starting values: calibrate them.
 
 Pin numbers are BCM numbers (gpiozero).

@@ -6,10 +6,12 @@ description: Step-by-step assembly of the two-motor card dispenser, with picture
 
 # Assembly Steps
 
-!!! warning "Status: not yet run on hardware"
-    The mechanism was designed and checked in CAD (collision sweeps and geometry checks).
-    The fit-test coupon has been printed and a dispenser assembled, but it has **not yet been
-    run on the machine**. The software has not been run on a Raspberry Pi, only with simulated pins.
+!!! info "Status: revision 10 built and running"
+    Revision 10 has been printed and assembled, and the builder reports that it deals multiple
+    cards "pretty consistently" with the latest follower weight. That is one build's report, not a
+    measured success rate. The motor timing and card-length figures are still calculated, not
+    measured. Pictures and animations still show revision 9 where the gate and follower differ;
+    see [Revision 10](revision-10.md).
 
 Follow the steps in order, because later parts cover earlier screws. Gather the parts in the [Bill of Materials](bom.md) first.
 
@@ -62,9 +64,9 @@ The model assumes typical motor sizes. Check that the shaft tip is 10 mm from th
 
 [Watch the assembly animation](../../assets/card-dispenser/index.html#assembly)
 
-**Parts:** H2 ×26.
+**Parts:** H2 ×27.
 
-Install 26 inserts, flush and straight. Put the smooth collar end in first. Stop when flush: the holes are 6.7 mm deep, so an insert can go too far. Go slowly on the pinion and the narrow bars, where the walls are thin.
+Install 27 inserts, flush and straight. Put the smooth collar end in first. Stop when flush: the holes are 6.7 mm deep, so an insert can go too far. Go slowly on the pinion and the narrow bars, where the walls are thin.
 
 | Part             | Inserts | Where                                         |
 |------------------|---------|-----------------------------------------------|
@@ -75,7 +77,7 @@ Install 26 inserts, flush and straight. Put the smooth collar end in first. Stop
 | P7 Rear base bar | 2       | Both ends                                     |
 | P5 Drive plate   | 5       | Standoff tips                                 |
 | P5 Drive plate   | 4       | Motor boss tips, on the side facing the frame |
-| P10 Gate         | 1       | Top                                           |
+| P10 Gate         | 2       | Top, one above each guide tab                 |
 | P24 Pick coupler | 1       | Side hole                                     |
 | P23 20T pinion   | 1       | Side hole                                     |
 
@@ -89,7 +91,7 @@ Install 26 inserts, flush and straight. Put the smooth collar end in first. Stop
 
 [Watch the assembly animation](../../assets/card-dispenser/index.html#assembly)
 
-**Parts:** P14, P17, P18, P10, P11, H9 ×2, H27 ×4, H28 ×4.
+**Parts:** P14, P17, P18, P10, P11, H9 ×2, H27 ×4, H28 ×4. Optional: a drop of glue.
 
 !!! danger "Both one-way bearings must lock the same direction"
     Press the two HF0812 bearings (H9) in from opposite ends of the hub, with their marked faces
@@ -99,10 +101,10 @@ Install 26 inserts, flush and straight. Put the smooth collar end in first. Stop
     If it locks both ways, one bearing is backwards.
 
 1.  Press both H9 bearings into the pick hub (P14), locking the same way.
-2.  Roll the four 18 × 2 O-rings (H27) onto the pick hub (P14), one into each groove.
+2.  Roll the four 17 × 2.5 O-rings (H27) onto the pick hub (P14), one into each groove. They stretch about 19% onto the 20.23 mm groove.
 3.  Roll two 14 × 2.5 O-rings (H28) onto each exit hub (P17, P18).
 4.  Check that every ring sits down in its groove without a twist.
-5.  Tape the gate lip (P11) into the gate (P10).
+5.  Press the gate lip (P11) into its seat in the gate (P10). Seat it dry, or with **one small drop of glue at the centre only**. Never glue along the length of the lip.
 
 ![Step 3: Prepare the rollers and gate](img/s03.jpg)
 
@@ -198,17 +200,17 @@ Push the 87 mm rod in from the open side. Pass it through the second spacer, the
 
 [Watch the assembly animation](../../assets/card-dispenser/index.html#assembly)
 
-**Parts:** P10 assembly, P12, H15, H5, H3 ×1.
+**Parts:** P10 assembly, P12, H15 ×2, H5 ×2, H3 ×1.
 
 Build the gate stack on the bench, then slide it in as one piece. The two fingers under the bridge keep a tall stack from sliding forward over the gate.
 
-1.  Set the spring on the gate.
-2.  Lower the bridge so its two fingers enter the grooves in the back of the gate.
-3.  Thread the M3×20 screw through the bridge into the gate. Stop when about 6 mm separates the gate and bridge.
+1.  Set a spring on the gate at each screw position. The two screws sit 24 mm either side of centre, one above each guide tab.
+2.  Lower the bridge so its two fingers enter the grooves in the back of the gate. The fingers sit 11 mm either side of centre.
+3.  Thread an M3×20 screw through the bridge into each gate insert. Stop when about 6 mm separates the gate and bridge.
 4.  Slide the stack into the frame pocket and slot.
 5.  Fix the bridge with one screw from the frame’s outer face.
 
-Turning the gate screw clockwise raises the gate. It should slide freely on the fingers; if it binds, clean up the grooves.
+Turning a gate screw clockwise raises that side of the gate. It should slide freely on the fingers; if it binds, clean up the grooves.
 
 ![Step 12: Install the gate](img/s12.jpg)
 
@@ -283,18 +285,21 @@ The two IR parts face each other across the card path. Push the IR LED into the 
 
 [Watch the assembly animation](../../assets/card-dispenser/index.html#assembly)
 
-**Parts:** P13, cards.
+**Parts:** P13, P25, P26, steel nuts, cards.
 
 1.  Drive the upper mounting screw over the top and the lower one under the rollers, through the notch in the rear base bar. Do this with the hopper empty.
 2.  [Wire the dealer](wiring.md) to the Raspberry Pi and [set up the software](calibration.md).
 3.  Load up to two decks.
-4.  Put about 30 g of ballast in the follower and set it on the cards. If the last cards fail to feed, add ballast up to about 60 g. Both figures are estimates.
+4.  Pack steel nuts into the follower (P13). Its cavity holds about 18 cm³, about 58 to 73 g when packed.
+5.  Press the lid (P25) in until it clicks. Its ridges snap into grooves in the end walls of the cavity.
+6.  Slide the arms (P26) into the sockets in the follower's front posts, from the front face. They are a friction fit with no latch. To remove one, pull it straight forward.
+7.  Set the follower on the cards over the pick roller, then push it forward until the arms touch the rear face of the gate. The arm length sets where the weight parks: a shorter reach parks it further forward, 1 mm for each mm shorter. The 12.5 mm arms are the recommended set; see [Revision 10](revision-10.md#tuning-the-follower).
 
 ![Step 17: Mount and load](img/s17.jpg)
 
 ## Set the gate
 
-Start with the gate low. Turn the screw clockwise until one card slides under it with light drag.
+Start with the gate low. Turn the two screws clockwise together, a little at a time and by the same amount, until one card slides under the gate with light drag. Check both sides of the card, because each screw sets its own side.
 
 ## Final checks
 

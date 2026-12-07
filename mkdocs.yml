@@ -40,6 +40,7 @@ nav:
               - Animations: hardware/two-motor-card-dispenser/animations.md
               - Wiring: hardware/two-motor-card-dispenser/wiring.md
               - Software and Calibration: hardware/two-motor-card-dispenser/calibration.md
+              - Revision 10: hardware/two-motor-card-dispenser/revision-10.md
               - Troubleshooting: hardware/two-motor-card-dispenser/troubleshooting.md
       - Animatronic Body: components/goblin-speaks-animatronic-body.md
       - Head: components/goblin-speaks-head.md
