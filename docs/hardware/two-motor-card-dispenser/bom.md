@@ -115,9 +115,11 @@ These are not numbered in the tables above:
 
 ## Full exploded view
 
-Every mechanical part is labelled, along with the two IR parts. Select the picture to open it full size.
+Every revision 9 part is labelled, along with the two IR parts. Select the picture to open it full size.
 
-[![Full exploded view of the card dealer with parts labelled by ID](img/full.jpg)](img/full.jpg)
+[![Full exploded view of the card dealer with parts labelled by ID (revision 9 picture)](img/full.jpg)](img/full.jpg)
+
+*The picture is from revision 9. It still shows one gate screw and spring, the old follower, 26 inserts and 18 × 2 pick O-rings, and has no follower lid or arms. The tables above are current.*
 
 ## Revision history
 
