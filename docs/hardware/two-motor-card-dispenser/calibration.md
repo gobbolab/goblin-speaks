@@ -10,7 +10,7 @@ description: Configure, check and calibrate the two-motor card dispenser.
     Revision 10 has been printed and assembled, and the builder reports that it deals multiple
     cards "pretty consistently" with the latest follower weight. That is one build's report, not a
     measured success rate. The motor timing and card-length figures are still calculated, not
-    measured. The step pictures and the exploded view still show revision 9 where the gate and follower differ; the animations show revision 10. See [Revision 10](revision-10.md).
+    measured. The pictures and animations show revision 10. See [Revision 10](revision-10.md).
 
 The dispenser uses the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class; no plugin is needed. If your installed version does not list it, [update](../../software/cli.md#update) first.
 

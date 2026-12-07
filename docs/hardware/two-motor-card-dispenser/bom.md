@@ -10,7 +10,7 @@ description: Printed and bought parts for the two-motor card dispenser.
     Revision 10 has been printed and assembled, and the builder reports that it deals multiple
     cards "pretty consistently" with the latest follower weight. That is one build's report, not a
     measured success rate. The motor timing and card-length figures are still calculated, not
-    measured. The step pictures and the exploded view still show revision 9 where the gate and follower differ; the animations show revision 10. See [Revision 10](revision-10.md).
+    measured. The pictures and animations show revision 10. See [Revision 10](revision-10.md).
 
 Revision 10 of the two-motor, one-card dealer. It is designed to hold two decks (104 cards, or 108 with jokers), driven by a Raspberry Pi running goblin-speaks.
 
@@ -114,11 +114,9 @@ These are not numbered in the tables above:
 
 ## Full exploded view
 
-Every revision 9 part is labelled, along with the two IR parts. Select the picture to open it full size.
+Every mechanical part is labelled, along with the two IR parts. Select the picture to open it full size.
 
-[![Full exploded view of the card dealer with parts labelled by ID (revision 9 picture)](img/full.jpg)](img/full.jpg)
-
-*The picture is from revision 9. It still shows one gate screw and spring, the old follower, 26 inserts and 18 × 2 pick O-rings, and has no follower lid or arms. The tables above are current.*
+[![Full exploded view of the card dealer with parts labelled by ID](img/full.jpg)](img/full.jpg)
 
 ## Revision history
 

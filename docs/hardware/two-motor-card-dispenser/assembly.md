@@ -10,7 +10,7 @@ description: Step-by-step assembly of the two-motor card dispenser, with picture
     Revision 10 has been printed and assembled, and the builder reports that it deals multiple
     cards "pretty consistently" with the latest follower weight. That is one build's report, not a
     measured success rate. The motor timing and card-length figures are still calculated, not
-    measured. The step pictures and the exploded view still show revision 9 where the gate and follower differ; the animations show revision 10. See [Revision 10](revision-10.md).
+    measured. The pictures and animations show revision 10. See [Revision 10](revision-10.md).
 
 Follow the steps in order, because later parts cover earlier screws. Gather the parts in the [Bill of Materials](bom.md) first.
 
@@ -84,9 +84,7 @@ Install 27 inserts, flush and straight. Put the smooth collar end in first. Stop
     P17 and P18 have a 2.7 mm hole that takes a self-tapping M3 grub screw, because the wall is
     only 4 mm thick. See [step 15](#step-15-lock-the-drive-parts).
 
-![Step 2: Set the heat-set inserts (revision 9 picture)](img/s02.jpg)
-
-*The picture is from revision 9. Revision 10 has one more insert, in the gate.*
+![Step 2: Set the heat-set inserts](img/s02.jpg)
 
 ## Step 3: Prepare the rollers and gate
 
@@ -107,9 +105,7 @@ Install 27 inserts, flush and straight. Put the smooth collar end in first. Stop
 4.  Check that every ring sits down in its groove without a twist.
 5.  Press the gate lip (P11) into its seat in the gate (P10). Seat it dry, or with **one small drop of glue at the centre only**. Never glue along the length of the lip.
 
-![Step 3: Prepare the rollers and gate (revision 9 picture)](img/s03.jpg)
-
-*The picture is from revision 9. The pick O-rings are now 17 × 2.5 mm, and the gate lip is pressed in, not taped.*
+![Step 3: Prepare the rollers and gate](img/s03.jpg)
 
 ## Step 4: Mount the motors
 
@@ -215,11 +211,9 @@ Build the gate stack on the bench, then slide it in as one piece. The two finger
 
 Turning a gate screw clockwise raises that side of the gate. It should slide freely on the fingers; if it binds, clean up the grooves.
 
-![Step 12: Install the gate (revision 9 picture, one centre screw)](img/s12.jpg)
+![Step 12: Install the gate](img/s12.jpg)
 
-*The picture is from revision 9. Revision 10 has two M3×20 screws and two springs, one above each guide tab, and the bridge fingers sit further in.*
-
-![Close-up of the gate bridge fingers and the grooves in the gate (revision 9 position)](img/s12b.jpg)
+![Close-up of the gate bridge fingers and the grooves in the gate](img/s12b.jpg)
 
 ## Step 13: Add the idler axle
 
@@ -300,9 +294,7 @@ The two IR parts face each other across the card path. Push the IR LED into the 
 6.  Slide the arms (P26) into the sockets in the follower's front posts, from the front face. They are a friction fit with no latch. To remove one, pull it straight forward.
 7.  Set the follower on the cards over the pick roller, then push it forward until the arms touch the rear face of the gate. The arm length sets where the weight parks: a shorter reach parks it further forward, 1 mm for each mm shorter. The 12.5 mm arms are the recommended set; see [Revision 10](revision-10.md#tuning-the-follower).
 
-![Step 17: Mount and load (revision 9 picture, old follower)](img/s17.jpg)
-
-*The picture is from revision 9 and shows the old follower. Revision 10's follower is a tray over the pick roller, with a lid and two arms; see [Revision 10](revision-10.md#tuning-the-follower).*
+![Step 17: Mount and load](img/s17.jpg)
 
 ## Set the gate
 

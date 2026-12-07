@@ -10,13 +10,11 @@ description: A front-to-back, single-card dealer with two stepper motors and an 
     Revision 10 has been printed and assembled, and the builder reports that it deals multiple
     cards "pretty consistently" with the latest follower weight. That is one build's report, not a
     measured success rate. The motor timing and card-length figures are still calculated, not
-    measured. The step pictures and the exploded view still show revision 9 where the gate and follower differ; the animations show revision 10. See [Revision 10](revision-10.md).
+    measured. The pictures and animations show revision 10. See [Revision 10](revision-10.md).
 
 A 3D-printed dealer for poker-sized cards. A **pick roller** feeds one card from the hopper under an adjustable gate, **exit rollers** carry it out the front, and an **IR beam** between them lets the software see the card, measure its length and report a double feed, a missing card or a jam. It is driven by two 28BYJ-48 motors and the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class.
 
-![The card dealer with its parts pulled apart and labelled (revision 9 picture)](img/full.jpg)
-
-*The picture is from revision 9; see [Revision 10](revision-10.md) for the gate and follower changes.*
+![The card dealer with its parts pulled apart and labelled](img/full.jpg)
 
 ## Build guide
 
