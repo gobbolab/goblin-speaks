@@ -9,8 +9,8 @@ description: What changed in revision 10 of the two-motor card dispenser, and ho
 !!! info "Status: revision 10 built and running"
     Revision 10 has been printed and assembled, and the builder reports that it deals multiple
     cards "pretty consistently" with the latest follower weight. That is one build's report, not a
-    measured success rate. Pictures and animations elsewhere in this guide still show revision 9
-    where the gate and follower differ.
+    measured success rate. The step pictures and the exploded view elsewhere in this guide still show revision 9
+    where the gate and follower differ. The animations show revision 10.
 
 ## What changed from revision 9
 
