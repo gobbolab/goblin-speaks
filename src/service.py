@@ -1,7 +1,10 @@
 """Start and stop the machine's tmux session, the same one goblin.service uses."""
 import getpass
+import os
+import signal
 import subprocess
 import time
+from pathlib import Path
 
 import typer
 
@@ -10,6 +13,8 @@ from update import _clean_env
 SESSION = 'goblin'
 USER = 'goblin'
 LAUNCHER = '/home/goblin/goblin-speaks/launcher.sh'
+PROC = Path('/proc')
+STOP_TIMEOUT_S = 8      # longer than the app's own forced exit
 
 
 def _tmux(*args):
@@ -56,13 +61,67 @@ def start():
     typer.echo("Goblin Speaks is running. Watch it with 'tmux a' as goblin; Ctrl+B then D to leave.")
 
 
-def stop():
-    if not _running():
-        typer.echo("Goblin Speaks is not running.")
-        return
+def _leftovers():
+    """PIDs of other 'goblin-speaks run' and 'menu' processes, whoever started them."""
+    found = []
+    for entry in PROC.glob('[0-9]*'):
+        try:
+            args = (entry / 'cmdline').read_bytes().decode(errors='replace').split('\0')
+        except OSError:         # it ended while we were looking
+            continue
+        if os.path.basename(args[0]) == 'goblin-speaks' and {'run', 'menu'} & set(args[1:]) \
+                and int(entry.name) != os.getpid():
+            found.append(int(entry.name))
+    return found
 
-    result = _tmux('kill-session', '-t', SESSION)
-    if result.returncode != 0:
-        typer.secho(f"Could not stop: {result.stderr.strip()}", fg=typer.colors.RED)
-        raise typer.Exit(code=1)
-    typer.echo("Goblin Speaks stopped.")
+
+def _signal(pid, signum):
+    try:
+        os.kill(pid, signum)
+    except ProcessLookupError:
+        pass
+    except PermissionError:     # started by another user
+        subprocess.run(['sudo', 'kill', f'-{int(signum)}', str(pid)])
+
+
+def _wait_for_exit(seconds):
+    end = time.monotonic() + seconds
+    while (pids := _leftovers()) and time.monotonic() < end:
+        time.sleep(0.2)
+    return pids
+
+
+def _end_leftovers():
+    """End processes outside the tmux session, which would keep the GPIO pins claimed. True if there were any."""
+    pids = _leftovers()
+    if not pids:
+        return False
+    typer.echo(f"Ending Goblin Speaks processes still running: {', '.join(map(str, pids))}")
+    for pid in pids:
+        _signal(pid, signal.SIGTERM)
+        _signal(pid, signal.SIGCONT)    # a suspended process (Ctrl+Z) cannot act on SIGTERM until resumed
+    stuck = _wait_for_exit(STOP_TIMEOUT_S)
+    for pid in stuck:
+        _signal(pid, signal.SIGKILL)
+    if stuck:
+        typer.secho("Had to force them to quit. Check that the motors are not still powered (warm or holding).",
+                    fg=typer.colors.YELLOW)
+        if _wait_for_exit(2):
+            typer.secho("Could not end them. Rebooting will clear it.", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+    return True
+
+
+def stop():
+    was_running = _running()
+    if was_running:
+        result = _tmux('kill-session', '-t', SESSION)
+        if result.returncode != 0:
+            typer.secho(f"Could not stop: {result.stderr.strip()}", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+        _wait_for_exit(STOP_TIMEOUT_S)      # let the session's own app finish shutting down
+
+    if _end_leftovers() or was_running:
+        typer.echo("Goblin Speaks stopped.")
+    else:
+        typer.echo("Goblin Speaks is not running.")

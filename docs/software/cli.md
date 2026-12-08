@@ -30,7 +30,9 @@ It reports if the application exits within a few seconds. Watch a running machin
 
 ### `stop`
 
-Stops that session.
+Stops that session, then ends any other `goblin-speaks run` or `menu` still running, such as one left behind by a dropped SSH connection. Those would otherwise keep the GPIO pins claimed. A process that does not quit within 8 seconds is forced; if that happens, check that the motors are not still powered.
+
+A menu or `run` that is told its terminal has closed stops any running test and exits by itself, within about 5 seconds at the most. A connection that drops without warning (Wi-Fi lost, laptop asleep) can go unnoticed by the Pi for a long time, and `stop` is the way to clear it.
 
 ```bash
 goblin-speaks stop

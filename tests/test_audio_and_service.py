@@ -1,3 +1,4 @@
+import signal
 import subprocess
 import sys
 import types
@@ -48,6 +49,7 @@ def tmux(monkeypatch):
         monkeypatch.setattr(service.subprocess, "run", fake)
         monkeypatch.setattr(service.getpass, "getuser", lambda: user)
         monkeypatch.setattr(service.time, "sleep", lambda seconds: None)
+        monkeypatch.setattr(service, "_leftovers", lambda: [])
         return fake
     return _install
 
@@ -87,3 +89,41 @@ def test_sudo_failure_is_reported_not_treated_as_stopped(monkeypatch, capsys):
     with pytest.raises(typer.Exit):
         service.stop()
     assert "password is required" in capsys.readouterr().out
+
+
+def fake_proc(tmp_path, monkeypatch, **commands):
+    for pid, args in commands.items():
+        folder = tmp_path / pid[1:]
+        folder.mkdir()
+        (folder / "cmdline").write_bytes(b"\0".join(a.encode() for a in args) + b"\0")
+    monkeypatch.setattr(service, "PROC", tmp_path)
+
+
+def test_leftovers_are_only_other_run_and_menu_processes(tmp_path, monkeypatch):
+    fake_proc(tmp_path, monkeypatch,
+              p11=["/usr/local/bin/goblin-speaks", "menu"],
+              p12=["/opt/goblin-speaks/goblin-speaks", "run"],
+              p13=["/usr/local/bin/goblin-speaks", "stop"],
+              p14=["sudo", "goblin-speaks", "menu"],
+              p15=["vim", "run"])
+    assert sorted(service._leftovers()) == [11, 12]
+
+
+@pytest.mark.parametrize("ignores_sigterm", [False, True])
+def test_stop_ends_a_menu_left_outside_tmux(tmux, monkeypatch, capsys, ignores_sigterm):
+    leftovers = service._leftovers
+    tmux()
+    monkeypatch.setattr(service, "_leftovers", leftovers)
+    alive, sent = {42}, []
+
+    def kill(pid, signum):
+        sent.append(signum)
+        if signum == signal.SIGKILL or (signum == signal.SIGTERM and not ignores_sigterm):
+            alive.discard(pid)
+    monkeypatch.setattr(service, "_leftovers", lambda: sorted(alive))
+    monkeypatch.setattr(service.os, "kill", kill)
+    monkeypatch.setattr(service, "STOP_TIMEOUT_S", 0)
+    service.stop()
+    assert not alive
+    assert (signal.SIGKILL in sent) == ignores_sigterm
+    assert "Goblin Speaks stopped." in capsys.readouterr().out

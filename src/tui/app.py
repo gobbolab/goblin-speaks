@@ -265,6 +265,10 @@ class TestApp(App):
 
     # ----- keys -----
 
+    def stop_running(self):
+        """Ask a running test to end. Safe to call from a signal handler."""
+        self._stop.set()
+
     def action_stop(self):
         if self._current is None:
             return

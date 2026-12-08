@@ -1,5 +1,7 @@
 import errno
+import os
 import signal
+import threading
 import typer
 import sys
 import service
@@ -12,12 +14,32 @@ from terminal_helper import print_logo
 
 app = typer.Typer(help="Goblin Speaks fortune teller software")
 
+EXIT_TIMEOUT_S = 5
+_stop_hooks = []    # called on a signal, to end whatever is still running in another thread
+
+
 def _exit_on_signals():
     """Turn SIGTERM and SIGHUP (tmux kill-session, a closed SSH window) into a normal exit, so motors are released."""
     def _raise(signum, frame):
+        for ignored in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(ignored, signal.SIG_IGN)     # a second signal must not interrupt the shutdown
+        watchdog = threading.Timer(EXIT_TIMEOUT_S, _force_exit)
+        watchdog.daemon = True
+        watchdog.start()
+        for hook in _stop_hooks:
+            hook()
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, _raise)
     signal.signal(signal.SIGHUP, _raise)
+
+
+def _force_exit():
+    """The normal exit is stuck (a busy thread, a dead terminal): release the hardware and end the process."""
+    release = threading.Thread(target=lambda: _players and _current_player().shutdown(), daemon=True)
+    release.start()
+    release.join(3)
+    os._exit(0)
+
 
 def _is_busy_error(error):
     """True for the "pin already claimed" errors the GPIO libraries raise (lgpio, gpiod, gpiozero)."""
@@ -82,7 +104,9 @@ def _run_menu(player, plain):
         except ImportError as error:
             print(f"Full-screen menu unavailable ({error}); using the numbered menu.")
         else:
-            TestApp(player, __version__, reloader=reload_player).run()
+            screen = TestApp(player, __version__, reloader=reload_player)
+            _stop_hooks.append(screen.stop_running)
+            screen.run()
             return
     from sequence import SequenceTestMenu
     SequenceTestMenu(player).run()
@@ -97,7 +121,7 @@ def start():
 @app.command()
 def stop():
     """
-    Stops the machine's background tmux session.
+    Stops the machine, including any menu or run left behind by a dropped SSH session.
     """
     service.stop()
 
