@@ -13,12 +13,27 @@ REPO="gobbolab/goblin-speaks"
 
 echo "=== Starting Goblin Speaks Setup ==="
 
-# 1. Fetch the latest .deb download URL (including prereleases)
-echo "[+] Fetching latest release from GitHub..."
-DOWNLOAD_URL=$(curl -s "https://api.github.com/repos/$REPO/releases" | grep "browser_download_url.*\.deb" | head -n 1 | cut -d '"' -f 4)
+# 1. Fetch the latest .deb download URL for the chosen channel:
+#    stable (the default) is the newest release not marked as a pre-release,
+#    prerelease is the newest release of any kind.
+CHANNEL="${GOBLIN_CHANNEL:-stable}"
+case "$CHANNEL" in
+    stable)     RELEASES_URL="https://api.github.com/repos/$REPO/releases/latest" ;;
+    prerelease) RELEASES_URL="https://api.github.com/repos/$REPO/releases" ;;
+    *)
+        echo "[!] Error: GOBLIN_CHANNEL must be 'stable' or 'prerelease', not '$CHANNEL'."
+        exit 1
+        ;;
+esac
+
+echo "[+] Fetching the newest release from GitHub ($CHANNEL channel)..."
+DOWNLOAD_URL=$(curl -s "$RELEASES_URL" | grep "browser_download_url.*\.deb" | head -n 1 | cut -d '"' -f 4)
 
 if [ -z "$DOWNLOAD_URL" ]; then
-    echo "[!] Error: Could not find a release to download. Check https://github.com/$REPO/releases"
+    echo "[!] Error: Could not find a $CHANNEL release to download. Check https://github.com/$REPO/releases"
+    if [ "$CHANNEL" = "stable" ]; then
+        echo "    No release may have been marked stable yet. To take the newest build instead, run with GOBLIN_CHANNEL=prerelease."
+    fi
     exit 1
 fi
 

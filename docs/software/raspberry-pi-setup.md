@@ -18,7 +18,7 @@ curl -sL https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux/set
 
 ## What the Setup Script Does
 
-The [`setup.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/setup.sh) script downloads the newest `.deb` release (pre-releases included) and installs it with `apt`. The package then:
+The [`setup.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/setup.sh) script downloads the newest stable `.deb` release and installs it with `apt`. The package then:
 
 1. Installs `tmux`, a dependency used to keep the application in a persistent session
 2. Creates a `goblin` user to run the application, if it does not exist
@@ -27,6 +27,12 @@ The [`setup.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/setup
 5. Installs, enables and starts [`goblin.service`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/goblin.service)
 
 It does not create `/etc/goblin-speaks/config.yml`; see [Getting Started](../getting-started.md).
+
+To install a pre-release on a new machine, which has no config file yet to say so, name the channel when running the script:
+
+```bash
+curl -sL https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux/setup.sh | sudo GOBLIN_CHANNEL=prerelease bash
+```
 
 ## The Launcher Script
 
@@ -40,7 +46,7 @@ Updates are manual. From an account with `sudo` rights, run:
 goblin-speaks update
 ```
 
-This installs the newest release (pre-releases included) and restarts the service. See [`update`](cli.md#update).
+This installs the newest release of your [update channel](configuration.md#updates), which is stable unless you change it, and restarts the service. See [`update`](cli.md#update).
 
 ## The Systemd Service
 

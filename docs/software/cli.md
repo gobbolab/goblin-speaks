@@ -110,6 +110,8 @@ Pulls the latest release of Goblin Speaks from GitHub and runs the installer scr
 goblin-speaks update
 ```
 
+By default it installs the latest **stable** release. To follow every build instead, including pre-releases, set `update.channel` in the config; see [Updates](configuration.md#updates). A bad value stops the update before anything is downloaded.
+
 ### `plugin`
 
 Generates a skeleton plugin file for a given component type. This creates a new Python file in the plugins directory with stub implementations of all required abstract methods.

@@ -81,6 +81,22 @@ components:
 
 The name you give a component (e.g. `goblin_body`, `card_dispenser`) is how you reference it in the `sequences` section. Choose descriptive names that make sense for your build.
 
+## Updates
+
+`goblin-speaks update` installs the latest **stable** release by default. Every push to the main branch is published as a pre-release; a release becomes stable when it is promoted on GitHub (by clearing its pre-release box), after it has been tried on a real machine. A development machine can follow every build instead:
+
+```yaml
+update:
+  channel: prerelease    # stable (the default) or prerelease
+```
+
+| Channel | Installs |
+|---|---|
+| `stable` | The newest release that is not marked as a pre-release. |
+| `prerelease` | The newest release of any kind. |
+
+The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
+
 ## Sequences
 
 The `sequences` section defines named sequences of steps that the machine can execute. Each key under `sequences` is a sequence name you choose, mapped to an ordered list of steps. Steps within a sequence run in order from top to bottom.

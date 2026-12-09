@@ -2,6 +2,10 @@
 # plugins:
 #   directory: ~/.goblin-speaks/plugins
 
+# Which releases `goblin-speaks update` installs: stable (default) or prerelease (every build)
+# update:
+#   channel: prerelease
+
 activators:
   fortune_button:
     type: gpiozero_button
