@@ -15,7 +15,7 @@ Both dispensers are for poker-sized cards and work with the same `dispense` sequ
 | Card sensor | None | IR beam |
 | Capacity | Roughly one deck | Two decks (design figure) |
 | Printed parts | 3 | 24 pieces |
-| Reports problems | No | Double feed, short read, no card, jam |
+| Reports problems | No | Long read, short read, no card, jam |
 | Build effort | Small | Larger: bearings, cut rods, springs, heat-set inserts |
 | Status | Supported | Built; figures calculated, not measured |
 

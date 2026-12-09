@@ -286,7 +286,7 @@ function run(hasCard){
    if(!blocked){length=exit.s-exitMark-K.offset;pick.on=false;mark=exit.s;to('eject')}
   }
   else if(phase==='eject'){
-   if(exit.s-mark>=K.eject){exit.on=false;result=Math.abs(length-K.len)<=4?'dealt':length>K.len?'double feed':'short read';endAt=t+.9;to('done')}
+   if(exit.s-mark>=K.eject){exit.on=false;result=Math.abs(length-K.len)<=4?'dealt':length>K.len?'long read':'short read';endAt=t+.9;to('done')}
   }
   if(n%REC===0){
    out.t.push(t);out.pick.push(pick.s);out.exit.push(exit.s);out.roller.push(roller);out.F.push(F);

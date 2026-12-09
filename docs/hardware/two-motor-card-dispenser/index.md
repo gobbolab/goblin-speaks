@@ -12,7 +12,7 @@ description: A front-to-back, single-card dealer with two stepper motors and an 
     measured success rate. The motor timing and card-length figures are still calculated, not
     measured. The pictures and animations show revision 10. See [Revision 10](revision-10.md).
 
-A 3D-printed dealer for poker-sized cards. A **pick roller** feeds one card from the hopper under an adjustable gate, **exit rollers** carry it out the front, and an **IR beam** between them lets the software see the card, measure its length and report a double feed, a missing card or a jam. It is driven by two 28BYJ-48 motors and the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class.
+A 3D-printed dealer for poker-sized cards. A **pick roller** feeds one card from the hopper under an adjustable gate, **exit rollers** carry it out the front, and an **IR beam** between them lets the software see the card, measure its length and report a long or short read, a missing card or a jam. It is driven by two 28BYJ-48 motors and the built-in [`two_motor_card`](../../software/component-classes/two-motor-card.md) class.
 
 ![The card dealer with its parts pulled apart and labelled](img/full.jpg)
 

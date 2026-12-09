@@ -107,7 +107,7 @@ Releases the coils and closes the pins.
 | Printed result | `last_result` | Meaning |
 |---|---|---|
 | `dealt (length … mm)` | `dealt` | Length within tolerance |
-| `double feed (length … mm)` | `double feed` | Longer than expected: probably overlapping cards |
+| `long read (length … mm)` | `long read` | Longer than expected. Most often a card slipping in the rollers while it works its way out; occasionally a second card following it. The beam cannot tell these apart, so the card is ejected either way |
 | `short read (length … mm)` | `short read` | Shorter than expected |
 | `no card` | `no card` | Nothing reached the beam |
 | `jam, beam already blocked` | `jam, beam already blocked` | The beam was blocked before starting; nothing moved |

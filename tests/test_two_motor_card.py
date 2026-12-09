@@ -90,7 +90,7 @@ def test_beam_polarity(make):
     assert d._blocked()
 
 
-@pytest.mark.parametrize("length, result", [(88.9, "dealt"), (100.0, "double feed"), (70.0, "short read")])
+@pytest.mark.parametrize("length, result", [(88.9, "dealt"), (100.0, "long read"), (70.0, "short read")])
 def test_classification(make, length, result):
     d = make()
     feed_card(d, length)

@@ -45,7 +45,7 @@ CONFIG_FIELDS = [
     ("step_rate", 400, "Top speed in full steps per second"),
     ("acceleration", 1500, "Full steps per second squared"),
     ("card_length_mm", 88.9, "Length of one card"),
-    ("length_tolerance_mm", 4.0, "How far a measured length may differ before double feed / short read"),
+    ("length_tolerance_mm", 4.0, "How far a measured length may differ before long read / short read"),
     ("length_offset_mm", 4.6, "Subtracted from the measured length; raise it if single cards read long"),
     ("pick_limit_mm", 40, "Pick travel before giving up with 'no card'"),
     ("pick_after_mm", 12, "Extra pick travel after the beam blocks, then the pick motor stops"),
@@ -305,7 +305,7 @@ class TwoMotorCardDispenser(Dispenser):
             self._stop("exit", exit_, "eject done")
 
             if length > self.card_length + self.tolerance:
-                result = "double feed"
+                result = "long read"
             elif length < self.card_length - self.tolerance:
                 result = "short read"
             else:
