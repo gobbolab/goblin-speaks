@@ -67,6 +67,22 @@ sequences:
       args:
         bank_name: activation
 
+# Deal the card while the post_fortune sound plays, with the body moving throughout:
+#  fortune:
+#    - component: audio
+#      action: play_sequence
+#      args:
+#        sound_types: [pre_fortune, fortune, post_fortune]
+#      output: sounds
+#    - parallel:
+#        - component: goblin_body
+#          action: animate
+#          args:
+#            duration: $sounds
+#        - component: card_dispenser
+#          action: dispense
+#          delay: $sounds.starts.post_fortune
+
 # Play a specific sound file and block until it finishes:
 #  - component: audio
 #    action: play

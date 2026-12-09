@@ -125,6 +125,28 @@ Both actions return the total duration of the played audio in seconds. Use `outp
     duration: $duration
 ```
 
+### Knowing When Each Sound Starts
+
+`play_sequence` also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$name.starts.<bank>`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
+
+```yaml
+- component: audio
+  action: play_sequence
+  args:
+    sound_types: [pre_fortune, fortune, post_fortune]
+  output: sounds
+- parallel:
+    - component: goblin_body
+      action: animate
+      args:
+        duration: $sounds
+    - component: card_dispenser
+      action: dispense
+      delay: $sounds.starts.post_fortune
+```
+
+A bank that was skipped (unknown, or with no sounds) has no start time and the reference is an error. If a bank is listed twice, its first sound is the one reported.
+
 ## Configuration Reference
 
 All keys are optional. The defaults shown below are used if a key is absent.

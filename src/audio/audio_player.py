@@ -14,6 +14,16 @@ CONFIG_FIELDS = [
 ]
 
 
+class PlayedSequence(float):
+    """What play_sequence returns: the total length in seconds, which is the float itself,
+    and `starts`, the second each bank's sound begins at (a bank named twice keeps its first)."""
+
+    def __new__(cls, total, starts):
+        played = super().__new__(cls, total)
+        played.starts = starts
+        return played
+
+
 class AudioPlayer:
     def __init__(self):
         config = Config()
@@ -121,7 +131,8 @@ class AudioPlayer:
         Plays a sequence of sound banks in order.
         If block is True, plays on the current thread (blocking).
         Otherwise plays on a background thread and returns immediately.
-        Returns the total duration in seconds.
+        Returns the total duration in seconds, with a `starts` map of bank name to start time
+        that a sequence can use as, for example, $sounds.starts.post_fortune.
         """
         import threading
         import time
@@ -134,9 +145,13 @@ class AudioPlayer:
                 continue
             sound = bank.get_sound()
             if sound is not None:
-                selected.append(sound)
+                selected.append((bank_name, sound))
 
-        total_duration = sum(s.get_length() for s in selected)
+        starts, total_duration = {}, 0.0
+        for bank_name, sound in selected:
+            starts.setdefault(bank_name, total_duration)
+            total_duration += sound.get_length()
+        selected = [sound for _, sound in selected]
 
         def _run():
             for sound in selected:
@@ -150,4 +165,4 @@ class AudioPlayer:
                 thread = threading.Thread(target=_run, daemon=True)
                 thread.start()
 
-        return total_duration
+        return PlayedSequence(total_duration, starts)

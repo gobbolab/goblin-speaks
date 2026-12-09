@@ -1,4 +1,5 @@
 import threading
+import time
 from config import Config
 
 
@@ -38,29 +39,79 @@ class SequencePlayer:
 
     def _run(self, sequence_name):
         sequence = self._get_sequence(sequence_name)
+        self._check(sequence)       # a typo anywhere fails before anything moves
 
         print(f"Starting sequence '{sequence_name}'...")
         outputs = {}
-
         for i, step in enumerate(sequence):
-            component_name = step.get('component')
-            action_name = step.get('action')
-
-            component = self._get_component(i, component_name)
-            self._validate_action(i, component, component_name, action_name)
-
-            raw_args = step.get('args', {})
-            resolved_args = self._resolve_args(raw_args, outputs)
-
-            print(f"  Step {i + 1}: {component_name}.{action_name}({resolved_args})")
-            method = getattr(component, action_name)
-            result = method(**resolved_args)
-
-            output_name = step.get('output')
-            if output_name:
-                outputs[output_name] = result
-
+            self._run_step(step, outputs, str(i + 1))
         print(f"Sequence '{sequence_name}' finished.")
+
+    def _check(self, steps, prefix=""):
+        """Check every step, including those inside parallel groups, before running any."""
+        for i, step in enumerate(steps):
+            label = f"{prefix}{i + 1}"
+            if not isinstance(step, dict):
+                raise ValueError(f"Sequence step {label} must be a map of fields, got {step!r}")
+            if 'parallel' in step:
+                branches = step['parallel']
+                if not isinstance(branches, list) or not branches:
+                    raise ValueError(f"Sequence step {label}: 'parallel' needs a list of steps")
+                self._check(branches, f"{label}.")
+            else:
+                component_name = step.get('component')
+                component = self._get_component(label, component_name)
+                self._validate_action(label, component, component_name, step.get('action'))
+
+    def _run_step(self, step, outputs, label):
+        self._wait(step, outputs, label)
+        if 'parallel' in step:
+            self._run_parallel(step['parallel'], outputs, label)
+            return
+
+        component_name = step.get('component')
+        action_name = step.get('action')
+        component = self._get_component(label, component_name)
+        resolved_args = self._resolve_args(step.get('args', {}), outputs)
+
+        print(f"  Step {label}: {component_name}.{action_name}({resolved_args})")
+        result = getattr(component, action_name)(**resolved_args)
+
+        output_name = step.get('output')
+        if output_name:
+            outputs[output_name] = result
+
+    def _wait(self, step, outputs, label):
+        """Hold the step back for its 'delay' seconds (a number or a $reference)."""
+        if 'delay' not in step:
+            return
+        delay = self._resolve_value(step['delay'], outputs)
+        if isinstance(delay, bool) or not isinstance(delay, (int, float)) or delay < 0:
+            raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
+        if delay:
+            print(f"  Step {label}: waiting {delay:.1f} s")
+            time.sleep(delay)
+
+    def _run_parallel(self, branches, outputs, label):
+        """Run the branches at the same time. All of them finish; the first error is then raised."""
+        errors = []
+
+        def run(branch, branch_label):
+            try:
+                self._run_step(branch, outputs, branch_label)
+            except Exception as error:      # the other branches must not be left running unseen
+                print(f"  Step {branch_label} failed: {type(error).__name__}: {error}")
+                errors.append(error)
+
+        threads = [threading.Thread(target=run, args=(branch, f"{label}.{i + 1}"), daemon=True)
+                   for i, branch in enumerate(branches)]
+        print(f"  Step {label}: {len(threads)} steps in parallel")
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        if errors:
+            raise errors[0]
 
     def _get_sequence(self, sequence_name):
         if sequence_name not in self._sequences:
@@ -70,18 +121,18 @@ class SequencePlayer:
             )
         return self._sequences[sequence_name]
 
-    def _get_component(self, step_index, component_name):
+    def _get_component(self, label, component_name):
         if component_name not in self.components:
             raise ValueError(
-                f"Sequence step {step_index + 1} references unknown component '{component_name}'. "
+                f"Sequence step {label} references unknown component '{component_name}'. "
                 f"Available: {list(self.components.keys())}"
             )
         return self.components[component_name]
 
-    def _validate_action(self, step_index, component, component_name, action_name):
+    def _validate_action(self, label, component, component_name, action_name):
         if not hasattr(component, action_name):
             raise ValueError(
-                f"Sequence step {step_index + 1}: component '{component_name}' "
+                f"Sequence step {label}: component '{component_name}' "
                 f"has no action '{action_name}'"
             )
 
@@ -93,17 +144,32 @@ class SequencePlayer:
 
     def _resolve_value(self, value, outputs):
         if isinstance(value, str) and value.startswith('$'):
-            ref_name = value[1:]
+            ref_name, *path = value[1:].split('.')
             if ref_name not in outputs:
                 raise ValueError(
                     f"Sequence references output '${ref_name}' "
                     f"but it has not been produced yet. "
                     f"Available: {list(outputs.keys())}"
                 )
-            return outputs[ref_name]
+            result = outputs[ref_name]
+            for part in path:       # $sounds.starts.post_fortune
+                result = self._look_up(result, part, value)
+            return result
         if isinstance(value, list):
             return [self._resolve_value(v, outputs) for v in value]
         return value
+
+    @staticmethod
+    def _look_up(result, part, reference):
+        if isinstance(result, dict) and part in result:
+            return result[part]
+        if isinstance(result, (list, tuple)) and part.isdigit() and int(part) < len(result):
+            return result[int(part)]
+        if not part.startswith('_') and hasattr(result, part):
+            return getattr(result, part)
+        options = list(result) if isinstance(result, dict) else \
+            [name for name in dir(result) if not name.startswith('_')]
+        raise ValueError(f"'{reference}': there is no '{part}' in the output. Available: {options}")
 
     def shutdown(self):
         if getattr(self, '_shut_down', False):      # safe to call twice

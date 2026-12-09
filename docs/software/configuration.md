@@ -111,6 +111,9 @@ Defining multiple named sequences lets a single machine support more than one ro
 | `action` | Yes | The method to call on the component. |
 | `args` | No | A map of keyword arguments to pass to the action method. |
 | `output` | No | A variable name to capture the action's return value for use by later steps. |
+| `delay` | No | Seconds to wait before the step starts. A number, or a reference such as `$sounds.starts.post_fortune`. |
+
+A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time).
 
 ### Variable References
 
@@ -123,6 +126,37 @@ In the example above:
 
 Variable references work inside lists as well. A reference to an output that hasn't been produced yet will raise an error at runtime.
 
+An output can hold more than one value. Add a dot and a name to pick one out: `audio.play_sequence` returns the total length, which is what `$sounds` gives you, and also `$sounds.starts.<bank>`, the second at which that bank's sound begins. A name that does not exist is an error that lists the ones that do.
+
+### Running steps at the same time
+
+Steps normally run one after another. A `parallel` step starts all of the steps listed under it together and finishes when the last one does; the step after the group waits for it.
+
+```yaml
+sequences:
+  fortune:
+    - component: audio
+      action: play_sequence
+      args:
+        sound_types: [pre_fortune, fortune, post_fortune]
+      output: sounds
+    - parallel:
+        - component: goblin_body            # moves for as long as the sounds play
+          action: animate
+          args:
+            duration: $sounds
+        - component: card_dispenser         # starts as the post_fortune sound begins
+          action: dispense
+          delay: $sounds.starts.post_fortune
+```
+
+- `delay` works on any step, inside a group or not. Use a number for a fixed wait, or a reference to line it up with a sound (pick a different bank to start earlier or later). The dispenser takes a moment to pick and eject, so the card appears a little after it starts; adjust until it lands where you want.
+- Every step in the whole sequence is checked before anything runs, so a typo inside a group stops the sequence at the start instead of halfway through.
+- If a step in a group fails, the others carry on to the end and the error is then reported, as it would be for a failing step on its own.
+- Outputs from before a group can be used by every step in it. Outputs made by steps inside a group are available after the group, not to its siblings.
+- Only run steps in parallel that use different hardware. The dispenser, animatronic and audio do not share anything.
+- In error messages and the log, steps in a group are numbered like `2.1` and `2.2`.
+
 ### Available Actions
 
 Each component type exposes different actions you can call from a sequence:
@@ -132,7 +166,7 @@ Each component type exposes different actions you can call from a sequence:
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
 | `play` | `bank_name`, `file_name` (optional), `block` (optional) | `float` (duration) | Play a sound from a sound bank. If `file_name` is given, plays that specific file; otherwise plays the next sound. If `block` is `true`, waits for the sound to finish. |
-| `play_sequence` | `sound_types` (list), `block` (optional) | `float` (total duration) | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
+| `play_sequence` | `sound_types` (list), `block` (optional) | `float` (total duration), with `.starts` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
 
 **Animatronic**
 
