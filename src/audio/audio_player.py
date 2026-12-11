@@ -3,6 +3,7 @@ import os
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
 from src.config import Config
+from audio import envelope
 from audio.sound_bank import SoundBank
 from terminal_helper import print_header
 
@@ -11,16 +12,21 @@ from terminal_helper import print_header
 CONFIG_FIELDS = [
     ("sounds_dir", "~/.goblin-speaks/sounds", "Folder holding one sub-folder of sounds per bank"),
     ("sound_banks", {}, "The banks: name -> {mode: random | sequential}"),
+    ("mouth_tracks", True, "Work out lip-sync mouth movement for each sound at start-up (saved beside the sound)"),
 ]
 
 
 class PlayedSequence(float):
-    """What play_sequence returns: the total length in seconds, which is the float itself,
-    and `starts`, the second each bank's sound begins at (a bank named twice keeps its first)."""
+    """What play and play_sequence return: the total length in seconds, which is the float itself, and
 
-    def __new__(cls, total, starts):
+    starts  the second each bank's sound begins at (a bank named twice keeps its first)
+    mouth   how open the mouth should be over the whole run, every 0.05 s, or None when no sound has one
+    """
+
+    def __new__(cls, total, starts, mouth=None):
         played = super().__new__(cls, total)
         played.starts = starts
+        played.mouth = mouth
         return played
 
 
@@ -32,6 +38,7 @@ class AudioPlayer:
         sounds_dir = os.path.expanduser(sounds_dir)
 
         banks_config = config.get('audio_player.sound_banks', {})
+        self.mouth_tracks = config.get('audio_player.mouth_tracks', CONFIG_FIELDS[2][1])
 
         print("")
         print_header("LOADING AUDIO PLAYER")
@@ -61,7 +68,7 @@ class AudioPlayer:
             bank_conf = bank_conf or {}
             bank_dir = os.path.join(sounds_dir, bank_name)
             mode = bank_conf.get('mode', 'sequential')
-            banks[bank_name] = SoundBank(bank_name, bank_dir, mode)
+            banks[bank_name] = SoundBank(bank_name, bank_dir, mode, self.mouth_tracks)
         return banks
 
     def play(self, bank_name: str, file_name: str = None, block: bool = False) -> float:
@@ -93,7 +100,8 @@ class AudioPlayer:
         sound.play()
         if block:
             time.sleep(duration)
-        return duration
+        return PlayedSequence(duration, {bank_name: 0.0},
+                              envelope.lay_out([(0.0, bank.mouth_levels(sound))], duration))
 
     def test_actions(self):
         """One entry per sound bank, for the test screen."""
@@ -147,10 +155,12 @@ class AudioPlayer:
             if sound is not None:
                 selected.append((bank_name, sound))
 
-        starts, total_duration = {}, 0.0
+        starts, parts, total_duration = {}, [], 0.0
         for bank_name, sound in selected:
             starts.setdefault(bank_name, total_duration)
+            parts.append((total_duration, self._banks[bank_name].mouth_levels(sound)))
             total_duration += sound.get_length()
+        mouth = envelope.lay_out(parts, total_duration)
         selected = [sound for _, sound in selected]
 
         def _run():
@@ -165,4 +175,4 @@ class AudioPlayer:
                 thread = threading.Thread(target=_run, daemon=True)
                 thread.start()
 
-        return PlayedSequence(total_duration, starts)
+        return PlayedSequence(total_duration, starts, mouth)

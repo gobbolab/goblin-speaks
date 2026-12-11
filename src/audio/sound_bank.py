@@ -3,12 +3,14 @@ import random
 
 import pygame
 
+from audio import envelope
+
 
 VALID_MODES = ('sequential', 'random')
 
 
 class SoundBank:
-    def __init__(self, name: str, directory: str, mode: str = "sequential"):
+    def __init__(self, name: str, directory: str, mode: str = "sequential", mouth_tracks: bool = True):
         if mode not in VALID_MODES:
             raise ValueError(
                 f"Sound bank '{name}' has invalid mode '{mode}'. "
@@ -17,6 +19,8 @@ class SoundBank:
 
         self.name = name
         self.mode = mode
+        self._mouth_tracks = mouth_tracks
+        self._mouth = {}        # sound -> mouth levels, for lip-sync
         self._sounds, self._name_to_sound = self._load_sounds(directory)
         self._index = 0
 
@@ -29,10 +33,12 @@ class SoundBank:
             os.makedirs(directory, exist_ok=True)
             return sound_list, name_to_sound
         for filename in sorted(os.listdir(directory)):
-            if filename.lower().endswith(('.mp3', '.wav')):
+            if filename.lower().endswith(('.mp3', '.wav', '.flac')):
                 try:
                     loaded = pygame.mixer.Sound(os.path.join(directory, filename))
                     sound_list.append(loaded)
+                    if self._mouth_tracks:
+                        self._load_mouth(os.path.join(directory, filename), loaded)
                     stem = os.path.splitext(filename)[0]
                     if stem in name_to_sound:
                         print(f"  Warning: duplicate stem '{stem}' in bank '{self.name}', overwriting")
@@ -42,6 +48,19 @@ class SoundBank:
                 except pygame.error as e:
                     print(f"  Error loading {filename}: {e}")
         return sound_list, name_to_sound
+
+    def _load_mouth(self, path, sound):
+        try:
+            levels = envelope.for_sound(path, sound, pygame.mixer.get_init())
+        except Exception as error:      # lip-sync is optional; the sound must still load
+            print(f"  No mouth track for {os.path.basename(path)}: {type(error).__name__}: {error}")
+            return
+        if levels is not None:
+            self._mouth[sound] = levels
+
+    def mouth_levels(self, sound):
+        """How open the mouth should be while this sound plays, every envelope.STEP seconds, or None."""
+        return self._mouth.get(sound)
 
     def get_sound(self):
         if not self._sounds:

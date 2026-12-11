@@ -119,6 +119,7 @@ def test_play_sequence_reports_where_each_sound_starts():
     class Bank:
         def __init__(self, length): self.sound = Sound(length)
         def get_sound(self): return self.sound
+        def mouth_levels(self, sound): return None
 
     player = object.__new__(AudioPlayer)
     player._banks = {"pre": Bank(1.5), "fortune": Bank(4.0), "post": Bank(2.0)}

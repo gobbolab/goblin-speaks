@@ -9,6 +9,7 @@ CONFIG_FIELDS = [
     ("arm_pin", 0, "Servo channel (0-15) of the arm"),
     ("mouth_pin", 1, "Servo channel (0-15) of the mouth"),
     ("mouth_movement_delay", 0.2, "Seconds between mouth open/close moves"),
+    ("mouth_sync_offset", 0.0, "Seconds the lip-synced mouth lags the sound; negative moves it earlier"),
     ("mouth_closed_angle", 70, "Mouth servo angle when closed, in degrees"),
     ("mouth_open_angle", 180, "Mouth servo angle when open, in degrees"),
     ("arm_start", 0, "Arm servo start angle, in degrees"),
@@ -36,6 +37,7 @@ class GSBody(Animatronic):
         
         # Load mouth animation parameters with defaults
         self.mouth_movement_delay = get_conf('mouth_movement_delay')
+        self.mouth_sync_offset    = get_conf('mouth_sync_offset')
         self.mouth_closed_angle   = get_conf('mouth_closed_angle')
         self.mouth_open_angle     = get_conf('mouth_open_angle')
         
@@ -54,7 +56,7 @@ class GSBody(Animatronic):
         print("Values Loaded:")
         print(f"Arm Pin: {self.arm_pin}")
         print(f"Mouth Pin: {self.mouth_pin}")
-        print(f"Mouth Delay: {self.mouth_movement_delay}s")
+        print(f"Mouth Delay: {self.mouth_movement_delay}s (lip-sync offset {self.mouth_sync_offset}s)")
         print(f"Mouth Angles: {self.mouth_closed_angle}° (Closed) -> {self.mouth_open_angle}° (Open)")
         print(f"Arm Angles: {self.arm_start}° (Start) -> {self.arm_end}° (End)")
         print(f"Arm Motion: {self.arm_duration}s duration, {self.arm_steps} steps, {self.arm_delay}s delay")
@@ -77,11 +79,13 @@ class GSBody(Animatronic):
         if audio_data is None:
             raise ValueError("animate needs audio_data: the audio result, or a number of seconds")
         duration = self.seconds_of(audio_data)
-        print(f"Animating GS body for {duration:.1f} seconds...")
+        mouth = getattr(audio_data, 'mouth', None)      # audio.play_sequence's lip-sync track, if it has one
+        mode = "lip-syncing" if mouth else "flapping the mouth"
+        print(f"Animating GS body for {duration:.1f} seconds, {mode}...")
 
         talk_thread = threading.Thread(
-            target=self.__animate_mouth, 
-            args=(duration,), 
+            target=self.__lip_sync if mouth else self.__animate_mouth,
+            args=(duration, mouth) if mouth else (duration,),
             daemon=True
         )
 
@@ -116,6 +120,25 @@ class GSBody(Animatronic):
             time.sleep(self.mouth_movement_delay)
             self.mouth.angle = self.mouth_closed_angle
             time.sleep(self.mouth_movement_delay)
+
+    def __lip_sync(self, duration, levels):
+        """Open the mouth as far as the track says, every levels.step seconds, kept to the clock."""
+        print("Starting lip-sync...")
+        step = getattr(levels, 'step', 0.05)
+        began = time.monotonic()
+        angle = None
+        for index, level in enumerate(levels):
+            due = began + index * step + self.mouth_sync_offset
+            if due < time.monotonic() - step:      # running late (or an early offset): skip, don't fall behind
+                continue
+            time.sleep(max(0.0, due - time.monotonic()))
+            if time.monotonic() - began >= duration:
+                break
+            target = round(self.mouth_closed_angle + level * (self.mouth_open_angle - self.mouth_closed_angle), 1)
+            if target != angle:         # no need to tell the servo what it already has
+                self.mouth.angle = angle = target
+        if angle != self.mouth_closed_angle:
+            self.mouth.angle = self.mouth_closed_angle
 
     def __animate_arm(self, duration):
         print("Starting arm animation...")

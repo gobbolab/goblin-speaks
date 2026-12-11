@@ -142,7 +142,7 @@ In the example above:
 
 Variable references work inside lists as well. A reference to an output that hasn't been produced yet will raise an error at runtime.
 
-An output can hold more than one value. `audio.play_sequence` returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins. A name that does not exist is an error that lists the ones that do.
+An output can hold more than one value. `audio.play` and `audio.play_sequence` return a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
 
 ### Running steps at the same time
 
@@ -181,14 +181,14 @@ Each component type exposes different actions you can call from a sequence:
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `play` | `bank_name`, `file_name` (optional), `block` (optional) | `float` (duration) | Play a sound from a sound bank. If `file_name` is given, plays that specific file; otherwise plays the next sound. If `block` is `true`, waits for the sound to finish. |
-| `play_sequence` | `sound_types` (list), `block` (optional) | the audio data: total duration (a number), with `.starts` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
+| `play` | `bank_name`, `file_name` (optional), `block` (optional) | the audio data (duration, `.starts`, `.mouth`) | Play a sound from a sound bank. If `file_name` is given, plays that specific file; otherwise plays the next sound. If `block` is `true`, waits for the sound to finish. |
+| `play_sequence` | `sound_types` (list), `block` (optional) | the audio data: total duration (a number), with `.starts` and `.mouth` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
 
 **Animatronic**
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run the animation routine for as long as the audio lasts. `duration` is the old name for the argument and still works. |
+| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run the animation routine for as long as the audio lasts. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. `duration` is the old name for the argument and still works. |
 
 **Dispenser**
 

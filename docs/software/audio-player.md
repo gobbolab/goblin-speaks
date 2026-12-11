@@ -39,7 +39,7 @@ The `sounds_dir` key sets the root directory where sound bank subdirectories are
 
 ### Supported Formats
 
-On startup, each bank's directory is scanned for `.mp3` and `.wav` files. Files are loaded in alphabetical order, which determines their sequential playback order.
+On startup, each bank's directory is scanned for `.mp3`, `.wav` and `.flac` files. Files are loaded in alphabetical order, which determines their sequential playback order.
 
 If a bank's directory does not exist, it is created automatically and the bank is initialized with no sounds. This ensures the expected directory structure is always in place, ready for sound files to be added.
 
@@ -147,6 +147,26 @@ Both actions return the total duration of the played audio in seconds, and `play
 
 A bank that was skipped (unknown, or with no sounds) has no start time and the reference is an error. If a bank is listed twice, its first sound is the one reported.
 
+### Lip-Sync
+
+Both actions also return a **mouth track**, `$audio_data.mouth`: how far open the mouth should be, from 0 to 1, every 0.05 seconds, for the whole run of sounds. Pass the result straight to an animatronic's `animate` and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
+
+```yaml
+- component: goblin_body
+  action: animate
+  args:
+    audio_data: $audio_data       # a number of seconds here flaps instead
+```
+
+How a track is made:
+
+- Each sound is split into 50 ms pieces and the loudness (RMS) of each is measured. The loudness at the 95th percentile of the sound is taken as fully open and the rest scaled to it, so quiet recordings still open the mouth fully. Anything under 15% is held shut.
+- It is worked out when the machine starts, from the sound's own samples, so mp3, wav and flac all work. The first start after adding a sound takes extra time, on the order of a second for a 30-second clip on a Pi; the result is saved next to the sound as `name.mouth.json`, a plain list of numbers, and read back from then on. Replacing the sound makes the saved file out of date, and it is worked out again.
+- To tune a track by hand, or to make it elsewhere, put a list of numbers from 0 to 1 in `name.mouth.json` (or `name.json`) next to the sound. It is used as long as it is newer than the sound.
+- Set `mouth_tracks: false` to skip all of this; `.mouth` is then empty and the body flaps.
+
+The mouth is started when `animate` is called, and the audio takes a few tens of milliseconds to come out of the speaker. If the mouth looks early or late, set `mouth_sync_offset` on the body (see [Animatronic settings](#animatronic-settings)).
+
 ## Configuration Reference
 
 All keys are optional. The defaults shown below are used if a key is absent.
@@ -161,4 +181,11 @@ audio_player:
   sound_banks:
     my_bank:
       mode: sequential    # sequential | random
+
+  # Work out lip-sync mouth movement for each sound at start-up
+  mouth_tracks: true
 ```
+
+### Animatronic settings
+
+The `gs_body` animatronic's `mouth_sync_offset` (default `0`) is the number of seconds the lip-synced mouth lags the sound. Positive values delay the mouth; negative values move it earlier. Set it under the component in `components`.
