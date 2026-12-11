@@ -100,6 +100,18 @@ Things to know:
 - All built-in components list every setting with its default, so unset ones show the default value. A plugin appears with the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
 - Sequences and activators are edited in the file directly.
 
+The animatronic body (`gs_body`) offers these actions:
+
+| Action | What it does |
+|---|---|
+| Arm Sweep | Moves the arm from `arm_start` to `arm_end` and back once. |
+| Mouth Flap | Flaps the mouth until you press Enter or Esc, then closes it. |
+| Mouth Open, Then Closed | Opens the mouth for 1.5 seconds and closes it, to check `mouth_open_angle` and `mouth_closed_angle`. |
+| Arm and Mouth Test | The arm sweep for `arm_test_duration` seconds, then the flapping mouth for `mouth_test_duration` seconds. |
+| Lip-Sync: *bank* | One entry per sound bank. Plays the bank's next sound and moves the mouth with it, as a sequence does. Use it to judge the sync and tune `mouth_sync_offset` (save the setting and try again). A sound with no mouth track makes the mouth flap, and says so. |
+
+The status line shows each servo's channel and last angle. The lip-sync test cannot be interrupted; it ends with the sound.
+
 The dispenser's actions depend on the class. `single_stepper` asks how many items to dispense. `two_motor_card` offers [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
 ### `update`

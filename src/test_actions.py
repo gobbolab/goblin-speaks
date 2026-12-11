@@ -1,4 +1,5 @@
 """What a component offers the test screen. Plain Python, so components need no TUI library."""
+import inspect
 from dataclasses import dataclass
 from typing import Callable
 
@@ -17,10 +18,15 @@ class Action:
     interactive: bool = False
 
 
-def actions_for(component):
-    """The component's own test_actions(), or its plain test() as one interactive entry."""
+def actions_for(component, components=None):
+    """The component's own test_actions(), or its plain test() as one interactive entry.
+
+    A component whose test_actions takes a `components` argument is given all the machine's
+    components (name -> component), for tests that involve another one, such as the audio player."""
     own = getattr(component, 'test_actions', None)
     if own is not None:
+        if components is not None and 'components' in inspect.signature(own).parameters:
+            return list(own(components=components))
         return list(own())
     if callable(getattr(component, 'test', None)):
         return [Action("Run test", component.test, interactive=True)]

@@ -64,7 +64,7 @@ class TestApp(App):
                      for name in self.player.sequence_names]
             entries.append((SEQUENCES, None, plays))
         for name, component in self.player.components.items():
-            actions = actions_for(component)
+            actions = actions_for(component, self.player.components)
             fields = getattr(component, 'config_fields', lambda: [])()
             prefix = CONFIG_ENTRY.get(name, f"components.{name}")
             actions.append(ConfigAction(name, prefix, fields))

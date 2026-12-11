@@ -6,6 +6,7 @@ import pytest
 sys.modules.setdefault("pygame", types.ModuleType("pygame"))
 
 from animatronic import gs_body
+from audio import envelope
 from audio.audio_player import PlayedSequence
 
 
@@ -43,3 +44,93 @@ def test_animate_runs_for_the_length_of_the_audio(body, call):
 def test_animate_needs_something_to_go_on(body):
     with pytest.raises(ValueError, match="audio_data"):
         body.animate()
+
+
+# ----- the test screen's actions -----
+
+import threading
+import time
+
+from test_actions import actions_for
+
+
+class Servo:
+    def __init__(self): self.angle = None; self.moves = []
+
+    def __setattr__(self, name, value):
+        if name == "angle":
+            self.__dict__.setdefault("moves", []).append(value)
+        object.__setattr__(self, name, value)
+
+
+@pytest.fixture
+def real_body(monkeypatch):
+    servos = {i: Servo() for i in range(16)}
+    monkeypatch.setattr(gs_body, "ServoKit", lambda channels: types.SimpleNamespace(servo=servos))
+    from src.config import Config
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"components": {"x": {
+        "arm_duration": 0.02, "arm_steps": 4, "mouth_movement_delay": 0.01, "arm_delay": 0,
+        "mouth_closed_angle": 10, "mouth_open_angle": 90, "arm_start": 0, "arm_end": 20}}}
+    try:
+        yield gs_body.GSBody(config_prefix="components.x")
+    finally:
+        Config._instance = None
+
+
+def test_the_body_offers_arm_mouth_and_full_tests(real_body):
+    labels = [action.label for action in actions_for(real_body)]
+    assert labels == ["Arm Sweep", "Mouth Flap", "Mouth Open, Then Closed", "Arm and Mouth Test"]
+    assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False]
+
+
+def test_arm_sweep_goes_out_and_back(real_body):
+    next(a for a in actions_for(real_body) if a.label == "Arm Sweep").func()
+    moves = real_body.arm.moves
+    assert moves[0] == 0 and max(moves) == 20 and moves[-1] == 0
+
+
+def test_mouth_flap_runs_until_stopped_and_ends_shut(real_body):
+    stop = threading.Event()
+    flap = next(a for a in actions_for(real_body) if a.label == "Mouth Flap")
+    worker = threading.Thread(target=flap.func, args=(stop,))
+    worker.start()
+    time.sleep(0.1)
+    stop.set()
+    worker.join(2)
+    assert not worker.is_alive()
+    moves = real_body.mouth.moves
+    assert 90 in moves and moves[-1] == 10
+
+
+def test_mouth_check_opens_then_closes(real_body, monkeypatch):
+    monkeypatch.setattr(gs_body.time, "sleep", lambda s: None)
+    next(a for a in actions_for(real_body) if a.label == "Mouth Open, Then Closed").func()
+    assert real_body.mouth.moves == [90, 10]
+
+
+def test_status_shows_the_servo_positions(real_body):
+    assert "mouth (channel 1) at ?" in real_body.status()
+    real_body.mouth.angle = 90
+    assert "mouth (channel 1) at 90°" in real_body.status()
+    assert "closed 10° open 90°" in real_body.status()
+
+
+def test_lip_sync_entries_come_from_the_audio_players_banks(real_body):
+    played = []
+
+    class Audio:
+        bank_names = ["pre_fortune", "empty"]
+        def play(self, bank):
+            played.append(bank)
+            return PlayedSequence(0.0 if bank == "empty" else 0.1, {bank: 0.0},
+                                  envelope.MouthTrack([1.0, 1.0]) if bank != "empty" else None)
+
+    actions = actions_for(real_body, {"audio": Audio(), "goblin_body": real_body})
+    labels = [a.label for a in actions]
+    assert labels[-2:] == ["Lip-Sync: pre_fortune", "Lip-Sync: empty"]
+    actions[-2].func()
+    assert played == ["pre_fortune"] and real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
+    actions[-1].func()                 # a bank with nothing to play does nothing
+    assert played == ["pre_fortune", "empty"] and len(real_body.mouth.moves) == 2
+    assert [a.label for a in actions_for(real_body, {})] == labels[:4]     # no audio, no lip-sync entries

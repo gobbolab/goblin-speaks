@@ -103,6 +103,66 @@ class GSBody(Animatronic):
         
         print("Animation complete!")
 
+    # ----- test screen -----
+
+    def test_actions(self, components=None):
+        """What the test screen offers. Lip-sync entries need the audio player, so they come from `components`."""
+        from test_actions import Action
+        actions = [
+            Action("Arm Sweep", self._arm_sweep),
+            Action("Mouth Flap", self._flap_until, stoppable=True),
+            Action("Mouth Open, Then Closed", self._mouth_check),
+            Action("Arm and Mouth Test", self.test),
+        ]
+        audio = (components or {}).get('audio')
+        for bank in getattr(audio, 'bank_names', []):
+            actions.append(Action(f"Lip-Sync: {bank}", lambda b=bank: self._lip_sync_bank(audio, b)))
+        return actions
+
+    def status(self):
+        def angle_of(servo):
+            try:
+                value = servo.angle
+            except Exception:
+                value = None
+            return "?" if value is None else f"{value:.0f}°"
+        return (f"arm (channel {self.arm_pin}) at {angle_of(self.arm)}   "
+                f"mouth (channel {self.mouth_pin}) at {angle_of(self.mouth)}   "
+                f"closed {self.mouth_closed_angle}° open {self.mouth_open_angle}°")
+
+    def _arm_sweep(self):
+        print(f"Arm: {self.arm_start}° to {self.arm_end}° and back, {self.arm_duration} s each way.")
+        self.__smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
+        self.__smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
+
+    def _flap_until(self, stop):
+        print("Mouth flapping; stop it when ready.")
+        try:
+            while not stop.is_set():
+                self.mouth.angle = self.mouth_open_angle
+                if stop.wait(self.mouth_movement_delay):
+                    break
+                self.mouth.angle = self.mouth_closed_angle
+                stop.wait(self.mouth_movement_delay)
+        finally:
+            self.mouth.angle = self.mouth_closed_angle
+
+    def _mouth_check(self):
+        print(f"Mouth open ({self.mouth_open_angle}°) for 1.5 s, then closed ({self.mouth_closed_angle}°).")
+        self.mouth.angle = self.mouth_open_angle
+        time.sleep(1.5)
+        self.mouth.angle = self.mouth_closed_angle
+
+    def _lip_sync_bank(self, audio, bank):
+        """Play the bank's next sound and move the mouth with it, as a sequence would."""
+        audio_data = audio.play(bank)
+        if not float(audio_data):
+            print(f"Nothing to play in '{bank}'.")
+            return
+        if audio_data.mouth is None:
+            print("This sound has no mouth track (is audio_player.mouth_tracks off?); the mouth will flap.")
+        self.animate(audio_data)
+
     def test(self):
         """
         Runs a quick diagnostic sweep of animatronic.

@@ -110,3 +110,23 @@ async def test_bytes_written_to_stdout_do_not_crash_the_log():
     async with app.run_test() as pilot:
         app.on_print(types.SimpleNamespace(text=b"from bytes\n"))
         await settle(pilot, lambda: "from bytes" in log_text(app))
+
+
+def test_a_component_can_ask_for_its_peers_and_others_are_unaffected():
+    class Wants:
+        def test_actions(self, components=None):
+            return [Action(f"sees {sorted(components)}", lambda: None)]
+
+    peers = {"a": Wants(), "b": Thing()}
+    assert [a.label for a in actions_for(peers["a"], peers)] == ["sees ['a', 'b']"]
+    assert [a.label for a in actions_for(peers["b"], peers)] == ["Say hi", "Spin"]      # no components argument
+
+
+@pytest.mark.asyncio
+async def test_the_screen_hands_components_to_those_that_ask():
+    class Wants:
+        def test_actions(self, components=None):
+            return [Action(f"peers: {','.join(components)}", lambda: None)]
+
+    app = TestApp(FakePlayer({"first": Wants(), "second": Thing()}), "v")
+    assert [a.label for a in app._entries[1][2]][0] == "peers: first,second"
