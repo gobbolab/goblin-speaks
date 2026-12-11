@@ -46,11 +46,11 @@ sequences:
       action: play_sequence
       args:
         sound_types: [pre_fortune, fortune, post_fortune]
-      output: duration
+      output: audio_data
     - component: goblin_body
       action: animate
       args:
-        duration: $duration
+        duration: $audio_data
     - component: card_dispenser
       action: dispense
 ```
@@ -79,6 +79,6 @@ See the [Configuration](software/configuration.md) page for the full set of comp
 
 The `fortune` sequence runs through three steps:
 
-1. `audio.play_sequence` plays one sound from each of `pre_fortune`, `fortune`, and `post_fortune` in order, and captures the total playback duration as `$duration`.
-2. `goblin_body.animate` runs the body's animation routine for `$duration`, so the goblin's mouth and arm move for exactly as long as it's speaking.
+1. `audio.play_sequence` plays one sound from each of `pre_fortune`, `fortune`, and `post_fortune` in order, and captures the result as `$audio_data`: the total playback duration, plus when each sound starts.
+2. `goblin_body.animate` runs the body's animation routine for the duration in `$audio_data`, so the goblin's mouth and arm move for exactly as long as it's speaking.
 3. `card_dispenser.dispense` pushes out a single fortune card once the show finishes.

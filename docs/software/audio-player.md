@@ -109,40 +109,40 @@ Both `play` and `play_sequence` are **non-blocking by default** — they return 
     block: true
 ```
 
-### Capturing Duration
+### Capturing the Audio Data
 
-Both actions return the total duration of the played audio in seconds. Use `output` to capture this value for later steps — for example, to run an animation for exactly as long as the audio plays:
+Both actions return the total duration of the played audio in seconds, and `play_sequence` returns more than that (see the next section). Use `output` to capture the result for later steps — for example, to run an animation for exactly as long as the audio plays:
 
 ```yaml
 - component: audio
   action: play_sequence
   args:
     sound_types: [pre_fortune, fortune, post_fortune]
-  output: duration
+  output: audio_data
 - component: goblin_body
   action: animate
   args:
-    duration: $duration
+    duration: $audio_data
 ```
 
 ### Knowing When Each Sound Starts
 
-`play_sequence` also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$name.starts.<bank>`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
+`play_sequence` also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$audio_data.starts.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
 
 ```yaml
 - component: audio
   action: play_sequence
   args:
     sound_types: [pre_fortune, fortune, post_fortune]
-  output: sounds
+  output: audio_data
 - parallel:
     - component: goblin_body
       action: animate
       args:
-        duration: $sounds
+        duration: $audio_data
     - component: card_dispenser
       action: dispense
-      delay: $sounds.starts.post_fortune
+      delay: $audio_data.starts.post_fortune
 ```
 
 A bank that was skipped (unknown, or with no sounds) has no start time and the reference is an error. If a bank is listed twice, its first sound is the one reported.

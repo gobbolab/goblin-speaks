@@ -152,7 +152,7 @@ class SequencePlayer:
                     f"Available: {list(outputs.keys())}"
                 )
             result = outputs[ref_name]
-            for part in path:       # $sounds.starts.post_fortune
+            for part in path:       # $audio_data.starts.post_fortune
                 result = self._look_up(result, part, value)
             return result
         if isinstance(value, list):

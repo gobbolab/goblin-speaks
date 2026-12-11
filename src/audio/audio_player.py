@@ -132,7 +132,7 @@ class AudioPlayer:
         If block is True, plays on the current thread (blocking).
         Otherwise plays on a background thread and returns immediately.
         Returns the total duration in seconds, with a `starts` map of bank name to start time
-        that a sequence can use as, for example, $sounds.starts.post_fortune.
+        that a sequence can use as, for example, $audio_data.starts.post_fortune.
         """
         import threading
         import time

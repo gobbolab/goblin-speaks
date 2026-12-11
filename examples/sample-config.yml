@@ -58,11 +58,11 @@ sequences:
       action: play_sequence
       args:
         sound_types: [pre_fortune, fortune, post_fortune]
-      output: duration
+      output: audio_data
     - component: goblin_body
       action: animate
       args:
-        duration: $duration
+        duration: $audio_data
     - component: card_dispenser
       action: dispense
   greeting:
@@ -77,15 +77,15 @@ sequences:
 #      action: play_sequence
 #      args:
 #        sound_types: [pre_fortune, fortune, post_fortune]
-#      output: sounds
+#      output: audio_data
 #    - parallel:
 #        - component: goblin_body
 #          action: animate
 #          args:
-#            duration: $sounds
+#            duration: $audio_data
 #        - component: card_dispenser
 #          action: dispense
-#          delay: $sounds.starts.post_fortune
+#          delay: $audio_data.starts.post_fortune
 
 # Play a specific sound file and block until it finishes:
 #  - component: audio

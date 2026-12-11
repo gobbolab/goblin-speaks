@@ -108,11 +108,11 @@ sequences:
       action: play_sequence
       args:
         sound_types: [pre_fortune, fortune, post_fortune]
-      output: duration
+      output: audio_data
     - component: goblin_body
       action: animate
       args:
-        duration: $duration
+        duration: $audio_data
     - component: card_dispenser
       action: dispense
 ```
@@ -127,22 +127,22 @@ Defining multiple named sequences lets a single machine support more than one ro
 | `action` | Yes | The method to call on the component. |
 | `args` | No | A map of keyword arguments to pass to the action method. |
 | `output` | No | A variable name to capture the action's return value for use by later steps. |
-| `delay` | No | Seconds to wait before the step starts. A number, or a reference such as `$sounds.starts.post_fortune`. |
+| `delay` | No | Seconds to wait before the step starts. A number, or a reference such as `$audio_data.starts.post_fortune`. |
 
 A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time).
 
 ### Variable References
 
-Steps can pass data to later steps using the `output` field and `$variable` references. When a step declares `output: duration`, its return value is stored under the name `duration`. Later steps can reference it with `$duration` in their `args`.
+Steps can pass data to later steps using the `output` field and `$variable` references. When a step declares `output: audio_data`, its return value is stored under the name `audio_data`. Later steps can reference it with `$audio_data` in their `args`. The name is yours to choose.
 
 In the example above:
 
-1. The `audio.play_sequence` step returns the total duration of the queued sounds and stores it as `$duration`.
-2. The `goblin_body.animate` step receives `$duration` as its `duration` argument, so the animatronic runs for exactly as long as the audio plays.
+1. The `audio.play_sequence` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
+2. The `goblin_body.animate` step receives `$audio_data` as its `duration` argument, so the animatronic runs for exactly as long as the audio plays.
 
 Variable references work inside lists as well. A reference to an output that hasn't been produced yet will raise an error at runtime.
 
-An output can hold more than one value. Add a dot and a name to pick one out: `audio.play_sequence` returns the total length, which is what `$sounds` gives you, and also `$sounds.starts.<bank>`, the second at which that bank's sound begins. A name that does not exist is an error that lists the ones that do.
+An output can hold more than one value. `audio.play_sequence` returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins. A name that does not exist is an error that lists the ones that do.
 
 ### Running steps at the same time
 
@@ -155,15 +155,15 @@ sequences:
       action: play_sequence
       args:
         sound_types: [pre_fortune, fortune, post_fortune]
-      output: sounds
+      output: audio_data
     - parallel:
         - component: goblin_body            # moves for as long as the sounds play
           action: animate
           args:
-            duration: $sounds
+            duration: $audio_data
         - component: card_dispenser         # starts as the post_fortune sound begins
           action: dispense
-          delay: $sounds.starts.post_fortune
+          delay: $audio_data.starts.post_fortune
 ```
 
 - `delay` works on any step, inside a group or not. Use a number for a fixed wait, or a reference to line it up with a sound (pick a different bank to start earlier or later). The dispenser takes a moment to pick and eject, so the card appears a little after it starts; adjust until it lands where you want.
@@ -182,7 +182,7 @@ Each component type exposes different actions you can call from a sequence:
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
 | `play` | `bank_name`, `file_name` (optional), `block` (optional) | `float` (duration) | Play a sound from a sound bank. If `file_name` is given, plays that specific file; otherwise plays the next sound. If `block` is `true`, waits for the sound to finish. |
-| `play_sequence` | `sound_types` (list), `block` (optional) | `float` (total duration), with `.starts` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
+| `play_sequence` | `sound_types` (list), `block` (optional) | the audio data: total duration (a number), with `.starts` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
 
 **Animatronic**
 
@@ -223,11 +223,11 @@ sequences:
       action: play_sequence
       args:
         sound_types: [pre_fortune, fortune, post_fortune]
-      output: duration
+      output: audio_data
     - component: goblin_body
       action: animate
       args:
-        duration: $duration
+        duration: $audio_data
     - component: card_dispenser
       action: dispense
 ```
