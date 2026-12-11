@@ -50,7 +50,7 @@ sequences:
     - component: goblin_body
       action: animate
       args:
-        duration: $audio_data
+        audio_data: $audio_data
     - component: card_dispenser
       action: dispense
 ```

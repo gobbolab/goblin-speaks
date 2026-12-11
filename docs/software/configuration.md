@@ -112,7 +112,7 @@ sequences:
     - component: goblin_body
       action: animate
       args:
-        duration: $audio_data
+        audio_data: $audio_data
     - component: card_dispenser
       action: dispense
 ```
@@ -138,7 +138,7 @@ Steps can pass data to later steps using the `output` field and `$variable` refe
 In the example above:
 
 1. The `audio.play_sequence` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
-2. The `goblin_body.animate` step receives `$audio_data` as its `duration` argument, so the animatronic runs for exactly as long as the audio plays.
+2. The `goblin_body.animate` step receives `$audio_data` as its `audio_data` argument, so the animatronic runs for exactly as long as the audio plays.
 
 Variable references work inside lists as well. A reference to an output that hasn't been produced yet will raise an error at runtime.
 
@@ -160,7 +160,7 @@ sequences:
         - component: goblin_body            # moves for as long as the sounds play
           action: animate
           args:
-            duration: $audio_data
+            audio_data: $audio_data
         - component: card_dispenser         # starts as the post_fortune sound begins
           action: dispense
           delay: $audio_data.starts.post_fortune
@@ -188,7 +188,7 @@ Each component type exposes different actions you can call from a sequence:
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `animate` | `duration` (float) | — | Run the animation routine for the specified duration in seconds. |
+| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run the animation routine for as long as the audio lasts. `duration` is the old name for the argument and still works. |
 
 **Dispenser**
 
@@ -227,7 +227,7 @@ sequences:
     - component: goblin_body
       action: animate
       args:
-        duration: $audio_data
+        audio_data: $audio_data
     - component: card_dispenser
       action: dispense
 ```

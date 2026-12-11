@@ -68,7 +68,7 @@ Each plugin file must contain a class that:
 |---------------|-----------|-----------------|
 | Dispenser | `Dispenser` | `_dispense_one()` |
 | Activator | `Activator` | `start(callback)`, `shutdown()` |
-| Animatronic | `Animatronic` | `animate(duration)`, `test()` |
+| Animatronic | `Animatronic` | `animate(audio_data)`, `test()` |
 
 ## CLI
 

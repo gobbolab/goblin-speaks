@@ -67,11 +67,17 @@ class GSBody(Animatronic):
     def config_fields(self):
         return CONFIG_FIELDS
 
-    def animate(self, duration: float):
+    def animate(self, audio_data=None, duration=None):
         """
-        Performs animation logic over the specified duration.
+        Moves the body for as long as the audio lasts. audio_data is the result of audio.play_sequence,
+        or a number of seconds. `duration` is the old name for the same thing and still works.
         """
-        print(f"Animating GS body for {duration} seconds...")
+        if audio_data is None:
+            audio_data = duration
+        if audio_data is None:
+            raise ValueError("animate needs audio_data: the audio result, or a number of seconds")
+        duration = self.seconds_of(audio_data)
+        print(f"Animating GS body for {duration:.1f} seconds...")
 
         talk_thread = threading.Thread(
             target=self.__animate_mouth, 
