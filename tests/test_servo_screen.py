@@ -105,12 +105,15 @@ async def test_keys_move_mark_and_report_to_the_log():
         assert body.servo.sent[-1] == 68                      # swapped to the marked closed angle
         assert "O" in text_of(app, "#gauge") and "closed" in text_of(app, "#marks")
         await pilot.press("escape")
+        assert isinstance(app.screen, ServoScreen)                 # unsaved marks: Esc asks first
+        assert "not saved" in text_of(app, "#note")
+        await pilot.press("escape")
         await pilot.pause(0.1)
         assert not isinstance(app.screen, ServoScreen)
         log = "\n".join(line.text for line in app.query_one("#log").lines)
-        assert "closed_key: 68      (the config has 70)" in log
-        assert "open_key: 78      (the config has 180)" in log
-        assert "Nothing has been saved" in log
+        assert "Not saved" in log
+        assert "closed_key: 68      (the config had 70)" in log
+        assert "open_key: 78      (the config had 180)" in log
 
 
 @pytest.mark.asyncio
@@ -143,3 +146,52 @@ async def test_marking_before_the_first_move_is_refused():
         await pilot.pause(0.1)
         log = "\n".join(line.text for line in app.query_one("#log").lines)
         assert "nothing marked" in log
+
+
+@pytest.mark.asyncio
+async def test_enter_saves_the_marked_angles_to_the_config_and_reloads(tmp_path):
+    import yaml
+    path = tmp_path / "config.yml"
+    path.write_text("components:\n  body:\n    type: animatronic\n    mouth_pin: 1\n")
+    reloaded = []
+    body = Body()
+    app = TestApp(Player({"body": body}), "v", config_path=path, reloader=lambda old: reloaded.append(old) or old)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("left", "c", "up", "o")
+        await pilot.press("enter")
+        await pilot.pause(0.3)
+        assert not isinstance(app.screen, ServoScreen)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "Saved to the config under components.body" in log
+        assert "closed_key: 69      (the config had 70)" in log
+        for _ in range(50):
+            if reloaded:
+                break
+            await pilot.pause(0.05)
+    saved = yaml.safe_load(path.read_text())
+    assert saved["components"]["body"] == {"type": "animatronic", "mouth_pin": 1, "closed_key": 69, "open_key": 79}
+    assert (tmp_path / "config.yml.bak").exists() and len(reloaded) == 1
+
+
+@pytest.mark.asyncio
+async def test_enter_with_nothing_marked_does_not_save_or_close(tmp_path):
+    path = tmp_path / "config.yml"
+    app = TestApp(Player({"body": Body()}), "v", config_path=path)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("left", "enter")
+        assert isinstance(app.screen, ServoScreen) and "Nothing marked" in text_of(app, "#note")
+        assert not path.exists()
+
+
+@pytest.mark.asyncio
+async def test_an_unwritable_config_is_reported_and_the_values_are_shown(tmp_path):
+    path = tmp_path / "missing_folder" / "config.yml"
+    app = TestApp(Player({"body": Body()}), "v", config_path=path)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("left", "c", "enter")
+        await pilot.pause(0.2)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "Could not save" in log and "closed_key: 69" in log

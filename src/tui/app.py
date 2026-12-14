@@ -14,6 +14,7 @@ from textual.widgets.option_list import Option
 import config as config_module
 from test_actions import Action, AdjustAction, actions_for, status_of
 from .config_editor import ConfigEditor
+from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
 
 SEQUENCES = "Sequences"
@@ -203,7 +204,9 @@ class TestApp(App):
 
         if isinstance(action, AdjustAction):
             jog = ServoJog(action.servo, action.base_angle, action.marks)
-            self.push_screen(ServoScreen(action.title, jog, action.channel, action.channel_key), lambda marked: self._adjusted(action, marked))
+            component = self._entry[0]
+            self.push_screen(ServoScreen(action.title, jog, action.channel, action.channel_key),
+                             lambda result: self._adjusted(action, component, result))
             return
 
         if action.interactive:
@@ -224,17 +227,39 @@ class TestApp(App):
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
 
-    def _adjusted(self, action, marked):
-        """The servo screen closed: say which angles to put in the config."""
+    def _adjusted(self, action, component, result):
+        """The servo screen closed: save the marked angles to the config, or say they were not saved."""
+        marked = (result or {}).get("marked") or {}
         if not marked:
             self._write(f"< {action.label}: nothing marked, nothing to change.")
             return
-        self._write(f"< {action.label}. Put these in the config (Edit Config), then save:")
-        for _, name, key, current in action.marks:
-            if key in marked:
-                self._write(f"    {key}: {marked[key]}      (the config has {current})")
-        self._write("Nothing has been saved. The servo stays where you left it.")
-        self._refresh_status()
+        lines = [f"    {key}: {marked[key]}      (the config had {current})"
+                 for _, _, key, current in action.marks if key in marked]
+        if not result.get("save"):
+            self._write(f"< {action.label}. Not saved:")
+            for line in lines:
+                self._write(line)
+            return
+        prefix = CONFIG_ENTRY.get(component, f"components.{component}")
+        try:
+            file = ConfigFile(self.config_path)
+            for key, value in marked.items():
+                file.set(prefix, key, value)
+            backup = file.save()
+        except ConfigWriteError as error:
+            self._write(f"< {action.label}. Could not save: {error}")
+            for line in lines:
+                self._write(line)
+            return
+        except Exception as error:      # e.g. a config file that is not valid YAML
+            self._write(f"< {action.label}. Could not save: {type(error).__name__}: {error}")
+            return
+        self._write(f"< {action.label}. Saved to the config under {prefix}:")
+        for line in lines:
+            self._write(line)
+        if backup:
+            self._write(f"Previous file kept as {backup}. The servo stays where you left it.")
+        self.config_saved(backup)       # reload the components with the new angles
 
     def _work(self, action, stop):
         try:

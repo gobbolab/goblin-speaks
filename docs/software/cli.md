@@ -122,9 +122,10 @@ The animatronic body (`gs_body`) offers these actions:
 | `g` | Type an angle and press Enter to go there; Esc cancels the typing. |
 | `c` / `o` (mouth) or `s` / `e` (arm) | Mark the current angle as closed / open, or start / end. |
 | `t` | Swap between the two marked angles, to check them. |
-| Esc | Done. |
+| Enter | Save the marked angles to the config and close. |
+| Esc | Close without saving. If angles are marked, it asks first; Esc again throws them away. |
 
-The servo is not told an angle until the first move, so it does not jump when you open the screen; the screen says so until then. When you press Esc, the log lists the marked values next to what the config has now, for example `mouth_closed_angle: 68 (the config has 70)`. Nothing is saved: put them in with Edit Config on the component. Take care not to push a servo against its stop, which can strain it; approach each limit in single degrees.
+The servo is not told an angle until the first move, so it does not jump when you open the screen; the screen says so until then. Pressing Enter writes the marked values (for example `mouth_closed_angle` and `mouth_open_angle`) under the component in `/etc/goblin-speaks/config.yml`, the same way Edit Config does: the file is rewritten without its comments and the previous copy is kept as `config.yml.bak`. The components then reload, so the new angles are in use at once; the servo stays where you left it. The log lists what was saved next to the old values. If the file cannot be written, the log says why and lists the values so you can enter them by hand. Take care not to push a servo against its stop, which can strain it; approach each limit in single degrees.
 
 The status line shows each servo's channel and last angle. The lip-sync test cannot be interrupted; it ends with the sound.
 

@@ -69,6 +69,7 @@ class ServoScreen(ModalScreen):
         Binding("down", "move(-10)", "-10", show=False),
         Binding("g", "go", "Go to angle", show=False),
         Binding("t", "swap", "Swap", show=False),
+        Binding("enter", "save", "Save", show=False),
         Binding("escape", "close", "Done", show=False),
     ]
 
@@ -76,6 +77,7 @@ class ServoScreen(ModalScreen):
         super().__init__()
         self.title_, self.jog = title, jog
         self.channel, self.channel_key = channel, channel_key
+        self._discard_armed = False
 
     def compose(self) -> ComposeResult:
         with Vertical(id="box"):
@@ -99,9 +101,10 @@ class ServoScreen(ModalScreen):
         marks = "   ".join(f"{letter}  mark as {name}" for letter, name, _, _ in self.jog.marks)
         return (f"←  →   1 degree        ↑  ↓   10 degrees        g   type an angle\n"
                 f"{marks}        t   swap between the marks\n"
-                f"Esc   done")
+                f"Enter   save marks to the config        Esc   close without saving")
 
-    def _draw(self, note=""):
+    def _draw(self, note="", warn=False):
+        self._discard_armed = warn
         jog = self.jog
         self.query_one("#angle", Digits).update(str(jog.angle))
         self.query_one("#gauge", Static).update(self._gauge())
@@ -183,4 +186,15 @@ class ServoScreen(ModalScreen):
         if self.query_one("#entry", Input).has_focus:
             self._hide_entry()
             return
-        self.dismiss(dict(self.jog.marked))
+        if self.jog.marked and not self._discard_armed:
+            self._draw("The marked angles are not saved. Enter saves them; Esc again throws them away.", warn=True)
+            return
+        self.dismiss({"marked": dict(self.jog.marked), "save": False})
+
+    def action_save(self):
+        if self.query_one("#entry", Input).has_focus:
+            return
+        if not self.jog.marked:
+            self._draw("Nothing marked yet. Mark an angle first.")
+            return
+        self.dismiss({"marked": dict(self.jog.marked), "save": True})
