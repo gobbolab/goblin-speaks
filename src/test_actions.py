@@ -18,6 +18,20 @@ class Action:
     interactive: bool = False
 
 
+class AdjustAction(Action):
+    """Opens the test screen's servo jogging screen instead of running a function.
+
+    servo        the servo to move (needs an `angle` it can be set to, optionally `actuation_range`)
+    title        shown at the top of the screen
+    base_angle   where to start from while the servo has never been given an angle
+    marks        [(key letter, name, config key, the config's current value)], the angles to find
+    """
+
+    def __init__(self, label, servo, title, base_angle, marks):
+        super().__init__(label, lambda: None)
+        self.servo, self.title, self.base_angle, self.marks = servo, title, base_angle, marks
+
+
 def actions_for(component, components=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 

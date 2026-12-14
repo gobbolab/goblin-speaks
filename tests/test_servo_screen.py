@@ -1,0 +1,144 @@
+import pytest
+from textual.widgets import Digits, Input, Static
+
+from test_actions import Action, AdjustAction, actions_for
+from tui import TestApp
+from tui.servo_screen import ServoJog, ServoScreen
+
+
+class Servo:
+    actuation_range = 180
+
+    def __init__(self, angle=None):
+        self.angle, self.sent = angle, []
+
+    def __setattr__(self, name, value):
+        if name == "angle" and "sent" in self.__dict__:
+            self.sent.append(value)
+        object.__setattr__(self, name, value)
+
+
+MARKS = [("c", "closed", "closed_key", 70), ("o", "open", "open_key", 180)]
+
+
+def jog(servo=None, base=70):
+    return ServoJog(servo or Servo(), base, MARKS)
+
+
+def test_nothing_is_sent_until_the_first_move():
+    servo = Servo()
+    model = jog(servo)
+    assert (model.angle, model.sent, servo.sent) == (70, False, [])
+    model.move_by(1)
+    assert (model.angle, model.sent, servo.sent) == (71, True, [71])
+
+
+def test_it_starts_from_the_servos_own_angle():
+    model = jog(Servo(angle=120))
+    assert (model.angle, model.sent) == (120, True)
+
+
+def test_moves_are_kept_inside_the_servos_range():
+    servo = Servo(angle=5)
+    model = jog(servo)
+    model.move_by(-10), model.move_by(-1)
+    assert servo.sent == [0, 0]
+    model = jog(Servo(angle=175))
+    model.move_by(10), model.move_by(10)
+    assert model.angle == 180
+
+
+def test_marks_need_a_sent_angle_and_swap_needs_both():
+    model = jog()
+    assert model.mark("c") is None and model.marked == {}        # not moved yet
+    model.move_by(-2)
+    assert model.mark("c") == "closed" and model.mark("x") is None
+    assert model.swap() is False
+    model.move_by(10)
+    model.mark("o")
+    assert model.marked == {"closed_key": 68, "open_key": 78}
+    assert model.swap() and model.angle == 68
+    assert model.swap() and model.angle == 78
+
+
+class Body:
+    def __init__(self):
+        self.servo = Servo()
+
+    def test_actions(self):
+        return [AdjustAction("Set Angles", self.servo, "Mouth servo (channel 1)", 70, MARKS)]
+
+
+class Player:
+    sequence_names = []
+
+    def __init__(self, components):
+        self.components = components
+
+
+def text_of(app, selector):
+    widget = app.screen.query_one(selector)
+    return str(widget.render()) if not isinstance(widget, Digits) else str(widget.value)
+
+
+async def open_screen(pilot, app):
+    await pilot.press("right", "enter")             # components -> actions, then run the first one
+    await pilot.pause(0.1)
+    assert isinstance(app.screen, ServoScreen)
+
+
+@pytest.mark.asyncio
+async def test_keys_move_mark_and_report_to_the_log():
+    body = Body()
+    app = TestApp(Player({"body": body}), "v")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        assert text_of(app, "#angle") == "70" and "not been told an angle" in text_of(app, "#note")
+        await pilot.press("left", "left")
+        assert body.servo.sent == [69, 68] and text_of(app, "#angle") == "68"
+        await pilot.press("c")
+        assert "Marked closed at 68" in text_of(app, "#note")
+        await pilot.press("up", "o", "right")
+        assert body.servo.sent[-2:] == [78, 79]
+        await pilot.press("t")
+        assert body.servo.sent[-1] == 68                      # swapped to the marked closed angle
+        assert "O" in text_of(app, "#gauge") and "closed" in text_of(app, "#marks")
+        await pilot.press("escape")
+        await pilot.pause(0.1)
+        assert not isinstance(app.screen, ServoScreen)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "closed_key: 68      (the config has 70)" in log
+        assert "open_key: 78      (the config has 180)" in log
+        assert "Nothing has been saved" in log
+
+
+@pytest.mark.asyncio
+async def test_g_types_an_angle_and_escape_only_cancels_the_typing():
+    body = Body()
+    app = TestApp(Player({"body": body}), "v")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("g", "1", "2", "5", "enter")
+        assert body.servo.sent == [125] and text_of(app, "#angle") == "125"
+        await pilot.press("g", "9", "escape")
+        assert isinstance(app.screen, ServoScreen) and body.servo.sent == [125]
+        assert not app.screen.query_one("#entry", Input).has_focus
+        await pilot.press("g", "9", "9", "9", "enter")
+        assert body.servo.sent[-1] == 180                      # clamped to the range
+        await pilot.press("escape")
+        await pilot.pause(0.1)
+        assert not isinstance(app.screen, ServoScreen)
+
+
+@pytest.mark.asyncio
+async def test_marking_before_the_first_move_is_refused():
+    body = Body()
+    app = TestApp(Player({"body": body}), "v")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("c")
+        assert "Move the servo first" in text_of(app, "#note") and body.servo.sent == []
+        await pilot.press("escape")
+        await pilot.pause(0.1)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "nothing marked" in log

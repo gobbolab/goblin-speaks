@@ -12,8 +12,9 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import Action, actions_for, status_of
+from test_actions import Action, AdjustAction, actions_for, status_of
 from .config_editor import ConfigEditor
+from .servo_screen import ServoJog, ServoScreen
 
 SEQUENCES = "Sequences"
 CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
@@ -181,6 +182,11 @@ class TestApp(App):
                 self._write(f"Busy with '{self._current.label}'. Press Esc to stop it first.")
             return
 
+        if isinstance(action, AdjustAction):
+            jog = ServoJog(action.servo, action.base_angle, action.marks)
+            self.push_screen(ServoScreen(action.title, jog), lambda marked: self._adjusted(action, marked))
+            return
+
         if action.interactive:
             self._write(f"> {action.label}  (the screen is suspended; follow the prompts)")
             with self.suspend():
@@ -198,6 +204,18 @@ class TestApp(App):
         self._stop = threading.Event()
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
+
+    def _adjusted(self, action, marked):
+        """The servo screen closed: say which angles to put in the config."""
+        if not marked:
+            self._write(f"< {action.label}: nothing marked, nothing to change.")
+            return
+        self._write(f"< {action.label}. Put these in the config (Edit Config), then save:")
+        for _, name, key, current in action.marks:
+            if key in marked:
+                self._write(f"    {key}: {marked[key]}      (the config has {current})")
+        self._write("Nothing has been saved. The servo stays where you left it.")
+        self._refresh_status()
 
     def _work(self, action, stop):
         try:

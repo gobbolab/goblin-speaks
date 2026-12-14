@@ -107,14 +107,19 @@ class GSBody(Animatronic):
 
     def test_actions(self, components=None):
         """What the test screen offers. Lip-sync entries need the audio player, so they come from `components`."""
-        from test_actions import Action
+        from test_actions import Action, AdjustAction
         actions = [
             Action("Arm Sweep", self._arm_sweep),
             Action("Mouth Flap", self._flap_until, stoppable=True),
             Action("Mouth Open, Then Closed", self._mouth_check),
             Action("Arm and Mouth Test", self.test),
-            Action("Set Mouth Angles", self._set_mouth_angles, interactive=True),
-            Action("Set Arm Angles", self._set_arm_angles, interactive=True),
+            AdjustAction("Set Mouth Angles", self.mouth, f"Mouth servo (channel {self.mouth_pin})",
+                         self.mouth_closed_angle,
+                         [("c", "closed", "mouth_closed_angle", self.mouth_closed_angle),
+                          ("o", "open", "mouth_open_angle", self.mouth_open_angle)]),
+            AdjustAction("Set Arm Angles", self.arm, f"Arm servo (channel {self.arm_pin})", self.arm_start,
+                         [("s", "start", "arm_start", self.arm_start),
+                          ("e", "end", "arm_end", self.arm_end)]),
         ]
         audio = (components or {}).get('audio')
         for bank in getattr(audio, 'bank_names', []):
@@ -136,29 +141,6 @@ class GSBody(Animatronic):
         print(f"Arm: {self.arm_start}° to {self.arm_end}° and back, {self.arm_duration} s each way.")
         self.__smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
         self.__smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
-
-    def _set_mouth_angles(self):
-        self._set_angles(self.mouth, "Mouth", self.mouth_closed_angle,
-                         [("c", "closed", "mouth_closed_angle"), ("o", "open", "mouth_open_angle")])
-
-    def _set_arm_angles(self):
-        self._set_angles(self.arm, "Arm", self.arm_start,
-                         [("s", "start", "arm_start"), ("e", "end", "arm_end")])
-
-    def _set_angles(self, servo, label, base_angle, marks):
-        """Jog a servo a degree at a time and report the angles to put in the config."""
-        from animatronic.servo_adjust import adjust_servo
-        from keys import single_keys
-        with single_keys() as read_key:
-            marked = adjust_servo(servo, label, base_angle, marks, read_key)
-        if not marked:
-            print("Nothing marked, so nothing to change.")
-            return
-        print("Set these in the config (Edit Config on this component), then save:")
-        for _, _, key in marks:
-            if key in marked:
-                print(f"  {key}: {marked[key]}      (now {getattr(self, key)})")
-        print("Nothing has been saved. The servo stays where you left it.")
 
     def _flap_until(self, stop):
         print("Mouth flapping; stop it when ready.")
