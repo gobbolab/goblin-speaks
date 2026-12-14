@@ -127,6 +127,8 @@ The servo is not told an angle until the first move, so it does not jump when yo
 
 The status line shows each servo's channel and last angle. The lip-sync test cannot be interrupted; it ends with the sound.
 
+**The mouse and a dropped connection.** The menu is keyboard only; it does not turn on the mouse unless you run `goblin-speaks menu --mouse`. A full-screen program asks your terminal for special modes, such as sending a code for every mouse movement, and switches them off when it exits. If the connection breaks (SSH dropping, a closed laptop), the switch-off never arrives, and the terminal then fills with text like `[<35;129;18M` when you move the mouse. The menu therefore asks for as little as it can, and it sends the switch-off codes again when it ends. Nothing can reach a terminal that is already disconnected, so if one does go wrong, type `reset` and press Enter (it works even with the junk on screen), or run `printf '\033[?1000l\033[?1003l\033[?1006l\033[?1015l\033[?1004l\033[?2004l'` in the terminal. There is no need to close it. The `--mouse` option turns clicking on, at the price of that risk.
+
 The dispenser's actions depend on the class. `single_stepper` asks how many items to dispense. `two_motor_card` offers [hardware checks](../hardware/two-motor-card-dispenser/calibration.md#first-run).
 
 ### `update`

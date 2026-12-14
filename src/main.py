@@ -84,21 +84,44 @@ def run():
         player.shutdown()
 
 @app.command()
-def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered text menu instead of the full-screen one.")):
+def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered text menu instead of the full-screen one."),
+         mouse: bool = typer.Option(False, "--mouse", help="Let the full-screen menu use the mouse. If the connection "
+                                    "drops, the terminal may then fill with mouse codes until you type 'reset'.")):
     """Test components and play sequences."""
     _exit_on_signals()
     player = _load_player_or_explain()
     try:
-        _run_menu(player, plain)
+        _run_menu(player, plain, mouse)
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
         _current_player().shutdown()    # not `player`: the screen may have reloaded the components
+        _reset_terminal()
     sys.exit(0)
 
-def _run_menu(player, plain):
+
+# Turn off everything the full-screen menu may have switched on in the terminal: mouse reporting,
+# focus reports, bracketed paste, the enhanced keyboard mode; and show the cursor again.
+TERMINAL_RESET = "\x1b[?1000l\x1b[?1003l\x1b[?1015l\x1b[?1006l\x1b[?1016l\x1b[?1004l\x1b[?2004l\x1b[<u\x1b[?25h"
+
+
+def _reset_terminal(stream=None):
+    """Best effort, after the menu ends. When the connection is already gone nothing can reach the terminal."""
+    stream = stream or sys.__stdout__
+    try:
+        if stream.isatty():
+            stream.write(TERMINAL_RESET)
+            stream.flush()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def _run_menu(player, plain, mouse=False):
     # the full-screen menu needs a real terminal; pipes and a missing library get the numbered one
     if not plain and sys.stdin.isatty() and sys.stdout.isatty():
+        # Without the mouse and the enhanced keyboard mode, a dropped connection leaves much less to go
+        # wrong in the terminal: it can only be put right by the program, which is no longer there.
+        os.environ.setdefault("TEXTUAL_DISABLE_KITTY_KEY", "1")
         try:
             from tui import TestApp
         except ImportError as error:
@@ -106,7 +129,7 @@ def _run_menu(player, plain):
         else:
             screen = TestApp(player, __version__, reloader=reload_player)
             _stop_hooks.append(screen.stop_running)
-            screen.run()
+            screen.run(mouse=mouse)
             return
     from sequence import SequenceTestMenu
     SequenceTestMenu(player).run()

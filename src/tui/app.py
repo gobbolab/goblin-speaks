@@ -47,6 +47,25 @@ class TestApp(App):
         Binding("tab", "toggle_pane", "Switch pane", show=False),
     ]
 
+    def get_driver_class(self):
+        """The normal terminal driver, except that it asks the terminal not to send focus in/out reports.
+        Nothing here needs them, and after a dropped connection they would type into the terminal."""
+        driver = super().get_driver_class()
+        try:
+            from textual.drivers.linux_driver import LinuxDriver
+        except ImportError:
+            return driver
+        if not issubclass(driver, LinuxDriver):
+            return driver
+
+        class NoFocusReports(driver):
+            def start_application_mode(self):
+                result = super().start_application_mode()
+                self.write("\x1b[?1004l")
+                self.flush()
+                return result
+        return NoFocusReports
+
     def __init__(self, player, version="", config_path=None, reloader=None):
         super().__init__()
         self.config_path = config_path

@@ -130,3 +130,9 @@ async def test_the_screen_hands_components_to_those_that_ask():
 
     app = TestApp(FakePlayer({"first": Wants(), "second": Thing()}), "v")
     assert [a.label for a in app._entries[1][2]][0] == "peers: first,second"
+
+
+def test_the_screen_asks_the_terminal_not_to_report_focus():
+    from textual.drivers.linux_driver import LinuxDriver
+    driver = TestApp(FakePlayer({}), "v").driver_class
+    assert issubclass(driver, LinuxDriver) and driver.__name__ == "NoFocusReports"

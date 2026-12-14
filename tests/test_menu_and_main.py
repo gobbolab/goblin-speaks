@@ -97,3 +97,39 @@ def test_shutting_down_twice_is_harmless():
     player.shutdown()
     button.shutdown()
     assert closed == [1]
+
+
+def test_terminal_reset_turns_off_mouse_and_other_modes():
+    import io
+    import main
+
+    class Tty(io.StringIO):
+        def isatty(self): return True
+    out = Tty()
+    main._reset_terminal(out)
+    for code in ("?1000l", "?1003l", "?1006l", "?1004l", "?2004l", "?25h"):
+        assert code in out.getvalue()
+    quiet = io.StringIO()
+    main._reset_terminal(quiet)                 # not a terminal: nothing is written
+    assert quiet.getvalue() == ""
+
+    class Broken(Tty):
+        def write(self, text): raise BrokenPipeError
+    main._reset_terminal(Broken())              # a dead connection is not an error
+
+
+def test_the_menu_does_not_ask_for_the_mouse_unless_told_to(monkeypatch):
+    import main
+    seen = []
+
+    class Screen:
+        def __init__(self, *args, **kwargs): pass
+        def stop_running(self): pass
+        def run(self, mouse=True): seen.append(mouse)
+    import tui
+    monkeypatch.setattr(tui, "TestApp", Screen)
+    monkeypatch.setattr(main.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(main.sys.stdout, "isatty", lambda: True)
+    main._run_menu(object(), plain=False)
+    main._run_menu(object(), plain=False, mouse=True)
+    assert seen == [False, True]
