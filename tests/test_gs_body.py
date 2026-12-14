@@ -81,9 +81,9 @@ def real_body(monkeypatch):
 def test_the_body_offers_arm_mouth_and_full_tests(real_body):
     labels = [action.label for action in actions_for(real_body)]
     assert labels == ["Arm Sweep", "Mouth Flap", "Mouth Open, Then Closed", "Arm and Mouth Test",
-                      "Set Mouth Angles", "Set Arm Angles"]
-    assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False, False, False]
-    assert [a.interactive for a in actions_for(real_body)] == [False] * 6
+                      "I2C Check", "Set Mouth Angles", "Set Arm Angles"]
+    assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False, False, False, False]
+    assert [a.interactive for a in actions_for(real_body)] == [False] * 7
     mouth, arm = actions_for(real_body)[-2:]
     assert (mouth.servo, mouth.title, mouth.base_angle) == (real_body.mouth, "Mouth servo", 10)
     assert (mouth.channel, mouth.channel_key) == (1, "mouth_pin")
@@ -143,4 +143,17 @@ def test_lip_sync_entries_come_from_the_audio_players_banks(real_body):
     assert played == ["pre_fortune"] and real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
     actions[-1].func()                 # a bank with nothing to play does nothing
     assert played == ["pre_fortune", "empty"] and len(real_body.mouth.moves) == 2
-    assert [a.label for a in actions_for(real_body, {})] == labels[:6]     # no audio, no lip-sync entries
+    assert [a.label for a in actions_for(real_body, {})] == labels[:7]     # no audio, no lip-sync entries
+
+
+def test_i2c_check_prints_the_lines_and_reports_a_bus_that_cannot_be_read(real_body, monkeypatch, capsys):
+    from animatronic import i2c_check
+    monkeypatch.setattr(i2c_check, "check", lambda channels: [f"saw {channels}"])
+    next(a for a in actions_for(real_body) if a.label == "I2C Check").func()
+    assert "saw {'arm': 0, 'mouth': 1}" in capsys.readouterr().out
+
+    def broken(channels):
+        raise OSError("no such device")
+    monkeypatch.setattr(i2c_check, "check", broken)
+    next(a for a in actions_for(real_body) if a.label == "I2C Check").func()
+    assert "Could not read the I2C bus: OSError: no such device" in capsys.readouterr().out

@@ -113,6 +113,7 @@ class GSBody(Animatronic):
             Action("Mouth Flap", self._flap_until, stoppable=True),
             Action("Mouth Open, Then Closed", self._mouth_check),
             Action("Arm and Mouth Test", self.test),
+            Action("I2C Check", self._i2c_check),
             AdjustAction("Set Mouth Angles", self.mouth, "Mouth servo", self.mouth_closed_angle,
                          [("c", "closed", "mouth_closed_angle", self.mouth_closed_angle),
                           ("o", "open", "mouth_open_angle", self.mouth_open_angle)],
@@ -137,6 +138,17 @@ class GSBody(Animatronic):
         return (f"arm (channel {self.arm_pin}) at {angle_of(self.arm)}   "
                 f"mouth (channel {self.mouth_pin}) at {angle_of(self.mouth)}   "
                 f"closed {self.mouth_closed_angle}° open {self.mouth_open_angle}°")
+
+    def _i2c_check(self):
+        """What i2cdetect shows, plus the servo board's state and the pulse it is sending to each servo."""
+        from animatronic.i2c_check import check
+        try:
+            lines = check({"arm": self.arm_pin, "mouth": self.mouth_pin})
+        except Exception as error:
+            print(f"Could not read the I2C bus: {type(error).__name__}: {error}")
+            return
+        for line in lines:
+            print(line)
 
     def _arm_sweep(self):
         print(f"Arm: {self.arm_start}° to {self.arm_end}° and back, {self.arm_duration} s each way.")
