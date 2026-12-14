@@ -264,10 +264,11 @@ def test_run_test_stops_when_input_closes(monkeypatch, make):
     dispenser = make()
     read, write = os.pipe()
     os.close(write)     # closed input reads as end of file
-    monkeypatch.setattr(module.sys, "stdin", os.fdopen(read))
-    monkeypatch.setattr(module.termios, "tcgetattr", lambda fd: None)
-    monkeypatch.setattr(module.termios, "tcsetattr", lambda *args: None)
-    monkeypatch.setattr(module.tty, "setcbreak", lambda fd: None)
+    import keys
+    monkeypatch.setattr(keys.sys, "stdin", os.fdopen(read))
+    monkeypatch.setattr(keys.termios, "tcgetattr", lambda fd: None)
+    monkeypatch.setattr(keys.termios, "tcsetattr", lambda *args: None)
+    monkeypatch.setattr(keys.tty, "setcbreak", lambda fd: None)
     with pytest.raises(EOFError):
         dispenser._test_run()
 

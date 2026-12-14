@@ -80,8 +80,10 @@ def real_body(monkeypatch):
 
 def test_the_body_offers_arm_mouth_and_full_tests(real_body):
     labels = [action.label for action in actions_for(real_body)]
-    assert labels == ["Arm Sweep", "Mouth Flap", "Mouth Open, Then Closed", "Arm and Mouth Test"]
-    assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False]
+    assert labels == ["Arm Sweep", "Mouth Flap", "Mouth Open, Then Closed", "Arm and Mouth Test",
+                      "Set Mouth Angles", "Set Arm Angles"]
+    assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False, False, False]
+    assert [a.interactive for a in actions_for(real_body)] == [False] * 4 + [True, True]
 
 
 def test_arm_sweep_goes_out_and_back(real_body):
@@ -133,4 +135,4 @@ def test_lip_sync_entries_come_from_the_audio_players_banks(real_body):
     assert played == ["pre_fortune"] and real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
     actions[-1].func()                 # a bank with nothing to play does nothing
     assert played == ["pre_fortune", "empty"] and len(real_body.mouth.moves) == 2
-    assert [a.label for a in actions_for(real_body, {})] == labels[:4]     # no audio, no lip-sync entries
+    assert [a.label for a in actions_for(real_body, {})] == labels[:6]     # no audio, no lip-sync entries

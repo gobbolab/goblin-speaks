@@ -5,19 +5,14 @@ the other motion defaults are calculated starting values: calibrate them.
 
 Pin numbers are BCM numbers (gpiozero).
 """
-import os
-import select
-import sys
-import termios
 import threading
 import time
-import tty
-from contextlib import contextmanager
 
 from gpiozero import DigitalInputDevice, DigitalOutputDevice
 
 from src.config import Config
 from dispenser.base import Dispenser
+from keys import single_keys as _single_keys
 from test_actions import Action
 
 
@@ -55,25 +50,6 @@ CONFIG_FIELDS = [
     ("debug", False, "Print a timeline of motor and beam events after each card"),
 ]
 _DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
-
-
-@contextmanager
-def _single_keys():
-    """Read key presses without waiting. Yields a function that returns b'' when none is pending."""
-    fd = sys.stdin.fileno()
-    saved = termios.tcgetattr(fd)
-    try:
-        tty.setcbreak(fd)       # keys arrive one at a time; Ctrl-C still works
-        def read():
-            if not select.select([fd], [], [], 0)[0]:
-                return b''
-            data = os.read(fd, 32)
-            if not data:
-                raise EOFError("input closed")  # select reports a closed input as readable
-            return data
-        yield read
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 
 
 class _Motor:

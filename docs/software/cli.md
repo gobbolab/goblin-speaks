@@ -108,7 +108,22 @@ The animatronic body (`gs_body`) offers these actions:
 | Mouth Flap | Flaps the mouth until you press Enter or Esc, then closes it. |
 | Mouth Open, Then Closed | Opens the mouth for 1.5 seconds and closes it, to check `mouth_open_angle` and `mouth_closed_angle`. |
 | Arm and Mouth Test | The arm sweep for `arm_test_duration` seconds, then the flapping mouth for `mouth_test_duration` seconds. |
+| Set Mouth Angles | Moves the mouth servo a degree at a time to find `mouth_closed_angle` and `mouth_open_angle` (keys below). |
+| Set Arm Angles | The same for the arm, to find `arm_start` and `arm_end`. |
 | Lip-Sync: *bank* | One entry per sound bank. Plays the bank's next sound and moves the mouth with it, as a sequence does. Use it to judge the sync and tune `mouth_sync_offset` (save the setting and try again). A sound with no mouth track makes the mouth flap, and says so. |
+
+**Setting the servo angles.** Set Mouth Angles and Set Arm Angles suspend the screen and read single keys:
+
+| Key | Does |
+|---|---|
+| Left / Right | Move 1 degree down / up. |
+| Down / Up | Move 10 degrees. |
+| `g` | Type an angle (0 to 180) and press Enter to go there; Esc cancels. |
+| `c` / `o` (mouth) or `s` / `e` (arm) | Mark the current angle as closed / open, or start / end. |
+| `t` | Swap between the two marked angles, to check them. |
+| `q` or Esc | Finish. |
+
+The servo is not told an angle until the first move, so it does not jump when you open the tool; the line says "not sent yet" until then. When you finish, it lists the marked values next to what the config has now, for example `mouth_closed_angle: 68 (now 70)`. Nothing is saved: put them in with Edit Config on the component. Take care not to push a servo against its stop, which can strain it; the mouth and arm limits are the ones you are looking for, so approach them in single degrees.
 
 The status line shows each servo's channel and last angle. The lip-sync test cannot be interrupted; it ends with the sound.
 
