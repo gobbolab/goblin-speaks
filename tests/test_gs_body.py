@@ -85,10 +85,12 @@ def test_the_body_offers_arm_mouth_and_full_tests(real_body):
     assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False, False, False]
     assert [a.interactive for a in actions_for(real_body)] == [False] * 6
     mouth, arm = actions_for(real_body)[-2:]
-    assert (mouth.servo, mouth.title, mouth.base_angle) == (real_body.mouth, "Mouth servo (channel 1)", 10)
+    assert (mouth.servo, mouth.title, mouth.base_angle) == (real_body.mouth, "Mouth servo", 10)
+    assert (mouth.channel, mouth.channel_key) == (1, "mouth_pin")
     assert [m[:3] for m in mouth.marks] == [("c", "closed", "mouth_closed_angle"), ("o", "open", "mouth_open_angle")]
     assert [m[3] for m in mouth.marks] == [10, 90]          # the config's current values
-    assert (arm.servo, arm.title) == (real_body.arm, "Arm servo (channel 0)")
+    assert (arm.servo, arm.title) == (real_body.arm, "Arm servo")
+    assert (arm.channel, arm.channel_key) == (0, "arm_pin")
     assert [m[:3] for m in arm.marks] == [("s", "start", "arm_start"), ("e", "end", "arm_end")]
 
 

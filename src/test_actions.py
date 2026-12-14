@@ -25,11 +25,13 @@ class AdjustAction(Action):
     title        shown at the top of the screen
     base_angle   where to start from while the servo has never been given an angle
     marks        [(key letter, name, config key, the config's current value)], the angles to find
+    channel      the servo channel the config expects it on, and channel_key the config key holding it
     """
 
-    def __init__(self, label, servo, title, base_angle, marks):
+    def __init__(self, label, servo, title, base_angle, marks, channel=None, channel_key=None):
         super().__init__(label, lambda: None)
         self.servo, self.title, self.base_angle, self.marks = servo, title, base_angle, marks
+        self.channel, self.channel_key = channel, channel_key
 
 
 def actions_for(component, components=None):

@@ -184,7 +184,7 @@ class TestApp(App):
 
         if isinstance(action, AdjustAction):
             jog = ServoJog(action.servo, action.base_angle, action.marks)
-            self.push_screen(ServoScreen(action.title, jog), lambda marked: self._adjusted(action, marked))
+            self.push_screen(ServoScreen(action.title, jog, action.channel, action.channel_key), lambda marked: self._adjusted(action, marked))
             return
 
         if action.interactive:

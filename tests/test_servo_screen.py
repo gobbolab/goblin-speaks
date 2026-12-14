@@ -66,7 +66,7 @@ class Body:
         self.servo = Servo()
 
     def test_actions(self):
-        return [AdjustAction("Set Angles", self.servo, "Mouth servo (channel 1)", 70, MARKS)]
+        return [AdjustAction("Set Angles", self.servo, "Mouth servo", 70, MARKS, channel=1, channel_key="mouth_pin")]
 
 
 class Player:
@@ -94,6 +94,7 @@ async def test_keys_move_mark_and_report_to_the_log():
     async with app.run_test(size=(120, 40)) as pilot:
         await open_screen(pilot, app)
         assert text_of(app, "#angle") == "70" and "not been told an angle" in text_of(app, "#note")
+        assert "expects this servo on channel 1 (mouth_pin)" in text_of(app, "#channel")
         await pilot.press("left", "left")
         assert body.servo.sent == [69, 68] and text_of(app, "#angle") == "68"
         await pilot.press("c")

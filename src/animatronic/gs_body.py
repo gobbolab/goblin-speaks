@@ -113,13 +113,14 @@ class GSBody(Animatronic):
             Action("Mouth Flap", self._flap_until, stoppable=True),
             Action("Mouth Open, Then Closed", self._mouth_check),
             Action("Arm and Mouth Test", self.test),
-            AdjustAction("Set Mouth Angles", self.mouth, f"Mouth servo (channel {self.mouth_pin})",
-                         self.mouth_closed_angle,
+            AdjustAction("Set Mouth Angles", self.mouth, "Mouth servo", self.mouth_closed_angle,
                          [("c", "closed", "mouth_closed_angle", self.mouth_closed_angle),
-                          ("o", "open", "mouth_open_angle", self.mouth_open_angle)]),
-            AdjustAction("Set Arm Angles", self.arm, f"Arm servo (channel {self.arm_pin})", self.arm_start,
+                          ("o", "open", "mouth_open_angle", self.mouth_open_angle)],
+                         channel=self.mouth_pin, channel_key="mouth_pin"),
+            AdjustAction("Set Arm Angles", self.arm, "Arm servo", self.arm_start,
                          [("s", "start", "arm_start", self.arm_start),
-                          ("e", "end", "arm_end", self.arm_end)]),
+                          ("e", "end", "arm_end", self.arm_end)],
+                         channel=self.arm_pin, channel_key="arm_pin"),
         ]
         audio = (components or {}).get('audio')
         for bank in getattr(audio, 'bank_names', []):

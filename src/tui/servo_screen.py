@@ -52,6 +52,7 @@ class ServoScreen(ModalScreen):
     ServoScreen { align: center middle; }
     #box { width: 80; height: auto; border: round $accent; background: $surface; padding: 1 2; }
     #title { text-style: bold; width: 100%; content-align: center middle; }
+    #channel { width: 100%; content-align: center middle; color: $accent; }
     #angle { width: 100%; text-align: center; margin: 1 0 0 0; }
     #unit { width: 100%; content-align: center middle; color: $text-muted; }
     #gauge { height: 3; margin: 1 0; }
@@ -71,13 +72,16 @@ class ServoScreen(ModalScreen):
         Binding("escape", "close", "Done", show=False),
     ]
 
-    def __init__(self, title, jog):
+    def __init__(self, title, jog, channel=None, channel_key=None):
         super().__init__()
         self.title_, self.jog = title, jog
+        self.channel, self.channel_key = channel, channel_key
 
     def compose(self) -> ComposeResult:
         with Vertical(id="box"):
             yield Static(self.title_, id="title")
+            if self.channel is not None:
+                yield Static(f"The config expects this servo on channel {self.channel} ({self.channel_key})", id="channel")
             yield Digits("", id="angle")
             yield Static("degrees", id="unit")
             yield Static("", id="gauge")

@@ -112,7 +112,7 @@ The animatronic body (`gs_body`) offers these actions:
 | Set Arm Angles | The same for the arm, to find `arm_start` and `arm_end`. |
 | Lip-Sync: *bank* | One entry per sound bank. Plays the bank's next sound and moves the mouth with it, as a sequence does. Use it to judge the sync and tune `mouth_sync_offset` (save the setting and try again). A sound with no mouth track makes the mouth flap, and says so. |
 
-**Setting the servo angles.** Set Mouth Angles and Set Arm Angles open a screen with the angle in large digits, a gauge from 0 to 180 degrees showing where the servo is and the angles you have marked, and the keys listed at the bottom:
+**Setting the servo angles.** Set Mouth Angles and Set Arm Angles open a screen that names the servo and the channel the config expects it on (`mouth_pin` or `arm_pin`), with the angle in large digits, a gauge from 0 to 180 degrees showing where the servo is and the angles you have marked, and the keys listed at the bottom:
 
 | Key | Does |
 |---|---|
