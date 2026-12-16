@@ -34,6 +34,14 @@ class AdjustAction(Action):
         self.channel, self.channel_key = channel, channel_key
 
 
+class MouthEditorAction(Action):
+    """Opens the test screen's mouth track editor for the sounds of an audio player."""
+
+    def __init__(self, audio):
+        super().__init__("Edit Mouth Movements", lambda: None)
+        self.audio = audio
+
+
 def actions_for(component, components=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 

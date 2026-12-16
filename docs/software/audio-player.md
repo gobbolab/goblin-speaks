@@ -161,11 +161,53 @@ Both actions also return a **mouth track**, `$audio_data.mouth`: how far open th
 How a track is made:
 
 - Each sound is split into 50 ms pieces and the loudness (RMS) of each is measured. The loudness at the 95th percentile of the sound is taken as fully open and the rest scaled to it, so quiet recordings still open the mouth fully. Anything under 15% is held shut.
-- It is worked out when the machine starts, from the sound's own samples, so mp3, wav and flac all work. The first start after adding a sound takes extra time, on the order of a second for a 30-second clip on a Pi; the result is saved next to the sound as `name.mouth.json`, a plain list of numbers, and read back from then on. Replacing the sound makes the saved file out of date, and it is worked out again.
-- To tune a track by hand, or to make it elsewhere, put a list of numbers from 0 to 1 in `name.mouth.json` (or `name.json`) next to the sound. It is used as long as it is newer than the sound.
-- Set `mouth_tracks: false` to skip all of this; `.mouth` is then empty and the body flaps.
+- It is worked out when the machine starts, for the [banks that make tracks](#choosing-which-banks-make-tracks), from the sound's own samples, so mp3, wav and flac all work. The first start after adding a sound takes extra time, on the order of a second for a 30-second clip on a Pi; the result is saved next to the sound as `name.mouth.json`, a plain list of numbers, and read back from then on. Replacing the sound makes the saved file out of date, and it is worked out again; the old file is kept as `name.mouth.json.bak`.
+- To tune a track by hand, use the [mouth editor](#editing-mouth-movements). To make it elsewhere, put a list of numbers from 0 to 1 in `name.mouth.json` (or `name.json`) next to the sound. It is used as long as it is newer than the sound.
 
 The mouth is started when `animate` is called, and the audio takes a few tens of milliseconds to come out of the speaker. If the mouth looks early or late, set `mouth_sync_offset` on the body (see [Animatronic settings](#animatronic-settings)).
+
+### Choosing Which Banks Make Tracks
+
+`mouth_tracks` can be set on each bank. A bank without its own setting follows `audio_player.mouth_tracks`, which is `true` by default.
+
+```yaml
+audio_player:
+  mouth_tracks: false        # the default for banks
+  sound_banks:
+    fortune:
+      mouth_tracks: true     # speech: make tracks
+    sound_effects:
+      mode: random           # follows the default: none are made
+```
+
+This controls only whether new tracks are **made**. A track already saved next to a sound, including one you made in the editor, is still used; delete the file to stop using it. Where a sound has no track, the mouth stays shut if other sounds in the same `play_sequence` have one. If none of them has one, the body flaps.
+
+You can also switch this from the test menu: **audio**, **Edit Mouth Movements**, highlight a bank or one of its sounds and press `g`. That saves the setting to the config file (without its comments, keeping a `.bak` copy, the same as Edit Config) and makes any missing tracks straight away.
+
+### Editing Mouth Movements
+
+In [`goblin-speaks menu`](cli.md#menu), choose **audio**, then **Edit Mouth Movements**, then a sound. The screen shows a mouth opened as far as the track says at the current moment, with the percentage and the servo angle that works out to. Under it, a graph shows the whole track a column per 0.05 seconds, with how loud the sound is beneath for reference.
+
+| Key | Does |
+|---|---|
+| Space | Play or pause |
+| r, Home | Rewind to the start |
+| Left / Right | Move one step (0.05 s) |
+| [ / ], Page Up / Page Down | Move one second |
+| End | Go to the end |
+| Up / Down | Open or close the mouth by 10% |
+| 0 to 9, f | Set the mouth to 0% to 90%, or fully open |
+| v | Start selecting; move to the other end and every change applies to all of it. Press again to stop |
+| u | Undo |
+| g | Replace the whole track with one worked out from the sound's loudness |
+| s | Save to `name.mouth.json` |
+| Esc, q | Close. With unsaved changes, press twice to discard them |
+
+Changing the mouth while the sound is playing pauses it first, so the change lands on the moment shown. Saving keeps the previous file as `name.mouth.json.bak`. The menu uses the new track at once; the background service needs `goblin-speaks stop` then `goblin-speaks start`.
+
+The editor moves only the mouth on screen, not the servo. To watch the real mouth, save and use the body's **Lip-Sync** test, which plays the bank's next sound.
+
+Saving writes next to the sound, so run the menu as a user who can write to the sounds folder, normally `goblin`.
 
 ## Configuration Reference
 
@@ -181,8 +223,9 @@ audio_player:
   sound_banks:
     my_bank:
       mode: sequential    # sequential | random
+      mouth_tracks: true  # optional; make lip-sync tracks for this bank
 
-  # Work out lip-sync mouth movement for each sound at start-up
+  # Make lip-sync tracks for banks that do not say
   mouth_tracks: true
 ```
 

@@ -21,6 +21,7 @@ class SoundBank:
         self.mode = mode
         self._mouth_tracks = mouth_tracks
         self._mouth = {}        # sound -> mouth levels, for lip-sync
+        self.files = []         # (file name, path, sound), in playing order
         self._sounds, self._name_to_sound = self._load_sounds(directory)
         self._index = 0
 
@@ -37,8 +38,8 @@ class SoundBank:
                 try:
                     loaded = pygame.mixer.Sound(os.path.join(directory, filename))
                     sound_list.append(loaded)
-                    if self._mouth_tracks:
-                        self._load_mouth(os.path.join(directory, filename), loaded)
+                    self.files.append((filename, os.path.join(directory, filename), loaded))
+                    self._load_mouth(os.path.join(directory, filename), loaded)
                     stem = os.path.splitext(filename)[0]
                     if stem in name_to_sound:
                         print(f"  Warning: duplicate stem '{stem}' in bank '{self.name}', overwriting")
@@ -51,12 +52,27 @@ class SoundBank:
 
     def _load_mouth(self, path, sound):
         try:
-            levels = envelope.for_sound(path, sound, pygame.mixer.get_init())
+            levels = envelope.for_sound(path, sound, pygame.mixer.get_init(), self._mouth_tracks)
         except Exception as error:      # lip-sync is optional; the sound must still load
             print(f"  No mouth track for {os.path.basename(path)}: {type(error).__name__}: {error}")
             return
         if levels is not None:
             self._mouth[sound] = levels
+
+    @property
+    def makes_mouth_tracks(self) -> bool:
+        return self._mouth_tracks
+
+    def set_makes_mouth_tracks(self, on: bool):
+        """Turn generating on or off. Turning it on makes the missing tracks now; saved ones are kept either way."""
+        self._mouth_tracks = on
+        if on:
+            for _, path, sound in self.files:
+                self._load_mouth(path, sound)
+
+    def set_mouth_levels(self, sound, levels):
+        """Use these levels for the sound from now on, as after editing its track."""
+        self._mouth[sound] = levels
 
     def mouth_levels(self, sound):
         """How open the mouth should be while this sound plays, every envelope.STEP seconds, or None."""

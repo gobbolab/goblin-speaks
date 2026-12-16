@@ -11,8 +11,8 @@ from terminal_helper import print_header
 # (key, default, what it does): the settings editor shows these under audio_player
 CONFIG_FIELDS = [
     ("sounds_dir", "~/.goblin-speaks/sounds", "Folder holding one sub-folder of sounds per bank"),
-    ("sound_banks", {}, "The banks: name -> {mode: random | sequential}"),
-    ("mouth_tracks", True, "Work out lip-sync mouth movement for each sound at start-up (saved beside the sound)"),
+    ("sound_banks", {}, "The banks: name -> {mode: random | sequential, mouth_tracks: true | false}"),
+    ("mouth_tracks", True, "Make lip-sync mouth tracks at start-up for banks that do not set their own mouth_tracks"),
 ]
 
 
@@ -55,6 +55,9 @@ class AudioPlayer:
             print(f"  {name}: {len(bank)} sounds")
         print("")
 
+    def bank(self, name) -> SoundBank:
+        return self._banks[name]
+
     def config_fields(self):
         return CONFIG_FIELDS
 
@@ -68,7 +71,10 @@ class AudioPlayer:
             bank_conf = bank_conf or {}
             bank_dir = os.path.join(sounds_dir, bank_name)
             mode = bank_conf.get('mode', 'sequential')
-            banks[bank_name] = SoundBank(bank_name, bank_dir, mode, self.mouth_tracks)
+            mouth_tracks = bank_conf.get('mouth_tracks', self.mouth_tracks)
+            if not isinstance(mouth_tracks, bool):
+                raise ValueError(f"Sound bank '{bank_name}': mouth_tracks must be true or false")
+            banks[bank_name] = SoundBank(bank_name, bank_dir, mode, mouth_tracks)
         return banks
 
     def play(self, bank_name: str, file_name: str = None, block: bool = False) -> float:
@@ -105,9 +111,10 @@ class AudioPlayer:
 
     def test_actions(self):
         """One entry per sound bank, for the test screen."""
-        from test_actions import Action
-        return [Action(f"Play {name} ({len(self._banks[name])} sounds)", lambda n=name: self.play(n))
-                for name in self._banks]
+        from test_actions import Action, MouthEditorAction
+        plays = [Action(f"Play {name} ({len(self._banks[name])} sounds)", lambda n=name: self.play(n))
+                 for name in self._banks]
+        return plays + ([MouthEditorAction(self)] if self._banks else [])
 
     def test(self):
         """Interactive submenu to play one sound bank at a time, used by the test menu."""

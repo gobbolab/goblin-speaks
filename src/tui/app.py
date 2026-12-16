@@ -12,8 +12,9 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import Action, AdjustAction, actions_for, status_of
+from test_actions import Action, AdjustAction, MouthEditorAction, actions_for, status_of
 from .config_editor import ConfigEditor
+from .mouth_screen import SoundPicker
 from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
 
@@ -202,6 +203,10 @@ class TestApp(App):
                 self._write(f"Busy with '{self._current.label}'. Press Esc to stop it first.")
             return
 
+        if isinstance(action, MouthEditorAction):
+            self.push_screen(SoundPicker(action.audio, self._mouth_angles(), self.config_path))
+            return
+
         if isinstance(action, AdjustAction):
             jog = ServoJog(action.servo, action.base_angle, action.marks)
             component = self._entry[0]
@@ -226,6 +231,13 @@ class TestApp(App):
         self._stop = threading.Event()
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
+
+    def _mouth_angles(self):
+        """(closed, open) of the first component with a mouth, so the editor can show degrees, else None."""
+        for component in self.player.components.values():
+            if hasattr(component, 'mouth_closed_angle'):
+                return component.mouth_closed_angle, component.mouth_open_angle
+        return None
 
     def _adjusted(self, action, component, result):
         """The servo screen closed: save the marked angles to the config, or say they were not saved."""

@@ -8,6 +8,7 @@ import json
 import math
 import operator
 import os
+import shutil
 import sys
 from array import array
 
@@ -69,29 +70,57 @@ def read_saved(audio_path):
     return None
 
 
+def track_path(audio_path):
+    """Where a sound's mouth track is written."""
+    return os.path.splitext(audio_path)[0] + MOUTH_SUFFIXES[0]
+
+
+def write(audio_path, levels):
+    """Write the sound's mouth track, keeping any previous one as name.mouth.json.bak. Raises OSError."""
+    path = track_path(audio_path)
+    if os.path.exists(path):
+        shutil.copy2(path, path + '.bak')
+    with open(path + '.tmp', 'w') as handle:
+        json.dump(list(levels), handle)
+    os.replace(path + '.tmp', path)
+    # a track older than its sound is thrown away, and a Pi's clock can be behind the sound's date
+    newest = os.path.getmtime(audio_path)
+    if os.path.getmtime(path) < newest:
+        os.utime(path, (newest, newest))
+
+
 def save(audio_path, levels):
     """Keep the levels next to the sound so they are not worked out again. Failing to write is fine."""
-    path = os.path.splitext(audio_path)[0] + MOUTH_SUFFIXES[0]
     try:
-        with open(path, 'w') as handle:
-            json.dump(list(levels), handle)
+        write(audio_path, levels)
     except OSError as error:
-        print(f"  Could not save {os.path.basename(path)} ({error}); it will be worked out again next start.")
+        name = os.path.basename(track_path(audio_path))
+        print(f"  Could not save {name} ({error}); it will be worked out again next start.")
 
 
-def for_sound(audio_path, sound, mixer_format):
-    """Levels for a loaded pygame sound: from the saved file, or worked out from its samples and saved.
-    mixer_format is pygame.mixer.get_init(): (rate, format, channels). None if it cannot be done."""
+def from_sound(sound, mixer_format):
+    """Levels worked out from a loaded sound's samples, or None if the mixer is not 16-bit."""
+    if not mixer_format or mixer_format[1] != -16:
+        return None
+    rate, _, channels = mixer_format
+    return levels_from_samples(sound.get_raw(), rate, channels)
+
+
+def for_sound(audio_path, sound, mixer_format, generate=True):
+    """Levels for a loaded pygame sound: from the saved file, or (when generate is true) worked out from
+    its samples and saved. mixer_format is pygame.mixer.get_init(): (rate, format, channels). None if
+    there is no saved file and none is made."""
     saved = read_saved(audio_path)
-    if saved is not None:
+    if saved is not None or not generate:
         return saved
-    if not mixer_format:
+    levels = from_sound(sound, mixer_format)
+    if levels is None:
+        if mixer_format:
+            print(f"  No mouth track for {os.path.basename(audio_path)}: the mixer is not 16-bit.")
         return None
-    rate, sample_format, channels = mixer_format
-    if sample_format != -16:
-        print(f"  No mouth track for {os.path.basename(audio_path)}: the mixer is not 16-bit.")
-        return None
-    levels = levels_from_samples(sound.get_raw(), rate, channels)
+    if os.path.exists(track_path(audio_path)):
+        print(f"  {os.path.basename(track_path(audio_path))} is out of date or unreadable; "
+              "making a new one and keeping the old one as .bak")
     save(audio_path, levels)
     return levels
 

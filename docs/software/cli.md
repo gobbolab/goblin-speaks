@@ -66,7 +66,7 @@ Opens the test screen, a full-screen console built from your config:
 
 Left: **Sequences** (one *Play* action per sequence) and each component that offers tests. Right: the selected component's actions. Under them, a **Status** line is refreshed twice a second for components that report one (the card dispenser shows the beam, both motors and the last result). The **Log** shows everything the machine prints, including sequences started by a coin while you test. Only one action runs at a time.
 
-Every component also has an **Edit Config** action, described below.
+Every component also has an **Edit Config** action, described below. The `audio` component also has **Edit Mouth Movements**, for [playing a sound and shaping how the mouth moves with it](audio-player.md#editing-mouth-movements).
 
 Some actions run until stopped. While one runs it is marked with a square (■). A component that has only the older `test()` method gets one **Run test** action; the screen steps aside while it asks its questions in the terminal, then comes back.
 

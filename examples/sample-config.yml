@@ -17,6 +17,7 @@ activators:
     trigger_pin: 4
 
 audio_player:
+  # Banks make lip-sync mouth tracks unless they say otherwise (or mouth_tracks: false is set here)
   sound_banks:
     pre_fortune:
       mode: random
@@ -26,6 +27,7 @@ audio_player:
       mode: random
     activation:
       mode: random
+      # mouth_tracks: false    # no new lip-sync tracks for this bank
 
 components:
   goblin_body:
