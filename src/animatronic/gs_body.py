@@ -8,7 +8,7 @@ import time
 CONFIG_FIELDS = [
     ("arm_pin", 0, "Servo channel (0-15) of the arm"),
     ("mouth_pin", 1, "Servo channel (0-15) of the mouth"),
-    ("mouth_movement_delay", 0.2, "Seconds between mouth open/close moves"),
+    ("mouth_movement_delay", 0.6, "Seconds between mouth open/close moves"),
     ("mouth_sync_offset", 0.0, "Seconds the lip-synced mouth lags the sound; negative moves it earlier"),
     ("mouth_closed_angle", 70, "Mouth servo angle when closed, in degrees"),
     ("mouth_open_angle", 180, "Mouth servo angle when open, in degrees"),

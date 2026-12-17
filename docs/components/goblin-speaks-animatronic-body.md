@@ -198,7 +198,7 @@ components:
 | `mouth_pin` | `1` | Servo Bonnet channel for the mouth servo. |
 | `mouth_closed_angle` | `70` | Servo angle with the mouth closed. Use **90** with this body. |
 | `mouth_open_angle` | `180` | Servo angle with the mouth open. This body opens about 13° at 120° and 23° at 150°. Keep it below about 165°. |
-| `mouth_movement_delay` | `0.2` | Seconds the mouth stays open, and then closed, on each cycle. |
+| `mouth_movement_delay` | `0.6` | Seconds the mouth stays open, and then closed, on each cycle. |
 
 Start with `mouth_open_angle: 120` and raise it only if you want a wider mouth. Smaller travel is also quieter. See the [configuration reference](../software/configuration.md) for the rest of the file.
 
