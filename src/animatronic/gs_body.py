@@ -110,8 +110,9 @@ class GSBody(Animatronic):
         from test_actions import Action, AdjustAction
         actions = [
             Action("Arm Sweep", self._arm_sweep),
+            Action("Mouth Open", self._mouth_open),
+            Action("Mouth Close", self._mouth_close),
             Action("Mouth Flap", self._flap_until, stoppable=True),
-            Action("Mouth Open, Then Closed", self._mouth_check),
             Action("Arm and Mouth Test", self.test),
             Action("I2C Check", self._i2c_check),
             AdjustAction("Set Mouth Angles", self.mouth, "Mouth servo", self.mouth_closed_angle,
@@ -167,10 +168,12 @@ class GSBody(Animatronic):
         finally:
             self.mouth.angle = self.mouth_closed_angle
 
-    def _mouth_check(self):
-        print(f"Mouth open ({self.mouth_open_angle}°) for 1.5 s, then closed ({self.mouth_closed_angle}°).")
+    def _mouth_open(self):
+        print(f"Mouth open ({self.mouth_open_angle}°).")
         self.mouth.angle = self.mouth_open_angle
-        time.sleep(1.5)
+
+    def _mouth_close(self):
+        print(f"Mouth closed ({self.mouth_closed_angle}°).")
         self.mouth.angle = self.mouth_closed_angle
 
     def _lip_sync_bank(self, audio, bank):

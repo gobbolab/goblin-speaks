@@ -105,8 +105,9 @@ The animatronic body (`gs_body`) offers these actions:
 | Action | What it does |
 |---|---|
 | Arm Sweep | Moves the arm from `arm_start` to `arm_end` and back once. |
+| Mouth Open | Moves the mouth to `mouth_open_angle` and leaves it there. |
+| Mouth Close | Moves the mouth to `mouth_closed_angle` and leaves it there. |
 | Mouth Flap | Flaps the mouth until you press Enter or Esc, then closes it. |
-| Mouth Open, Then Closed | Opens the mouth for 1.5 seconds and closes it, to check `mouth_open_angle` and `mouth_closed_angle`. |
 | Arm and Mouth Test | The arm sweep for `arm_test_duration` seconds, then the flapping mouth for `mouth_test_duration` seconds. |
 | I2C Check | Looks at the servo board the way `i2cdetect -y 1` does, and further: it lists the devices on the I2C bus, finds the board (a PCA9685, address 0x40) and reads its PWM frequency, whether it is asleep, and the pulse it is sending to the arm and mouth channels. A board that shows 200 Hz or asleep has been reset since the program set it up, usually by the servos' power dropping out. A channel with "no pulse" has been sent nothing since then. It cannot tell whether a servo is plugged in. |
 | Set Mouth Angles | Moves the mouth servo a degree at a time to find `mouth_closed_angle` and `mouth_open_angle` (keys below). |

@@ -80,7 +80,7 @@ def real_body(monkeypatch):
 
 def test_the_body_offers_arm_mouth_and_full_tests(real_body):
     labels = [action.label for action in actions_for(real_body)]
-    assert labels == ["Arm Sweep", "Mouth Flap", "Mouth Open, Then Closed", "Arm and Mouth Test",
+    assert labels == ["Arm Sweep", "Mouth Open", "Mouth Close", "Mouth Flap", "Arm and Mouth Test",
                       "I2C Check", "Set Mouth Angles", "Set Arm Angles"]
     assert [a.stoppable for a in actions_for(real_body)] == [False, True, False, False, False, False, False]
     assert [a.interactive for a in actions_for(real_body)] == [False] * 7
@@ -113,9 +113,10 @@ def test_mouth_flap_runs_until_stopped_and_ends_shut(real_body):
     assert 90 in moves and moves[-1] == 10
 
 
-def test_mouth_check_opens_then_closes(real_body, monkeypatch):
-    monkeypatch.setattr(gs_body.time, "sleep", lambda s: None)
-    next(a for a in actions_for(real_body) if a.label == "Mouth Open, Then Closed").func()
+def test_mouth_open_and_close_go_to_the_configured_angles(real_body):
+    by_label = {a.label: a for a in actions_for(real_body)}
+    by_label["Mouth Open"].func()
+    by_label["Mouth Close"].func()
     assert real_body.mouth.moves == [90, 10]
 
 
