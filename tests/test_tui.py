@@ -152,3 +152,20 @@ async def test_escape_also_silences_the_audio_player():
         await pilot.pause(0.1)
         await pilot.press("escape")                 # nothing is running: it still stops the sound
         assert audio.stops == 1
+
+
+@pytest.mark.asyncio
+async def test_hardware_actions_wait_while_a_sequence_plays():
+    player = FakePlayer({"thing": Thing()})
+    player.running = "fortune"
+    app = TestApp(player)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("down", "enter")             # thing -> its actions
+        await pilot.press("enter")                     # Say hi
+        await pilot.pause(0.2)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "is playing" in log and "hi there" not in log
+        player.running = None
+        await pilot.press("enter")
+        await pilot.pause(0.2)
+        assert "hi there" in "\n".join(line.text for line in app.query_one("#log").lines)

@@ -46,7 +46,7 @@ def test_update_hands_the_channel_to_the_installer(monkeypatch, values, channel)
         update.perform_update()
     download, install = commands
     assert download[:3] == ["curl", "-fsSL", "-o"] and download[-1] == update.SETUP_URL
-    assert install[:4] == ["sudo", f"GOBLIN_CHANNEL={channel}", "bash", download[3]]      # the file that was downloaded
+    assert install[:5] == ["sudo", "env", f"GOBLIN_CHANNEL={channel}", "bash", download[3]]      # the file that was downloaded
 
 
 def test_an_installed_installer_is_used_without_downloading(monkeypatch, tmp_path):
@@ -58,7 +58,7 @@ def test_an_installed_installer_is_used_without_downloading(monkeypatch, tmp_pat
     monkeypatch.setattr(update, "INSTALLED_SETUP", str(script))
     with pytest.raises(SystemExit):
         update.perform_update()
-    assert commands == [["sudo", "GOBLIN_CHANNEL=stable", "bash", str(script)]]
+    assert commands == [["sudo", "env", "GOBLIN_CHANNEL=stable", "bash", str(script)]]
 
 
 def test_a_failed_download_does_not_run_anything_and_leaves_no_file(monkeypatch, capsys):

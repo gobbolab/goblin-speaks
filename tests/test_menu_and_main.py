@@ -228,3 +228,54 @@ def test_a_menu_that_could_not_load_still_offers_to_start_the_service(monkeypatc
     with pytest.raises(ValueError):
         main.menu(mouse=False)
     assert calls[-2:] == ["The background service was stopped for the menu. Start it again?", "start"]
+
+
+def _set_config(values):
+    import config
+    config.Config._instance = object.__new__(config.Config)
+    config.Config._instance._config = values
+
+
+def test_the_button_checks_its_settings_and_passes_the_bounce_time(monkeypatch):
+    from activator import gpiozero_button as module
+    made = []
+    monkeypatch.setattr(module, "Button", lambda pin, **kw: made.append((pin, kw)) or object())
+    _set_config({"activators": {"a": {"trigger_pin": 17, "bounce_time": 0}, "b": {}, "c": {"trigger_pin": 99},
+                                "d": {"trigger_pin": "x"}}})
+    module.GpioZeroButton("activators.a")
+    module.GpioZeroButton("activators.b")
+    assert made == [(17, {"pull_up": True, "bounce_time": None}), (21, {"pull_up": True, "bounce_time": 0.05})]
+    for name in ("c", "d"):
+        with pytest.raises(ValueError, match=f"activators.{name}.trigger_pin"):
+            module.GpioZeroButton(f"activators.{name}")
+
+
+def test_a_config_file_with_a_yaml_error_stops_the_load_with_a_clear_message(tmp_path, monkeypatch, capsys):
+    import config
+    import main
+    bad = tmp_path / "config.yml"
+    bad.write_text("components: [unclosed\n")
+    monkeypatch.setattr(config, "CONFIG_PATH", bad)
+    config.Config._instance = None
+    try:
+        with pytest.raises(config.ConfigError, match="Could not read"):
+            config.Config()
+        config.Config._instance = None
+        monkeypatch.setattr(main, "load_player", lambda: config.Config())
+        with pytest.raises(main.typer.Exit):
+            main._load_player_or_explain()
+        assert "Could not read" in capsys.readouterr().out
+    finally:
+        config.Config._instance = None
+
+
+def test_a_reload_makes_plugins_be_read_again(monkeypatch):
+    import main
+    from plugin import PluginLoader
+    PluginLoader._plugins["x"] = {"cached": object}
+    monkeypatch.setattr(main, "load_player", lambda: "new")
+
+    class Old:
+        def shutdown(self): pass
+    assert main.reload_player(Old()) == "new"
+    assert PluginLoader._plugins == {}

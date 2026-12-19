@@ -25,6 +25,10 @@ SEQUENCES = "Sequences"
 CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
 
 
+class SequenceAction(Action):
+    """Plays a configured sequence; it may be chosen while another one plays, and says it was ignored."""
+
+
 class ConfigAction(Action):
     """Opens the settings editor instead of running a function."""
 
@@ -90,7 +94,7 @@ class TestApp(App):
     def _build_entries(self):
         entries = []
         if self.player.sequence_names:
-            plays = [Action(f"Play {name}", lambda n=name: self.player.play(n))
+            plays = [SequenceAction(f"Play {name}", lambda n=name: self.player.play(n))
                      for name in self.player.sequence_names]
             entries.append((SEQUENCES, None, plays))
         for name, component in self.player.components.items():
@@ -221,8 +225,14 @@ class TestApp(App):
                 self._write(f"Busy with '{self._current.label}'. Press Esc to stop it first.")
             return
 
-        if isinstance(action, MouthEditorAction):
+        if isinstance(action, MouthEditorAction):       # edits a file and plays a sound; moves no hardware
             self.push_screen(SoundPicker(action.audio, self._mouth_angles(), self.config_path))
+            return
+
+        playing = getattr(self.player, 'running', None)
+        if playing and not isinstance(action, (SequenceAction, MouthEditorAction)):
+            self._write(f"The sequence '{playing}' is playing, and this would move the same hardware. "
+                        "Wait for it to end.")
             return
 
         if isinstance(action, LipSyncAction):

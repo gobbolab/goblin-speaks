@@ -21,8 +21,13 @@ SETUP_URL = "https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux
 
 def update_channel():
     """The release channel from the config's update.channel: stable unless set to prerelease."""
-    from config import Config
-    channel = str(Config().get('update.channel', 'stable')).strip().lower()
+    from config import Config, ConfigError
+    try:
+        config = Config()
+    except ConfigError as error:
+        typer.secho(str(error), fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    channel = str(config.get('update.channel', 'stable')).strip().lower()
     if channel not in CHANNELS:
         typer.secho(f"update.channel must be 'stable' or 'prerelease', not '{channel}'. Fix it in "
                     "/etc/goblin-speaks/config.yml.", fg=typer.colors.RED)
@@ -48,7 +53,7 @@ def perform_update():
             handle.close()
             script = downloaded = handle.name
             subprocess.run(["curl", "-fsSL", "-o", script, SETUP_URL], check=True, env=_clean_env())
-        subprocess.run(["sudo", f"GOBLIN_CHANNEL={channel}", "bash", script], check=True, env=_clean_env())
+        subprocess.run(["sudo", "env", f"GOBLIN_CHANNEL={channel}", "bash", script], check=True, env=_clean_env())
 
         typer.secho("Update successfully applied!", fg=typer.colors.GREEN)
 

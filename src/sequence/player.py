@@ -26,6 +26,11 @@ class SequencePlayer:
             self.activators.append(activator)
 
     @property
+    def running(self):
+        """Name of the sequence being played right now, or None."""
+        return self._running
+
+    @property
     def sequence_names(self):
         return list(self._sequences.keys())
 

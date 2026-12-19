@@ -6,7 +6,7 @@ description: How to configure components and play sequences for a Goblin Speaks 
 
 # Configuration
 
-The Goblin Speaks machine is configured through a single YAML file located at `/etc/goblin-speaks/config.yml`. The config file wires together an audio player, hardware components, activators that trigger sequences, and the sequences themselves.
+The Goblin Speaks machine is configured through a single YAML file located at `/etc/goblin-speaks/config.yml`. If the file exists but is not valid YAML, the machine and the menu refuse to start and name the file and the problem, rather than starting with nothing configured. The config file wires together an audio player, hardware components, activators that trigger sequences, and the sequences themselves.
 
 ## Audio Player
 
@@ -42,7 +42,8 @@ A GPIO button or digital sensor backed by the [gpiozero](https://gpiozero.readth
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `trigger_pin` | `21` | The BCM GPIO number to listen on. The input is pulled up, so the sensor or button connects it to ground. |
+| `trigger_pin` | `21` | The BCM GPIO number (0 to 27) to listen on. The input is pulled up, so the sensor or button connects it to ground. |
+| `bounce_time` | `0.05` | Seconds after a trigger during which further changes are ignored, so a bouncing switch fires once. `0` turns it off. |
 
 Do not reuse a pin that a component uses: `single_stepper` uses GPIO 17, 18, 27 and 22.
 

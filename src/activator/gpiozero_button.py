@@ -1,6 +1,13 @@
 from .base import Activator
-from config import Config
 from gpiozero import Button
+from settings import load_settings
+
+# (key, default, what it does)
+CONFIG_FIELDS = [
+    ("trigger_pin", 21, "BCM GPIO number to listen on; the input is pulled up, so the sensor connects it to ground"),
+    ("bounce_time", 0.05, "Seconds after a trigger in which further changes are ignored (0 to turn off)"),
+]
+LIMITS = {"trigger_pin": (0, 27, True), "bounce_time": (0, 5)}
 
 
 class GpioZeroButton(Activator):
@@ -10,12 +17,13 @@ class GpioZeroButton(Activator):
     physical buttons, IR beam sensors, reed switches, etc.
     """
     def __init__(self, config_prefix=None):
-        config = Config()
         prefix = config_prefix or 'activator.gpiozero_button'
+        conf = load_settings(prefix, CONFIG_FIELDS, LIMITS)
         print("Values Loaded:")
-        self.trigger_pin = config.get(f'{prefix}.trigger_pin', 21)
+        self.trigger_pin = conf['trigger_pin']
+        self.bounce_time = conf['bounce_time']
         print(f"Trigger Pin: {self.trigger_pin}")
-        self.sensor = Button(self.trigger_pin, pull_up=True)
+        self.sensor = Button(self.trigger_pin, pull_up=True, bounce_time=self.bounce_time or None)
 
     def start(self, callback):
         print(f"Initializing GpioZeroButton activator on pin {self.trigger_pin}...")

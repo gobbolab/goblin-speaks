@@ -5,6 +5,10 @@ from typing import Any, Dict
 CONFIG_PATH = Path("/etc/goblin-speaks/config.yml")
 
 
+class ConfigError(ValueError):
+    """The config file exists but cannot be read as YAML settings."""
+
+
 class Config:
     """Loads and manages application configuration from config.yml"""
     
@@ -26,9 +30,11 @@ class Config:
                 with open(config_path, 'r') as f:
                     self._config = yaml.safe_load(f) or {}
                 print(f"Configuration loaded from {config_path}")
-            except Exception as e:
-                print(f"Error loading config file: {e}. Using defaults.")
-                self._config = {}
+            except Exception as e:      # a typo must stop the machine, not quietly start it with nothing configured
+                raise ConfigError(f"Could not read {config_path}: {e}") from e
+            if not isinstance(self._config, dict):
+                raise ConfigError(f"{config_path} must hold settings as name: value lines, "
+                                  f"not {type(self._config).__name__}.")
         else:
             print("No config file found. Using default values.")
             self._config = {}

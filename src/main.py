@@ -7,6 +7,7 @@ import threading
 import typer
 import sys
 import service
+from config import ConfigError
 from version import __version__
 from update import perform_update
 from terminal_helper import print_logo
@@ -58,6 +59,9 @@ def _load_player_or_explain():
     try:
         return load_player()
     except Exception as error:
+        if isinstance(error, ConfigError):
+            typer.secho(str(error), fg=typer.colors.RED)
+            raise typer.Exit(code=1)
         if not _is_busy_error(error):
             raise
         typer.secho("The GPIO pins are already in use.", fg=typer.colors.RED, bold=True)
@@ -230,6 +234,8 @@ def _current_player():
 def reload_player(old):
     """Shut the old player down, forget the loaded config, and build a new player from the file."""
     old.shutdown()
+    from plugin import PluginLoader
+    PluginLoader.reload()           # a plugin edited meanwhile is read again
     module = sys.modules.get('config')
     if module is not None:
         module.Config._instance = None

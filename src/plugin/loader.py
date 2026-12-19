@@ -64,6 +64,7 @@ class PluginLoader:
                         print(f"Loaded plugin: {module_name} ({obj.__name__})")
                         break
             except Exception as e:
+                sys.modules.pop(f"plugins.{component_type}.{module_name}", None)    # no half-loaded module
                 print(f"Warning: Failed to load plugin '{module_name}' from {file_path}: {e}")
 
         cls._plugins[component_type] = plugins
