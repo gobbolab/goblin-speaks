@@ -149,6 +149,11 @@ def _stop_the_others_or_quit():
     others = service.running_elsewhere()
     if not others:
         return False
+    if service.inside_session():
+        typer.secho("This terminal is the background service's own tmux session, so stopping the service "
+                    "would close it. Leave it (Ctrl+B then D), and run the menu from a normal shell.",
+                    fg=typer.colors.RED)
+        raise typer.Exit(code=1)
     typer.secho(f"Goblin Speaks is already running (process {', '.join(map(str, others))}); "
                 "the menu cannot start while it holds the motors and sensors.", fg=typer.colors.YELLOW, bold=True)
     try:
@@ -215,7 +220,7 @@ def plugin(component_type: str, name: str):
         print(e)
         sys.exit(1)
 
-_players = []     # the most recently built player is the one to shut down
+_players = []     # holds the most recently built player, the one to shut down
 
 
 def _current_player():
@@ -247,7 +252,7 @@ def load_player():
         # what was built before the failure still holds its pins; let go, so that a retry can have them
         shut_down_quietly([activator for activator, _ in activators] + list(components.values()))
         raise
-    _players.append(player)
+    _players[:] = [player]      # only the newest is ever shut down
     return player
 
 if __name__ == "__main__":

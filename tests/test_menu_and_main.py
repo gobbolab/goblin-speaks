@@ -143,8 +143,19 @@ def test_the_menu_will_not_start_without_a_terminal(monkeypatch):
     assert "needs an interactive terminal" in result.output
 
 
+def test_the_menu_will_not_stop_the_service_from_inside_its_own_session(monkeypatch):
+    import main
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [41])
+    monkeypatch.setattr(main.service, "inside_session", lambda: True)
+    monkeypatch.setattr(main.service, "stop", lambda: pytest.fail("stopped the session it runs in"))
+    monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: pytest.fail("asked"))
+    with pytest.raises(main.typer.Exit):
+        main._stop_the_others_or_quit()
+
+
 def test_the_menu_asks_before_stopping_a_copy_that_is_running(monkeypatch):
     import main
+    monkeypatch.setattr(main.service, "inside_session", lambda: False)
     stopped = []
     monkeypatch.setattr(main.service, "running_elsewhere", lambda: [41, 42])
     monkeypatch.setattr(main.service, "stop", lambda: stopped.append(True))

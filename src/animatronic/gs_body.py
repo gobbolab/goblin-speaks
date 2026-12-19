@@ -258,8 +258,14 @@ class GSBody(Animatronic):
         time.sleep(max(0.0, min(seconds, deadline - time.monotonic())))
 
     def _close_mouth(self):
-        with contextlib.suppress(Exception):        # called when something went wrong; do not hide that
+        """Close the mouth; True if the servo took the command. Runs from cleanup paths, so a failure is
+        reported but never raised over whatever error brought us here."""
+        try:
             self.mouth.angle = self.mouth_closed_angle
+            return True
+        except Exception as error:
+            print(f"Could not close the mouth: {type(error).__name__}: {error}")
+            return False
 
     # A servo cannot tell apart angles closer than about half a degree (the board's pulse steps are that coarse),
     # so a move only sends the angles that differ by that much, and always the last one.
@@ -280,8 +286,8 @@ class GSBody(Animatronic):
     def shutdown(self):
         """Close the mouth and let both servos go. The servo board keeps sending the last position after the
         program ends, so without this the servos hold their place (and strain against anything in the way)."""
-        self._close_mouth()
-        time.sleep(0.3)             # let the mouth get there
+        if self._close_mouth():
+            time.sleep(0.3)         # let the mouth get there
         for servo in (self.mouth, self.arm):
             with contextlib.suppress(Exception):
                 servo.angle = None

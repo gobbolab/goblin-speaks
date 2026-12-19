@@ -17,7 +17,7 @@ The menu needs an interactive terminal: from a pipe or a script it prints a mess
 
 ## Starting and leaving
 
-Only one copy of Goblin Speaks can hold the motors and sensors. If another one is already running, usually the background service, the menu says so and asks whether to stop it: `y` stops it and carries on; anything else leaves it running and exits. The menu also ignores itself and its own parent processes when it looks.
+Only one copy of Goblin Speaks can hold the motors and sensors. If another one is already running, usually the background service, the menu says so and asks whether to stop it: `y` stops it and carries on; anything else leaves it running and exits. The menu also ignores itself and its own parent processes when it looks. Run from inside the service's own tmux session (`tmux a`), it refuses instead, because stopping the service would close that very terminal: leave it with `Ctrl+B` then `D` first.
 
 When you leave the menu (`q`), and also if it could not start, it offers to start the service again. The default is yes.
 

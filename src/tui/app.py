@@ -257,7 +257,13 @@ class TestApp(App):
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
 
+    def _on_main_screen(self):
+        """App-level keys act only on the main screen, not behind an editor that is open on top of it."""
+        return len(self.screen_stack) == 1
+
     def action_scroll_log(self, direction):
+        if not self._on_main_screen():
+            return
         log = self._find("#log", RichLog)
         log.scroll_page_up(animate=False) if direction == "up" else log.scroll_page_down(animate=False)
 
@@ -410,14 +416,20 @@ class TestApp(App):
             self._write(f"'{self._current.label}' cannot be interrupted; it will finish on its own.")
 
     def action_pane(self, name):
+        if not self._on_main_screen():
+            return
         self._find(f"#{name}").focus()
 
     def action_next_pane(self):
+        if not self._on_main_screen():
+            return
         order = ["components", "actions", "log"]
         current = next((n for n in order if self._find(f"#{n}").has_focus), "log")
         self.action_pane(order[(order.index(current) + 1) % len(order)])
 
     async def action_quit(self):
+        if not self._on_main_screen():      # q inside an editor must not throw its unsaved work away
+            return
         self._stop.set()
         self._silence()
         self.exit()

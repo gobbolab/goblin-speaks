@@ -15,6 +15,7 @@ def _clean_env():
     return env
 
 CHANNELS = ('stable', 'prerelease')
+INSTALLED_SETUP = "/opt/goblin-speaks/setup.sh"     # shipped in the package, so already on a machine that has it
 SETUP_URL = "https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux/setup.sh"
 
 
@@ -36,13 +37,18 @@ def perform_update():
     channel = update_channel()
     typer.secho(f"Starting update process ({channel} releases)...", fg=typer.colors.CYAN)
 
-    # Download the whole installer first. Piping curl into bash would run a script cut short by a dropped
+    # Use the installer that came with the installed package. A machine from before that falls back to
+    # downloading it, in full first: piping curl into bash would run a script cut short by a dropped
     # connection, and (without -f) an error page, as if it were the installer.
-    handle = tempfile.NamedTemporaryFile(prefix="goblin-setup-", suffix=".sh", delete=False)
-    handle.close()
+    downloaded = None
     try:
-        subprocess.run(["curl", "-fsSL", "-o", handle.name, SETUP_URL], check=True, env=_clean_env())
-        subprocess.run(["sudo", f"GOBLIN_CHANNEL={channel}", "bash", handle.name], check=True, env=_clean_env())
+        script = INSTALLED_SETUP
+        if not os.path.isfile(script):
+            handle = tempfile.NamedTemporaryFile(prefix="goblin-setup-", suffix=".sh", delete=False)
+            handle.close()
+            script = downloaded = handle.name
+            subprocess.run(["curl", "-fsSL", "-o", script, SETUP_URL], check=True, env=_clean_env())
+        subprocess.run(["sudo", f"GOBLIN_CHANNEL={channel}", "bash", script], check=True, env=_clean_env())
 
         typer.secho("Update successfully applied!", fg=typer.colors.GREEN)
 
@@ -54,4 +60,5 @@ def perform_update():
         typer.secho(f"{step} failed with exit code {e.returncode}.", fg=typer.colors.RED)
         raise typer.Exit(code=1)
     finally:
-        os.unlink(handle.name)
+        if downloaded:
+            os.unlink(downloaded)

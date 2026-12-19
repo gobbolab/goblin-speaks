@@ -92,3 +92,19 @@ async def test_without_startup_output_the_log_starts_empty():
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(0.1)
         assert lines_of(app) == []
+
+
+@pytest.mark.asyncio
+async def test_app_keys_do_nothing_behind_an_open_editor():
+    from tui.config_editor import ConfigEditor
+    app = TestApp(Player(), "v", startup_output="")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(0.1)
+        app.push_screen(ConfigEditor("card_dispenser", "components.card_dispenser", [("pin", 1, "A pin")], None))
+        await pilot.pause(0.1)
+        before = app.query_one("#components").has_focus
+        await pilot.press("tab")
+        await pilot.press("q")
+        await pilot.pause(0.1)
+        assert app.query_one("#components").has_focus == before
+        assert app.is_running and len(app.screen_stack) == 2

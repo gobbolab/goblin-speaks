@@ -131,6 +131,8 @@ jobs:
           
           # 2. Copy compiled binary and all shared libs into package
           cp -r dist/goblin-speaks/. "$APP_DEST/"
+          # the installer that `goblin-speaks update` runs, so an update does not fetch code from the branch tip
+          cp linux/setup.sh "$APP_DEST/setup.sh"
           
           # 3. Copy the launcher script to the data directory
           cp linux/launcher.sh "$PKG_DIR/home/goblin/goblin-speaks/launcher.sh"

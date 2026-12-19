@@ -61,7 +61,7 @@ Pulls the latest release of Goblin Speaks from GitHub and runs the installer scr
 goblin-speaks update
 ```
 
-By default it installs the latest **stable** release. To follow every build instead, including pre-releases, set `update.channel` in the config; see [Updates](configuration.md#updates). A bad value stops the update before anything is downloaded.
+By default it installs the latest **stable** release. To follow every build instead, including pre-releases, set `update.channel` in the config; see [Updates](configuration.md#updates). A bad value stops the update before anything is downloaded. The installer is the copy that came with the installed package (`/opt/goblin-speaks/setup.sh`), so an update does not run code fetched from the repository's main branch; a machine installed before that was added downloads it once, in full, before running it.
 
 ### `plugin`
 

@@ -51,6 +51,18 @@ def service_running():
         return False
 
 
+def inside_session():
+    """True when this process runs in the service's own tmux session, which stopping the service would end."""
+    if not os.environ.get('TMUX'):
+        return False
+    try:
+        result = subprocess.run(['tmux', 'display-message', '-p', '#S'], capture_output=True, text=True,
+                                env=_clean_env())
+    except OSError:
+        return False
+    return result.returncode == 0 and result.stdout.strip() == SESSION
+
+
 def start():
     if _running():
         typer.echo("Goblin Speaks is already running.")
@@ -96,7 +108,8 @@ def _leftovers():
             args = (entry / 'cmdline').read_bytes().decode(errors='replace').split('\0')
         except OSError:         # it ended while we were looking
             continue
-        if os.path.basename(args[0]) == 'goblin-speaks' and {'run', 'menu'} & set(args[1:]) \
+        command = next((a for a in args[1:] if a and not a.startswith('-')), None)    # the first word after the program
+        if os.path.basename(args[0]) == 'goblin-speaks' and command in ('run', 'menu') \
                 and int(entry.name) not in mine:
             found.append(int(entry.name))
     return found

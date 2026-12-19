@@ -93,8 +93,22 @@ def test_leftovers_are_only_other_run_and_menu_processes(tmp_path, monkeypatch):
               p12=["/opt/goblin-speaks/goblin-speaks", "run"],
               p13=["/usr/local/bin/goblin-speaks", "stop"],
               p14=["sudo", "goblin-speaks", "menu"],
-              p15=["vim", "run"])
-    assert sorted(service._leftovers()) == [11, 12]
+              p15=["vim", "run"],
+              p16=["/usr/local/bin/goblin-speaks", "plugin", "dispenser", "run"],
+              p17=["/usr/local/bin/goblin-speaks", "--help", "menu"])
+    assert sorted(service._leftovers()) == [11, 12, 17]
+
+
+def test_inside_session_is_true_only_in_the_services_own_tmux_session(monkeypatch):
+    class Result:
+        returncode, stdout = 0, "goblin\n"
+    monkeypatch.setattr(service.subprocess, "run", lambda *a, **k: Result)
+    monkeypatch.delenv("TMUX", raising=False)
+    assert service.inside_session() is False        # not in tmux at all
+    monkeypatch.setenv("TMUX", "/tmp/tmux-1/default,1,0")
+    assert service.inside_session() is True
+    Result.stdout = "work\n"
+    assert service.inside_session() is False
 
 
 @pytest.mark.parametrize("ignores_sigterm", [False, True])
