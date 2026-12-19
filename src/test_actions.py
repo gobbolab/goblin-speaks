@@ -42,6 +42,16 @@ class MouthEditorAction(Action):
         self.audio = audio
 
 
+class LipSyncAction(Action):
+    """Opens the test screen's sound picker (banks, then the sounds in one), then runs play(bank, file name).
+
+    Only banks that make mouth tracks are offered."""
+
+    def __init__(self, label, audio, play):
+        super().__init__(label, lambda: None)
+        self.audio, self.play = audio, play
+
+
 def actions_for(component, components=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 

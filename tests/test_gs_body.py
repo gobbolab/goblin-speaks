@@ -134,24 +134,24 @@ def test_status_shows_the_servo_positions(real_body):
     assert "closed 10° open 90°" in real_body.status()
 
 
-def test_lip_sync_entries_come_from_the_audio_players_banks(real_body):
+def test_lip_sync_is_one_entry_that_plays_the_chosen_sound(real_body):
     played = []
 
     class Audio:
         bank_names = ["pre_fortune", "empty"]
-        def play(self, bank):
-            played.append(bank)
+        def play(self, bank, file=None):
+            played.append((bank, file))
             return PlayedSequence(0.0 if bank == "empty" else 0.1, {bank: 0.0},
                                   envelope.MouthTrack([1.0, 1.0]) if bank != "empty" else None)
 
     actions = actions_for(real_body, {"audio": Audio(), "goblin_body": real_body})
-    labels = [a.label for a in actions]
-    assert labels[-2:] == ["Lip-Sync: pre_fortune", "Lip-Sync: empty"]
-    actions[-2].func()
-    assert played == ["pre_fortune"] and real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
-    actions[-1].func()                 # a bank with nothing to play does nothing
-    assert played == ["pre_fortune", "empty"] and len(real_body.mouth.moves) == 2
-    assert [a.label for a in actions_for(real_body, {})] == labels[:10]     # no audio, no lip-sync entries
+    assert actions[-1].label == "Lip-Sync" and len(actions) == 11
+    actions[-1].play("pre_fortune", "hello.mp3")
+    assert played == [("pre_fortune", "hello.mp3")]
+    assert real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
+    actions[-1].play("empty", "x.mp3")                 # a sound with nothing to play does nothing
+    assert len(real_body.mouth.moves) == 2
+    assert [a.label for a in actions_for(real_body, {})] == [a.label for a in actions[:-1]]    # no audio, no entry
 
 
 def test_i2c_check_prints_the_lines_and_reports_a_bus_that_cannot_be_read(real_body, monkeypatch, capsys):

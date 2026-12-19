@@ -12,8 +12,9 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import Action, AdjustAction, MouthEditorAction, actions_for, status_of
+from test_actions import Action, AdjustAction, LipSyncAction, MouthEditorAction, actions_for, status_of
 from .config_editor import ConfigEditor
+from .lip_sync_screen import LipSyncPicker
 from .mouth_screen import SoundPicker
 from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
@@ -217,6 +218,10 @@ class TestApp(App):
             self.push_screen(SoundPicker(action.audio, self._mouth_angles(), self.config_path))
             return
 
+        if isinstance(action, LipSyncAction):
+            self.push_screen(LipSyncPicker(action.audio), lambda choice: self._lip_sync_chosen(action, choice))
+            return
+
         if isinstance(action, AdjustAction):
             jog = ServoJog(action.servo, action.base_angle, action.marks)
             component = self._entry[0]
@@ -241,6 +246,13 @@ class TestApp(App):
         self._stop = threading.Event()
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
+
+    def _lip_sync_chosen(self, action, choice):
+        """The sound picker closed: play the chosen sound as an ordinary action, so it shows in the log."""
+        if choice is None:
+            return
+        bank, file = choice
+        self._activate(Action(f"Lip-Sync: {bank} / {file}", lambda: action.play(bank, file)))
 
     def _mouth_angles(self):
         """(closed, open) of the first component with a mouth, so the editor can show degrees, else None."""

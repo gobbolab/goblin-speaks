@@ -127,3 +127,15 @@ def test_stop_ends_a_menu_left_outside_tmux(tmux, monkeypatch, capsys, ignores_s
     assert not alive
     assert (signal.SIGKILL in sent) == ignores_sigterm
     assert "Goblin Speaks stopped." in capsys.readouterr().out
+
+
+def test_a_launcher_process_around_this_one_is_not_another_copy(tmp_path, monkeypatch):
+    fake_proc(tmp_path, monkeypatch,
+              p21=["/opt/goblin-speaks/goblin-speaks", "menu"],        # the packaged app's launcher, our parent
+              p22=["/opt/goblin-speaks/goblin-speaks", "run"])
+    monkeypatch.setattr(service.os, "getpid", lambda: 30)
+    for pid, parent in ((30, 21), (21, 1)):
+        folder = tmp_path / str(pid)
+        folder.mkdir(exist_ok=True)
+        (folder / "stat").write_text(f"{pid} (goblin-speaks) S {parent} 1 1 0")
+    assert service.running_elsewhere() == [22]

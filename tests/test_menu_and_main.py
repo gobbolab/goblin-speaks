@@ -158,3 +158,32 @@ def test_the_menu_hands_what_loading_printed_to_the_screen(monkeypatch):
     with pytest.raises(SystemExit):
         main.menu(plain=False, mouse=False)
     assert got["startup_output"] == "Creating component 'body'\n"
+
+
+def test_the_menu_asks_before_stopping_a_copy_that_is_running(monkeypatch):
+    import main
+    stopped = []
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [41, 42])
+    monkeypatch.setattr(main.service, "stop", lambda: stopped.append(True))
+    monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: False)
+    with pytest.raises(main.typer.Exit):
+        main._stop_the_others_or_quit()
+    assert stopped == []                                     # said no: nothing is touched
+    monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: True)
+    main._stop_the_others_or_quit()
+    assert stopped == [True]
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [])
+    monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: pytest.fail("asked with nothing running"))
+    main._stop_the_others_or_quit()
+
+
+def test_closing_the_question_with_ctrl_c_counts_as_no(monkeypatch):
+    import main
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [41])
+    monkeypatch.setattr(main.service, "stop", lambda: pytest.fail("stopped without a yes"))
+
+    def abort(*a, **k):
+        raise main.typer.Abort()
+    monkeypatch.setattr(main.typer, "confirm", abort)
+    with pytest.raises(main.typer.Exit):
+        main._stop_the_others_or_quit()

@@ -92,6 +92,7 @@ def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered tex
                                     "drops, the terminal may then fill with mouse codes until you type 'reset'.")):
     """Test components and play sequences."""
     _exit_on_signals()
+    _stop_the_others_or_quit()
     fullscreen = _fullscreen_wanted(plain)
     if fullscreen:
         # what the components print while loading goes to the opening screen and the log, not under the screen
@@ -131,6 +132,24 @@ def _reset_terminal(stream=None):
             stream.flush()
     except (OSError, ValueError, AttributeError):
         pass
+
+
+def _stop_the_others_or_quit():
+    """Only one copy can hold the GPIO pins. If another is running (usually the background service), ask first."""
+    others = service.running_elsewhere()
+    if not others:
+        return
+    typer.secho(f"Goblin Speaks is already running (process {', '.join(map(str, others))}); "
+                "the menu cannot start while it holds the motors and sensors.", fg=typer.colors.YELLOW, bold=True)
+    try:
+        agreed = typer.confirm("Stop it and continue with the menu?", default=False)
+    except typer.Abort:
+        agreed = False
+    if not agreed:
+        typer.echo("Left it running. Nothing was started.")
+        raise typer.Exit(code=1)
+    service.stop()
+    typer.echo("Starting the menu. 'goblin-speaks start' brings the background service back afterwards.")
 
 
 def _fullscreen_wanted(plain):

@@ -61,16 +61,35 @@ def start():
     typer.echo("Goblin Speaks is running. Watch it with 'tmux a' as goblin; Ctrl+B then D to leave.")
 
 
+def _ancestors():
+    """This process's parents: a packaged app may run as a launcher process around the real one."""
+    found, pid = set(), os.getpid()
+    while pid > 1:
+        try:
+            stat = (PROC / str(pid) / 'stat').read_text()
+        except OSError:
+            break
+        pid = int(stat.rsplit(')', 1)[1].split()[1])      # the field after the state is the parent's pid
+        found.add(pid)
+    return found
+
+
+def running_elsewhere():
+    """PIDs of other 'goblin-speaks run' and 'menu' processes, such as the background service."""
+    return _leftovers()
+
+
 def _leftovers():
     """PIDs of other 'goblin-speaks run' and 'menu' processes, whoever started them."""
     found = []
+    mine = _ancestors() | {os.getpid()}
     for entry in PROC.glob('[0-9]*'):
         try:
             args = (entry / 'cmdline').read_bytes().decode(errors='replace').split('\0')
         except OSError:         # it ended while we were looking
             continue
         if os.path.basename(args[0]) == 'goblin-speaks' and {'run', 'menu'} & set(args[1:]) \
-                and int(entry.name) != os.getpid():
+                and int(entry.name) not in mine:
             found.append(int(entry.name))
     return found
 

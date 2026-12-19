@@ -205,7 +205,7 @@ In [`goblin-speaks menu`](cli.md#menu), choose **audio**, then **Edit Mouth Move
 
 Changing the mouth while the sound is playing pauses it first, so the change lands on the moment shown. Saving keeps the previous file as `name.mouth.json.bak`. The menu uses the new track at once; the background service needs `goblin-speaks stop` then `goblin-speaks start`.
 
-The editor moves only the mouth on screen, not the servo. To watch the real mouth, save and use the body's **Lip-Sync** test, which plays the bank's next sound.
+The editor moves only the mouth on screen, not the servo. To watch the real mouth, save and use the body's **Lip-Sync** test, where you pick a bank and then the sound to play.
 
 Saving writes next to the sound, so run the menu as a user who can write to the sounds folder, normally `goblin`.
 

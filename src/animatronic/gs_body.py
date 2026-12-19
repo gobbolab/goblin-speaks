@@ -107,7 +107,7 @@ class GSBody(Animatronic):
 
     def test_actions(self, components=None):
         """What the test screen offers. Lip-sync entries need the audio player, so they come from `components`."""
-        from test_actions import Action, AdjustAction
+        from test_actions import Action, AdjustAction, LipSyncAction
         actions = [
             Action("Arm Sweep", self._arm_sweep),
             Action("Arm Start", self._arm_to_start),
@@ -127,8 +127,8 @@ class GSBody(Animatronic):
                          channel=self.arm_pin, channel_key="arm_pin"),
         ]
         audio = (components or {}).get('audio')
-        for bank in getattr(audio, 'bank_names', []):
-            actions.append(Action(f"Lip-Sync: {bank}", lambda b=bank: self._lip_sync_bank(audio, b)))
+        if getattr(audio, 'bank_names', []):
+            actions.append(LipSyncAction("Lip-Sync", audio, lambda bank, file: self._lip_sync_sound(audio, bank, file)))
         return actions
 
     def status(self):
@@ -186,9 +186,9 @@ class GSBody(Animatronic):
         print(f"Mouth closed ({self.mouth_closed_angle}°).")
         self.mouth.angle = self.mouth_closed_angle
 
-    def _lip_sync_bank(self, audio, bank):
-        """Play the bank's next sound and move the mouth with it, as a sequence would."""
-        audio_data = audio.play(bank)
+    def _lip_sync_sound(self, audio, bank, file_name=None):
+        """Play a sound of the bank (the next one, if no file is named) and move the mouth with it, as a sequence would."""
+        audio_data = audio.play(bank, file_name)
         if not float(audio_data):
             print(f"Nothing to play in '{bank}'.")
             return
