@@ -1,15 +1,18 @@
 # Goblin Speaks
 
-An open source framework for building penny arcade style amusement machines on a Raspberry Pi: fortune tellers, animatronic shows, coin-operated games. It is named for the first machine built with it, the Goblin Speaks fortune teller.
+An open source framework for building penny arcade style amusement machines on a Raspberry Pi. 
+It is named for the first machine built with it, the Goblin Speaks fortune teller.
 
 ![A fortune teller machine](docs/images/gypsy-grandma.jpg)
 
-A machine is put together from a few kinds of component, each behind a common interface so that they can be mixed, matched or replaced:
+A machine is put together from a few kinds of components, each behind a common interface so that they can be mixed, matched or replaced:
 
 - **Activators** start the show: a coin reader, a button, a sensor.
 - **Animatronics** move: a mouth that lip-syncs to the sound, an arm, a head.
 - **Dispensers** hand over the prize: a fortune card, a token.
 - **Audio** plays narration and effects in banks, picked in order or at random.
+
+**The framework is designed around plugins.** The built-in components, such as the card dispensers and the animatronic body, are a starting point: most machines need a part nobody else has. To add one, write a small Python class for the component type (activator, animatronic or dispenser), drop the file in the plugins folder, and name it in the config. There is no need to touch or fork the framework. A plugin appears in the test menu alongside the built-in components. See [Plugins](https://gobbolab.github.io/goblin-speaks/software/plugins/).
 
 One YAML file declares the components and the sequences they run when an activator fires. Steps can run side by side, wait, and pass results to later steps:
 
@@ -29,7 +32,7 @@ sequences:
           delay: $audio_data.starts.post_fortune
 ```
 
-Built in: a full-screen test menu for every component, with servo angle finding and a lip-sync editor; stable and prerelease update channels; and a plugin system for the parts that are yours alone (drop a Python file in a folder and name it in the config).
+Built in: a full-screen test menu for every component, with servo angle finding and a lip-sync editor, and stable and prerelease update channels.
 
 ## Documentation
 
