@@ -18,7 +18,7 @@ from .lip_sync_screen import LipSyncPicker
 from .mouth_screen import SoundPicker
 from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
-from .splash_screen import SplashScreen, summary_lines
+from .startup_summary import startup_lines
 
 SEQUENCES = "Sequences"
 CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
@@ -49,6 +49,8 @@ class TestApp(App):
         Binding("left", "pane('components')", "Components"),
         Binding("right", "pane('actions')", "Actions"),
         Binding("tab", "toggle_pane", "Switch pane", show=False),
+        Binding("[", "scroll_log('up')", "Log up"),        # Page Up/Down belong to the focused list
+        Binding("]", "scroll_log('down')", "Log down"),
     ]
 
     def get_driver_class(self):
@@ -73,7 +75,7 @@ class TestApp(App):
     def __init__(self, player, version="", config_path=None, reloader=None, startup_output=None):
         super().__init__()
         self.version = version
-        self._startup_output = startup_output   # what was printed while loading; None means no splash screen
+        self._startup_output = startup_output   # what was printed while loading; None means the log starts empty
         self.config_path = config_path
         self._reloader = reloader        # reloader(old_player) -> new player, rebuilt from the saved config
         self._reloading = False
@@ -126,12 +128,11 @@ class TestApp(App):
             components.highlighted = 0
         self.set_interval(0.5, self._refresh_status)
         if self._startup_output is not None:
-            lines = [line.rstrip() for line in self._startup_output.splitlines()]
-            lines = [line for line in lines if line.strip()]
             log = self._find("#log", RichLog)
-            for line in lines:
-                log.write(line)                  # the full loading output goes to the log; the splash only summarises
-            self.push_screen(SplashScreen(self.version, summary_lines(self.player)))
+            log.auto_scroll = False             # open on the logo; Page Down reads on
+            for line in startup_lines(self.player, self.version, self._startup_output):
+                log.write(line)
+            self.set_timer(0.3, lambda: setattr(log, "auto_scroll", True))
 
     def on_print(self, event: events.Print):
         text = event.text
@@ -246,6 +247,10 @@ class TestApp(App):
         self._stop = threading.Event()
         self._refresh_actions()
         self.run_worker(lambda: self._work(action, self._stop), thread=True)
+
+    def action_scroll_log(self, direction):
+        log = self._find("#log", RichLog)
+        log.scroll_page_up(animate=False) if direction == "up" else log.scroll_page_down(animate=False)
 
     def _lip_sync_chosen(self, action, choice):
         """The sound picker closed: play the chosen sound as an ordinary action, so it shows in the log."""

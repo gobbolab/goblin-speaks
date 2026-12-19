@@ -42,7 +42,7 @@ Both work as the `goblin` user. From another account they use `sudo`, which may 
 
 ### `menu`
 
-Opens the test screen, a full-screen console built from your config. If Goblin Speaks is already running, usually as the background service, the menu says so and asks whether to stop it (`y` stops it and carries on, anything else leaves it running and exits); only one copy can hold the motors and sensors. Start the service again afterwards with `goblin-speaks start`. It starts with a splash screen: the logo, the version and a short summary of what was loaded (the components, the sound files in each bank, the activators and the sequences). Everything the components printed while loading is kept in the log. Up, Down, Page Up, Page Down, Home and End scroll the loading output; any other key goes on.
+Opens the test screen, a full-screen console built from your config. If Goblin Speaks is already running, usually as the background service, the menu says so and asks whether to stop it (`y` stops it and carries on, anything else leaves it running and exits); only one copy can hold the motors and sensors. Start the service again afterwards with `goblin-speaks start`. The log at the bottom opens with the logo and the version, then a short summary of what was loaded: the components, the sound files in each bank, the activators and the sequences, plus any error or warning printed while loading. The log opens scrolled to the logo; `[` and `]` scroll it up and down (Page Up and Page Down belong to the focused list).
 
 ```
 ┌ Components ───────┐┌ Actions ───────────────────────────────┐
