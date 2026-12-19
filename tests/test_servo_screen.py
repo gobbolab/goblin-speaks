@@ -234,3 +234,18 @@ def test_a_failed_send_leaves_the_jog_where_it_was():
     with pytest.raises(OSError):
         model.move_by(5)
     assert (model.angle, servo.sent) == (71, [71])
+
+
+def test_the_controls_have_each_key_styled_apart_from_its_meaning():
+    keys = ServoScreen("Arm servo", jog())._keys_text()
+    assert "mark as closed" in keys.plain and "Esc" in keys.plain
+    assert all("bold" in str(span.style) for span in keys.spans)
+    assert len(keys.spans) >= 7                                   # every key has its own highlight
+
+
+@pytest.mark.asyncio
+async def test_the_controls_area_is_titled():
+    app = TestApp(Player({"body": Body()}), "v")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        assert app.screen.query_one("#keys").border_title == "Controls"

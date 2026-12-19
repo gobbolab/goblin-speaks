@@ -153,7 +153,7 @@ Every component ends with an **Edit Config** action. It opens a table of that co
 
 ## Set Angles
 
-Set Mouth Angles and Set Arm Angles open a screen that names the servo and the channel the config expects it on (`mouth_pin` or `arm_pin`), with the angle in large digits, a gauge from 0 to 180 degrees showing where the servo is and the angles you have marked, and the keys listed at the bottom.
+Set Mouth Angles and Set Arm Angles open a screen that names the servo and the channel the config expects it on (`mouth_pin` or `arm_pin`), with the angle in large digits, a gauge from 0 to 180 degrees showing where the servo is and the angles you have marked, and a **Controls** box at the bottom listing the keys, each highlighted apart from what it does.
 
 | Key | Does |
 |---|---|
@@ -172,16 +172,16 @@ Set Mouth Angles and Set Arm Angles open a screen that names the servo and the c
 
 ## Lip-Sync
 
-The body's **Lip-Sync** action opens a picker: first the sound banks that make mouth tracks (banks with `mouth_tracks` off are left out, with a hint on how to turn it on if none remain), each with its number of sounds; then the sounds in the one you choose, each marked **track** or **no track (the mouth will flap)**.
+The body's **Lip-Sync** action opens a picker above the log: first the sound banks that make mouth tracks (banks with `mouth_tracks` off are left out, with a hint on how to turn it on if none remain), each with its number of sounds; then the sounds in the one you choose, each marked **track** or **no track (the mouth will flap)**.
 
 | Key | Does |
 |---|---|
 | Up, Down | Move |
-| Enter | On a bank: open it. On a sound: close the picker and play it, moving the mouth with it |
-| Esc | In a bank's sounds: back to the banks. In the banks: close |
+| Enter | On a bank: open it. On a sound: play it, moving the mouth with it. The picker stays open |
+| Esc | While a sound plays: stop it. Otherwise, in a bank's sounds: back to the banks; in the banks: close |
 | q | Close |
 
-The play runs as an ordinary action named **Lip-Sync: *bank* / *sound***, so it appears in the log and Esc silences it. Use it to judge the sync and tune `mouth_sync_offset` (save the setting and try again). It ends with the sound; Esc stops the audio and the mouth with it.
+The picker stays open after a sound, and the log underneath stays visible, so you can try one track after another without going back through the menu. Each play runs as an ordinary action named **Lip-Sync: *bank* / *sound***, so it appears in the log. Choosing another sound while one plays says the menu is busy; press Esc to stop it first. Use it to judge the sync and tune `mouth_sync_offset` (close the picker, save the setting and try again).
 
 ## Edit Mouth Movements
 

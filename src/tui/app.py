@@ -236,7 +236,7 @@ class TestApp(App):
             return
 
         if isinstance(action, LipSyncAction):
-            self.push_screen(LipSyncPicker(action.audio), lambda choice: self._lip_sync_chosen(action, choice))
+            self.push_screen(LipSyncPicker(action.audio, lambda bank, file: self._lip_sync_chosen(action, (bank, file))))
             return
 
         if isinstance(action, AdjustAction):
@@ -279,7 +279,7 @@ class TestApp(App):
         log.scroll_page_up(animate=False) if direction == "up" else log.scroll_page_down(animate=False)
 
     def _lip_sync_chosen(self, action, choice):
-        """The sound picker closed: play the chosen sound as an ordinary action, so it shows in the log."""
+        """A sound was picked: play it as an ordinary action, so it shows in the log and Esc stops it."""
         if choice is None:
             return
         bank, file = choice

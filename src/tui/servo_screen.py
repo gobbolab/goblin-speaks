@@ -58,7 +58,7 @@ class ServoScreen(ModalScreen):
     #gauge { height: 3; margin: 1 0; }
     #marks { height: auto; margin-bottom: 1; }
     #note { height: 1; color: $warning; margin-bottom: 1; }
-    #keys { height: auto; border-top: solid $primary; padding-top: 1; }
+    #keys { height: auto; border: round $primary; padding: 0 1; }
     #entry { display: none; margin-top: 1; }
     """
     AUTO_FOCUS = ""         # the angle entry stays out of the way until g is pressed
@@ -93,15 +93,32 @@ class ServoScreen(ModalScreen):
             yield Input(placeholder="angle, then Enter (Esc cancels)", id="entry", type="integer")
 
     def on_mount(self):
+        self.query_one("#keys").border_title = "Controls"
         self._draw()
 
     # ----- drawing -----
 
+    @staticmethod
+    def _key(keys, meaning, colour="cyan"):
+        """One control: the key in bold on a colour, then what it does."""
+        text = Text()
+        text.append(f" {keys} ", style=f"bold black on {colour}")
+        text.append(f" {meaning}")
+        return text
+
     def _keys_text(self):
-        marks = "   ".join(f"{letter}  mark as {name}" for letter, name, _, _ in self.jog.marks)
-        return (f"←  →   1 degree        ↑  ↓   10 degrees        g   type an angle\n"
-                f"{marks}        t   swap between the marks\n"
-                f"Enter   save marks to the config        Esc   close without saving")
+        """The controls, a line per kind, each key standing out from what it does."""
+        sep = Text("   ")
+        moves = Text.assemble(self._key("←  →", "1 degree"), sep, self._key("↑  ↓", "10 degrees"), sep,
+                              self._key("g", "type an angle"))
+        marks = Text()
+        for letter, name, _, _ in self.jog.marks:
+            marks.append_text(self._key(letter, f"mark as {name}", "green"))
+            marks.append("   ")
+        marks.append_text(self._key("t", "swap between the marks", "yellow"))
+        done = Text.assemble(self._key("Enter", "save the marks to the config", "magenta"), sep,
+                             self._key("Esc", "close without saving", "red"))
+        return Text("\n").join([moves, marks, done])
 
     def _draw(self, note="", warn=False):
         self._discard_armed = warn

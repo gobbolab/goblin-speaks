@@ -80,17 +80,38 @@ async def test_it_lists_only_banks_that_make_mouth_tracks_then_their_sounds():
 
 
 @pytest.mark.asyncio
-async def test_choosing_a_sound_plays_it_and_logs_it():
+async def test_choosing_sounds_plays_each_and_leaves_the_picker_open_above_the_log():
     body = Body(Audio())
     app = TestApp(Player(body), "v")
-    async with app.run_test(size=(100, 30)) as pilot:
+    async with app.run_test(size=(100, 40)) as pilot:
         await open_picker(pilot, app)
+        picker = app.screen.query_one("#picker")
+        assert picker.region.bottom <= app.query_one("#log", RichLog).region.y      # the log stays visible
         await pilot.press("down", "enter", "enter")                   # bank 'post', its only sound
         await pilot.pause(0.3)
-        assert not isinstance(app.screen, LipSyncPicker)
-        assert body.played == [("post", "c.wav")]
+        assert isinstance(app.screen, LipSyncPicker)                  # still choosing
+        await pilot.press("enter")                                    # the same sound again
+        await pilot.pause(0.3)
+        assert body.played == [("post", "c.wav")] * 2
         log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
         assert "> Lip-Sync: post / c.wav" in log and "< Lip-Sync: post / c.wav finished" in log
+
+
+@pytest.mark.asyncio
+async def test_escape_stops_a_playing_sound_before_it_goes_back():
+    body = Body(Audio())
+    app = TestApp(Player(body), "v")
+    silenced = []
+    app._silence = lambda: silenced.append(True)
+    async with app.run_test(size=(100, 40)) as pilot:
+        await open_picker(pilot, app)
+        await pilot.press("down", "enter")
+        app._current = object()                                       # a sound is playing
+        await pilot.press("escape")
+        assert silenced and "post" in prompts(app)[0]                 # stopped, still inside the bank
+        app._current = None
+        await pilot.press("escape")
+        assert "choose a sound bank" in prompts(app)[0]
 
 
 @pytest.mark.asyncio

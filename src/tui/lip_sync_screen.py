@@ -1,31 +1,32 @@
-"""Pick a sound to lip-sync: first a bank, then one of the sounds in it."""
+"""Pick sounds to lip-sync: first a bank, then one of the sounds in it. Stays open so that several can be tried."""
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Footer, OptionList, Static
+from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 
 class LipSyncPicker(ModalScreen):
-    """Dismisses with (bank name, file name) of the chosen sound, or None."""
+    """Calls choose(bank name, file name) for each sound picked and stays open, above the log, which stays
+    visible below it. Without choose, it closes with the choice (or None)."""
 
     CSS = """
-    LipSyncPicker { background: $surface; }
-    #picker { width: 100%; height: 100%; border: round $accent; padding: 0 1; }
+    LipSyncPicker { background: transparent; }
+    #picker { width: 100%; height: 1fr; margin: 1 0 13 0; border: round $accent; background: $surface; padding: 0 1; }
     #title { height: 1; text-style: bold; }
     #sounds { height: 1fr; }
     #message { height: 2; color: $text-muted; }
     """
     BINDINGS = [
-        Binding("escape", "back", "Back"),
+        Binding("escape", "back", "Stop / back"),
         Binding("q", "close", "Close"),
     ]
 
-    def __init__(self, audio):
+    def __init__(self, audio, choose=None):
         super().__init__()
-        self.audio = audio
+        self.audio, self.choose = audio, choose
         self.bank = None            # None while choosing a bank
         self.names = []             # what each row of the list stands for
 
@@ -34,7 +35,6 @@ class LipSyncPicker(ModalScreen):
             yield Static("", id="title")
             yield OptionList(id="sounds")
             yield Static("", id="message")
-        yield Footer()
 
     def on_mount(self):
         self._fill()
@@ -63,7 +63,8 @@ class LipSyncPicker(ModalScreen):
             for file in bank.files:
                 has = "track" if bank.mouth_levels(file[2]) is not None else "no track (the mouth will flap)"
                 options.append(Option(Text.assemble(f"{file[0]}  ", (has, "dim"))))
-            message.update("Enter plays the sound and moves the mouth. Esc goes back to the banks." if options
+            message.update("Enter plays the sound and moves the mouth; pick another when it ends. "
+                           "Esc stops the sound, or goes back to the banks. q closes." if options
                            else "This bank has no sounds.")
         sounds.clear_options()
         sounds.add_options(options)
@@ -75,10 +76,15 @@ class LipSyncPicker(ModalScreen):
         if self.bank is None:
             self.bank = self.names[event.option_index]
             self._fill()
+        elif self.choose is not None:
+            self.choose(self.bank, self.names[event.option_index])      # the log shows it; stay here
         else:
             self.dismiss((self.bank, self.names[event.option_index]))
 
     def action_back(self):
+        if getattr(self.app, '_current', None) is not None:
+            self.app._silence()             # a sound is playing: Esc ends it first
+            return
         if self.bank is None:
             self.dismiss(None)
             return
