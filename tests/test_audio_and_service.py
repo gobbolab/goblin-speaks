@@ -12,18 +12,6 @@ import service
 from audio.audio_player import AudioPlayer
 
 
-def test_audio_submenu_plays_chosen_bank_until_back(monkeypatch, capsys):
-    player = object.__new__(AudioPlayer)
-    player._banks = {"activation": [1], "show": [1, 2]}
-    played = []
-    player.play = played.append
-    answers = iter(["2", "9", "1", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-    player.test()
-    assert played == ["show", "activation"]
-    assert "Play show (2 sounds)" in capsys.readouterr().out
-
-
 class FakeTmux:
     def __init__(self, running=False, survives=True):
         self.running, self.survives, self.commands = running, survives, []

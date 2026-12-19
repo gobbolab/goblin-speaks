@@ -5,34 +5,6 @@ import types
 
 sys.modules.setdefault("pygame", types.ModuleType("pygame"))
 
-from sequence.menu import SequenceTestMenu
-
-
-class FakePlayer:
-    sequence_names = ["fortune"]
-    components = {}
-
-    def play(self, name):
-        raise RuntimeError("boom")
-
-
-def test_menu_survives_a_failing_action(monkeypatch, capsys):
-    answers = iter(["1", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-    SequenceTestMenu(FakePlayer()).run()
-    out = capsys.readouterr().out
-    assert "Error: RuntimeError: boom" in out
-    assert "Exiting..." in out
-
-
-def test_menu_exits_when_input_closes(monkeypatch, capsys):
-    def closed(prompt=""):
-        raise EOFError
-    monkeypatch.setattr("builtins.input", closed)
-    SequenceTestMenu(FakePlayer()).run()
-    assert "Exiting..." in capsys.readouterr().out
-
-
 def test_update_start_stop_do_not_load_hardware_libraries():
     code = ("import sys; sys.path.insert(0, 'src'); import main; "
             "bad = [m for m in ('board', 'digitalio', 'gpiozero', 'adafruit_blinka', 'audio', 'component_factory') "
@@ -52,6 +24,8 @@ def test_busy_pins_give_a_helpful_message(monkeypatch):
         raise GpioError("'GPIO busy'")
 
     monkeypatch.setattr(main, "load_player", busy)
+    monkeypatch.setattr(main, "_interactive", lambda: True)
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [])
     for command in ("menu", "run"):
         result = CliRunner().invoke(main.app, [command])
         assert result.exit_code == 1
@@ -67,6 +41,8 @@ def test_other_errors_are_not_hidden(monkeypatch):
         raise ValueError("bad config")
 
     monkeypatch.setattr(main, "load_player", broken)
+    monkeypatch.setattr(main, "_interactive", lambda: True)
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [])
     result = CliRunner().invoke(main.app, ["menu"])
     assert isinstance(result.exception, ValueError)
 
@@ -127,12 +103,8 @@ def test_the_menu_does_not_ask_for_the_mouse_unless_told_to(monkeypatch):
         def __init__(self, *args, **kwargs): pass
         def stop_running(self): pass
         def run(self, mouse=True): seen.append(mouse)
-    import tui
-    monkeypatch.setattr(tui, "TestApp", Screen)
-    monkeypatch.setattr(main.sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr(main.sys.stdout, "isatty", lambda: True)
-    main._run_menu(object(), plain=False)
-    main._run_menu(object(), plain=False, mouse=True)
+    main._run_menu(Screen, object())
+    main._run_menu(Screen, object(), mouse=True)
     assert seen == [False, True]
 
 
@@ -146,8 +118,8 @@ def test_the_menu_hands_what_loading_printed_to_the_screen(monkeypatch):
         def run(self, mouse=True): pass
     import tui
     monkeypatch.setattr(tui, "TestApp", Screen)
-    monkeypatch.setattr(main.sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr(main.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(main, "_interactive", lambda: True)
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [])
 
     def load():
         print("Creating component 'body'")
@@ -156,8 +128,17 @@ def test_the_menu_hands_what_loading_printed_to_the_screen(monkeypatch):
     monkeypatch.setattr(main, "_players", [type("P", (), {"shutdown": lambda self: None})()])
     monkeypatch.setattr(main, "_reset_terminal", lambda: None)
     with pytest.raises(SystemExit):
-        main.menu(plain=False, mouse=False)
+        main.menu(mouse=False)
     assert got["startup_output"] == "Creating component 'body'\n"
+
+
+def test_the_menu_will_not_start_without_a_terminal(monkeypatch):
+    from typer.testing import CliRunner
+    import main
+    monkeypatch.setattr(main, "load_player", lambda: pytest.fail("loaded the components"))
+    result = CliRunner().invoke(main.app, ["menu"])         # a test run has no terminal
+    assert result.exit_code == 1
+    assert "needs an interactive terminal" in result.output
 
 
 def test_the_menu_asks_before_stopping_a_copy_that_is_running(monkeypatch):

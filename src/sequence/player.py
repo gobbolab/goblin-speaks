@@ -8,8 +8,8 @@ class SequencePlayer:
         self.components = components
         config = Config()
         self._sequences = config.get('sequences', {})
-        self._active = set()
-        self._active_lock = threading.Lock()
+        self._running = None            # the sequence being played: only one runs at a time
+        self._running_lock = threading.Lock()
         self.activators = []
         for activator, sequence_name in (activators or []):
             if sequence_name not in self._sequences:
@@ -25,17 +25,21 @@ class SequencePlayer:
         return list(self._sequences.keys())
 
     def play(self, sequence_name):
-        with self._active_lock:
-            if sequence_name in self._active:
-                print(f"Sequence '{sequence_name}' already playing, ignoring trigger.")
+        # The sequences share the motors, servos and speaker, so a second trigger must wait for the next time.
+        with self._running_lock:
+            if self._running is not None:
+                if self._running == sequence_name:
+                    print(f"Sequence '{sequence_name}' already playing, ignoring trigger.")
+                else:
+                    print(f"Sequence '{self._running}' is playing, ignoring the trigger for '{sequence_name}'.")
                 return
-            self._active.add(sequence_name)
+            self._running = sequence_name
 
         try:
             self._run(sequence_name)
         finally:
-            with self._active_lock:
-                self._active.discard(sequence_name)
+            with self._running_lock:
+                self._running = None
 
     def _run(self, sequence_name):
         sequence = self._get_sequence(sequence_name)

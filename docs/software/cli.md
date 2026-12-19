@@ -70,7 +70,7 @@ Every component also has an **Edit Config** action, described below. The `audio`
 
 Some actions run until stopped. While one runs it is marked with a square (■). A component that has only the older `test()` method gets one **Run test** action; the screen steps aside while it asks its questions in the terminal, then comes back.
 
-If the terminal is not interactive (a pipe, for example), or you pass `--plain`, you get the older numbered menu instead, with one numbered entry per sequence and component and `0` to exit.
+The menu needs an interactive terminal: from a pipe or a script it prints a message and exits with an error. There is no text-only version.
 
 ```bash
 goblin-speaks stop

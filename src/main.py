@@ -86,30 +86,35 @@ def run():
     finally:
         player.shutdown()
 
+def _interactive():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 @app.command()
-def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered text menu instead of the full-screen one."),
-         mouse: bool = typer.Option(False, "--mouse", help="Let the full-screen menu use the mouse. If the connection "
+def menu(mouse: bool = typer.Option(False, "--mouse", help="Let the menu use the mouse. If the connection "
                                     "drops, the terminal may then fill with mouse codes until you type 'reset'.")):
-    """Test components and play sequences."""
+    """Test components and play sequences, in a full-screen menu."""
     _exit_on_signals()
-    _stop_the_others_or_quit()
-    fullscreen = _fullscreen_wanted(plain)
-    if fullscreen:
-        # what the components print while loading goes to the opening screen and the log, not under the screen
-        loading = io.StringIO()
-        try:
-            with contextlib.redirect_stdout(loading), contextlib.redirect_stderr(loading):
-                player = _load_player_or_explain()
-        except BaseException:
-            sys.stdout.write(loading.getvalue())
-            raise
-        startup_output = loading.getvalue()
-    else:
-        print_logo(__version__)         # the full-screen menu shows it on its own opening screen
-        player = _load_player_or_explain()
-        startup_output = None
+    if not _interactive():
+        typer.secho("The menu needs an interactive terminal. Run it from a shell (over SSH is fine), "
+                    "not from a pipe or a script.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
     try:
-        _run_menu(player, plain, mouse, startup_output)
+        from tui import TestApp
+    except ImportError as error:
+        typer.secho(f"The menu cannot start: {error}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    _stop_the_others_or_quit()
+    # what the components print while loading goes to the log on the opening screen, not under it
+    loading = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(loading), contextlib.redirect_stderr(loading):
+            player = _load_player_or_explain()
+    except BaseException:
+        sys.stdout.write(loading.getvalue())
+        raise
+    try:
+        _run_menu(TestApp, player, mouse, loading.getvalue())
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
@@ -152,28 +157,14 @@ def _stop_the_others_or_quit():
     typer.echo("Starting the menu. 'goblin-speaks start' brings the background service back afterwards.")
 
 
-def _fullscreen_wanted(plain):
-    """The full-screen menu needs a real terminal; pipes get the numbered one."""
-    return not plain and sys.stdin.isatty() and sys.stdout.isatty()
+def _run_menu(menu_app, player, mouse=False, startup_output=None):
+    # Without the mouse and the enhanced keyboard mode, a dropped connection leaves much less to go
+    # wrong in the terminal: it can only be put right by the program, which is no longer there.
+    os.environ.setdefault("TEXTUAL_DISABLE_KITTY_KEY", "1")
+    screen = menu_app(player, __version__, reloader=reload_player, startup_output=startup_output)
+    _stop_hooks.append(screen.stop_running)
+    screen.run(mouse=mouse)
 
-
-def _run_menu(player, plain, mouse=False, startup_output=None):
-    if _fullscreen_wanted(plain):
-        # Without the mouse and the enhanced keyboard mode, a dropped connection leaves much less to go
-        # wrong in the terminal: it can only be put right by the program, which is no longer there.
-        os.environ.setdefault("TEXTUAL_DISABLE_KITTY_KEY", "1")
-        try:
-            from tui import TestApp
-        except ImportError as error:
-            print(startup_output or "", end="")
-            print(f"Full-screen menu unavailable ({error}); using the numbered menu.")
-        else:
-            screen = TestApp(player, __version__, reloader=reload_player, startup_output=startup_output)
-            _stop_hooks.append(screen.stop_running)
-            screen.run(mouse=mouse)
-            return
-    from sequence import SequenceTestMenu
-    SequenceTestMenu(player).run()
 
 @app.command()
 def start():

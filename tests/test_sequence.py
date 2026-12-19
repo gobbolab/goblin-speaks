@@ -85,7 +85,7 @@ def test_a_failing_branch_does_not_stop_the_others_and_is_raised_afterwards(caps
         player.play("s")
     assert {"fail", "animate", "dispense"} == {name for name, _ in part.log}
     assert "Step 1.1 failed" in capsys.readouterr().out
-    assert "s" not in player._active        # the sequence can be triggered again
+    assert player._running is None          # the sequence can be triggered again
 
 
 def test_a_typo_inside_a_parallel_group_fails_before_anything_runs():

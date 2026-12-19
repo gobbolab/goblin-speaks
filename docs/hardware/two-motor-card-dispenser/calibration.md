@@ -53,7 +53,7 @@ Select **card_dispenser**, press Enter, and work through its actions in this ord
 
 **Forward** means the top surface of the roller moves toward the front (the direction a card travels). The pick roller has a one-way bearing and turns freely by hand in the feed direction, so judge its direction while the motor drives it.
 
-The motor tests run slowly (100 steps per second), move 10 mm forward then 10 mm back, and release the coils afterwards. **Beam Check** keeps going until you stop it, and its CLEAR and BLOCKED changes appear in the log with the time they happened. Esc stops a running test. With `menu --plain` the same tests are a numbered submenu that asks for a distance (at most 40 mm); Ctrl-C stops a running test there.
+The motor tests run slowly (100 steps per second), move 10 mm forward then 10 mm back, and release the coils afterwards. **Beam Check** keeps going until you stop it, and its CLEAR and BLOCKED changes appear in the log with the time they happened. Esc stops a running test.
 
 **Run Both Motors** ignores the beam, which is useful if the IR parts are not working yet. Press Enter on it to start and Enter again (or Esc) to stop. It runs at normal speed and keeps feeding cards until you stop it.
 

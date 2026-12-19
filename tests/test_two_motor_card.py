@@ -147,33 +147,6 @@ def test_bad_pin_list(make):
         make(pick_pins=[5, 6, 13])
 
 
-def test_menu_moves_and_releases_coils(make, monkeypatch):
-    d = make()
-    answers = iter(["4", "", "5", "41", "2", "6", "9", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-    d._blocked = lambda: True
-    d.test()
-    # pick: 10 mm forward and back (4); exit move of 41 mm refused (5)
-    assert d.pick.steps == 270 + 270
-    assert d.exit.steps == 0
-    assert d.last_result == "jam, beam already blocked"
-    assert not any(coils(d))
-
-
-def test_ctrl_c_in_menu_returns_to_menu(make, monkeypatch, capsys):
-    d = make()
-    answers = iter(["4", "10", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-
-    def interrupt():
-        raise KeyboardInterrupt
-
-    d._spin = interrupt
-    d.test()
-    assert "Stopped." in capsys.readouterr().out
-    assert not any(coils(d))
-
-
 def test_debug_timeline_order(make, capsys):
     d = make(debug=True)
     feed_card(d, 88.9)
@@ -210,37 +183,6 @@ def test_debug_timeline_printed_when_interrupted(make, capsys):
     assert not any(coils(d))
 
 
-def test_menu_dispense_shows_timeline_then_restores_setting(make, monkeypatch, capsys):
-    d = make()
-    feed_card(d, 88.9)
-    answers = iter(["6", "0"])
-    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-    d.test()
-    assert "time s" in capsys.readouterr().out
-    assert d.debug is False
-
-
-@pytest.mark.parametrize("end_with", [b"\n", b"\x1b"])
-def test_run_until_stopped_ignores_beam(make, monkeypatch, capsys, end_with):
-    d = make()
-    # start, run for 50 polls, then stop with Enter (and leave with Esc) or Esc directly
-    keys = iter([b"", b"\n"] + [b""] * 50 + [end_with, b"\x1b"])
-
-    @contextmanager
-    def fake_keys():
-        yield lambda: next(keys)
-
-    def no_beam():
-        raise AssertionError("the beam must not be read")
-
-    monkeypatch.setattr(module, "_single_keys", fake_keys)
-    d._blocked = no_beam
-    d._test_run()
-    assert d.pick.steps > 0 and d.exit.steps > 0
-    assert capsys.readouterr().out.count("Stopped after") == 1
-    assert not any(coils(d))
-
-
 def test_request_while_motors_are_in_use_is_ignored(make, capsys):
     import threading
     dispenser = make()
@@ -257,20 +199,6 @@ def test_request_while_motors_are_in_use_is_ignored(make, capsys):
     assert done == [True]
     assert "busy" in capsys.readouterr().out
     assert dispenser.last_result is None
-
-
-def test_run_test_stops_when_input_closes(monkeypatch, make):
-    import os
-    dispenser = make()
-    read, write = os.pipe()
-    os.close(write)     # closed input reads as end of file
-    import keys
-    monkeypatch.setattr(keys.sys, "stdin", os.fdopen(read))
-    monkeypatch.setattr(keys.termios, "tcgetattr", lambda fd: None)
-    monkeypatch.setattr(keys.termios, "tcsetattr", lambda *args: None)
-    monkeypatch.setattr(keys.tty, "setcbreak", lambda fd: None)
-    with pytest.raises(EOFError):
-        dispenser._test_run()
 
 
 def test_screen_actions_run_without_prompts_and_release_coils(make, monkeypatch):
@@ -352,3 +280,19 @@ def test_grace_can_be_changed(make):
     feed_flickering_card(d, 88.9, gaps=[(30, 8)])
     d.dispense(1)
     assert d.last_result == "dealt"
+
+
+def test_the_move_tests_go_forward_and_back_and_release_the_coils(make):
+    d = make()
+    by_label = {a.label.split(" (")[0]: a for a in d.test_actions()}
+    by_label["Pick Motor: Move Test"].func()
+    assert d.pick.steps == 270 + 270 and d.exit.steps == 0
+    assert not any(coils(d))
+
+
+def test_the_dispense_test_shows_the_timeline_then_restores_the_setting(make, capsys):
+    d = make()
+    feed_card(d, 88.9)
+    next(a for a in d.test_actions() if a.label == "Dispense One Card").func()
+    assert "time s" in capsys.readouterr().out
+    assert d.debug is False

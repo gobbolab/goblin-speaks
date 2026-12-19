@@ -30,7 +30,7 @@ Performs the actual hardware action to dispense a single item. This is called in
 
 ## Optional Method: `test()`
 
-Used by the [test screen](../cli.md#menu) as a single **Run test** action, and by `menu --plain`. The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
+Used by the [test screen](../cli.md#menu) as a single **Run test** action, for a component that has no `test_actions()`. The base version asks how many items to dispense and calls `dispense()`. Override it to offer hardware checks.
 
 ## Optional Methods: `test_actions()`, `status()` and `config_fields()`
 
