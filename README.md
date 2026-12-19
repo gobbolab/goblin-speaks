@@ -12,7 +12,7 @@ A machine is put together from a few kinds of components, each behind a common i
 - **Dispensers** hand over the prize: a fortune card, a token.
 - **Audio** plays narration and effects in banks, picked in order or at random.
 
-**The framework is designed around plugins.** The built-in components, such as the card dispensers and the animatronic body, are a starting point: most machines need a part nobody else has. To add one, write a small Python class for the component type (activator, animatronic or dispenser), drop the file in the plugins folder, and name it in the config. There is no need to touch or fork the framework. A plugin appears in the test menu alongside the built-in components. See [Plugins](https://gobbolab.github.io/goblin-speaks/software/plugins/).
+The framework is modular all the way down: the built-in components are a starting point, and your own can be added as [plugins](https://gobbolab.github.io/goblin-speaks/software/plugins/), without changing the framework itself.
 
 One YAML file declares the components and the sequences they run when an activator fires. Steps can run side by side, wait, and pass results to later steps:
 
