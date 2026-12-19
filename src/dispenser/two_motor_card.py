@@ -48,6 +48,16 @@ CONFIG_FIELDS = [
     ("debug", False, "Print a timeline of motor and beam events after each card"),
 ]
 
+# what each setting may be, checked when the dispenser loads: (low, high) or (low, high, True) for whole numbers
+LIMITS = {
+    "dispense_delay": (0, 600),
+    "pick_pins": (0, 27, True), "exit_pins": (0, 27, True), "beam_pin": (0, 27, True),
+    "step_rate": (1, 5000), "acceleration": (1, 100000),
+    "card_length_mm": (10, 300), "length_tolerance_mm": (0, 100), "length_offset_mm": (-100, 100),
+    "pick_limit_mm": (1, 500), "pick_after_mm": (0, 500), "clear_limit_mm": (1, 1000),
+    "beam_clear_grace_mm": (0, 100), "eject_mm": (0, 200),
+}
+
 
 class _Motor:
     """One 28BYJ-48 on a ULN2003 board, stepped without blocking."""
@@ -118,7 +128,7 @@ class TwoMotorCardDispenser(Dispenser):
             super().__init__(config_prefix)
             prefix = config_prefix
 
-        conf = load_settings(prefix, CONFIG_FIELDS).__getitem__
+        conf = load_settings(prefix, CONFIG_FIELDS, LIMITS).__getitem__
 
         # BCM GPIO numbers
         pick_pins = conf('pick_pins')

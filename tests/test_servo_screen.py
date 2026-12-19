@@ -195,3 +195,42 @@ async def test_an_unwritable_config_is_reported_and_the_values_are_shown(tmp_pat
         await pilot.pause(0.2)
         log = "\n".join(line.text for line in app.query_one("#log").lines)
         assert "Could not save" in log and "closed_key: 69" in log
+
+
+class Loose(Servo):
+    """A servo whose board cannot be reached."""
+    broken = False
+
+    def __setattr__(self, name, value):
+        if name == "angle" and self.__dict__.get("broken"):
+            raise OSError(121, "Remote I/O error")
+        super().__setattr__(name, value)
+
+
+@pytest.mark.asyncio
+async def test_a_servo_that_cannot_be_reached_is_a_message_not_a_crash():
+    body = Body()
+    body.servo = Loose()
+    app = TestApp(Player({"body": body}), "v")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_screen(pilot, app)
+        await pilot.press("right")
+        assert text_of(app, "#angle") == "71"
+        body.servo.broken = True
+        await pilot.press("right", "g", "9", "0", "enter")
+        assert isinstance(app.screen, ServoScreen)                  # still here
+        assert "Could not reach the servo: OSError" in text_of(app, "#note")
+        assert text_of(app, "#angle") == "71"                       # the screen still shows where it really is
+        body.servo.broken = False
+        await pilot.press("right")
+        assert text_of(app, "#angle") == "72"
+
+
+def test_a_failed_send_leaves_the_jog_where_it_was():
+    servo = Loose()
+    model = jog(servo)
+    model.move_by(1)
+    servo.broken = True
+    with pytest.raises(OSError):
+        model.move_by(5)
+    assert (model.angle, servo.sent) == (71, [71])

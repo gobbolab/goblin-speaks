@@ -3,6 +3,18 @@ from config import Config
 from .loader import PluginLoader
 
 
+def shut_down_quietly(things):
+    """Call shutdown() on each of these that has one, ignoring errors: for tidying up after a load that failed
+    part way, so that what it did build lets go of its pins before anything tries again."""
+    for thing in things:
+        shutdown = getattr(thing, 'shutdown', None)
+        if shutdown is not None:
+            try:
+                shutdown()
+            except Exception as error:
+                print(f"  (could not shut down {type(thing).__name__}: {error})")
+
+
 def create_component(kind, builtins, base_class, type_name=None, config_prefix=None,
                      default_type=None, announce=False):
     """An instance of the class called `type_name`: one of `builtins` ({name: class}), else a plugin of this

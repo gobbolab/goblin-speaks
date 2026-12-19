@@ -72,3 +72,21 @@ def test_a_folder_that_cannot_take_new_files_still_saves_in_place(tmp_path):
     finally:
         tmp_path.chmod(0o700)
     assert yaml.safe_load(path.read_text()) == {"a": 1, "b": {"c": 3}}
+
+
+@pytest.mark.parametrize("values, message", [
+    ({"pins": [1, 99]}, r"c\.pins: must be whole numbers from 0 to 27, got \[1, 99\]"),
+    ({"pins": [1, 2.5]}, r"c\.pins: must be whole numbers from 0 to 27, got \[1, 2\.5\]"),
+    ({"pin": -1}, r"c\.pin: must be a whole number from 0 to 27, got -1"),
+    ({"rate": 0}, r"c\.rate: must be a number from 0\.1 to 10, got 0"),
+])
+def test_values_outside_their_limits_are_named(values, message):
+    use({"c": values})
+    limits = {"pin": (0, 27, True), "pins": (0, 27, True), "rate": (0.1, 10)}
+    with pytest.raises(ValueError, match=message):
+        load_settings("c", FIELDS, limits)
+
+
+def test_values_inside_their_limits_pass():
+    use({"c": {"pin": 27, "rate": 10, "pins": [0, 27]}})
+    assert load_settings("c", FIELDS, {"pin": (0, 27, True), "pins": (0, 27, True), "rate": (0.1, 10)})["pins"] == [0, 27]

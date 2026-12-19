@@ -28,6 +28,11 @@ CONFIG_FIELDS = [
     ("step_delay", 0.002, "Seconds between steps; lower is faster"),
 ]
 
+LIMITS = {
+    "pin_1": (0, 27, True), "pin_2": (0, 27, True), "pin_3": (0, 27, True), "pin_4": (0, 27, True),
+    "dispense_steps": (0, 1_000_000, True), "retract_steps": (0, 1_000_000, True), "step_delay": (0, 10),
+}
+
 
 class SingleStepperDispenser(Dispenser):
     def __init__(self, config_prefix=None):
@@ -38,7 +43,7 @@ class SingleStepperDispenser(Dispenser):
             super().__init__(config_prefix)
             prefix = config_prefix
 
-        get_conf = load_settings(prefix, CONFIG_FIELDS).__getitem__
+        get_conf = load_settings(prefix, CONFIG_FIELDS, LIMITS).__getitem__
 
         pin1 = get_conf('pin_1')
         pin2 = get_conf('pin_2')

@@ -104,22 +104,26 @@ def menu(mouse: bool = typer.Option(False, "--mouse", help="Let the menu use the
     except ImportError as error:
         typer.secho(f"The menu cannot start: {error}", fg=typer.colors.RED)
         raise typer.Exit(code=1)
-    _stop_the_others_or_quit()
-    # what the components print while loading goes to the log on the opening screen, not under it
-    loading = io.StringIO()
+    stopped_service = _stop_the_others_or_quit()
     try:
-        with contextlib.redirect_stdout(loading), contextlib.redirect_stderr(loading):
-            player = _load_player_or_explain()
-    except BaseException:
-        sys.stdout.write(loading.getvalue())
-        raise
-    try:
-        _run_menu(TestApp, player, mouse, loading.getvalue())
-    except (KeyboardInterrupt, SystemExit):
-        pass
+        # what the components print while loading goes to the log on the opening screen, not under it
+        loading = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(loading), contextlib.redirect_stderr(loading):
+                player = _load_player_or_explain()
+        except BaseException:
+            sys.stdout.write(loading.getvalue())
+            raise
+        try:
+            _run_menu(TestApp, player, mouse, loading.getvalue())
+        except (KeyboardInterrupt, SystemExit):
+            pass
+        finally:
+            _current_player().shutdown()    # not `player`: the screen may have reloaded the components
+            _reset_terminal()
     finally:
-        _current_player().shutdown()    # not `player`: the screen may have reloaded the components
-        _reset_terminal()
+        if stopped_service:         # also after a menu that could not start: do not leave the machine off
+            _offer_to_start_the_service()
     sys.exit(0)
 
 
@@ -140,10 +144,11 @@ def _reset_terminal(stream=None):
 
 
 def _stop_the_others_or_quit():
-    """Only one copy can hold the GPIO pins. If another is running (usually the background service), ask first."""
+    """Only one copy can hold the GPIO pins. If another is running (usually the background service), ask first.
+    Returns True when the background service was among what it stopped, so the menu can offer to start it again."""
     others = service.running_elsewhere()
     if not others:
-        return
+        return False
     typer.secho(f"Goblin Speaks is already running (process {', '.join(map(str, others))}); "
                 "the menu cannot start while it holds the motors and sensors.", fg=typer.colors.YELLOW, bold=True)
     try:
@@ -153,8 +158,21 @@ def _stop_the_others_or_quit():
     if not agreed:
         typer.echo("Left it running. Nothing was started.")
         raise typer.Exit(code=1)
+    was_service = service.service_running()
     service.stop()
-    typer.echo("Starting the menu. 'goblin-speaks start' brings the background service back afterwards.")
+    typer.echo("Starting the menu.")
+    return was_service
+
+
+def _offer_to_start_the_service():
+    """The menu stopped the background service to take its place; the machine should not stay off by accident."""
+    try:
+        if typer.confirm("The background service was stopped for the menu. Start it again?", default=True):
+            service.start()
+        else:
+            typer.echo("Left stopped. Start it later with 'goblin-speaks start'.")
+    except (typer.Abort, typer.Exit):
+        pass
 
 
 def _run_menu(menu_app, player, mouse=False, startup_output=None):
@@ -218,10 +236,17 @@ def load_player():
     from sequence import SequencePlayer
     from component_factory import ComponentFactory
     from activator import ActivatorFactory
-    activators = ActivatorFactory.create_all()
-    components = ComponentFactory.create_all()
-    components['audio'] = AudioPlayer()
-    player = SequencePlayer(components, activators)
+    from plugin.factory import shut_down_quietly
+    activators, components = [], {}
+    try:
+        activators = ActivatorFactory.create_all()
+        components = ComponentFactory.create_all()
+        components['audio'] = AudioPlayer()
+        player = SequencePlayer(components, activators)
+    except BaseException:
+        # what was built before the failure still holds its pins; let go, so that a retry can have them
+        shut_down_quietly([activator for activator, _ in activators] + list(components.values()))
+        raise
     _players.append(player)
     return player
 

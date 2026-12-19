@@ -26,9 +26,10 @@ def pulse_us(channel_registers, hz):
     return ticks / 4096 * 1e6 / hz if ticks else None
 
 
-def describe(devices, read, channels):
+def describe(devices, read, channels, ranges=None):
     """Lines to show. devices: the addresses that answered; read(address, register, length) -> bytes;
-    channels: {name: channel number} of the servos the config uses."""
+    channels: {name: channel number} of the servos the config uses.
+    ranges: {name: (low, high)} the pulse widths set for each servo; the library's usual range if left out."""
     if not devices:
         return ["No I2C device answered.",
                 "I2C may be switched off (sudo raspi-config, Interface Options, I2C), or the board's SDA, SCL,",
@@ -55,14 +56,14 @@ def describe(devices, read, channels):
         if width is None:
             lines.append(f"Channel {number} ({name}): no pulse. Nothing has been sent to it since the board was set up.")
         else:
-            low, high = DEFAULT_PULSE_RANGE
+            low, high = (ranges or {}).get(name, DEFAULT_PULSE_RANGE)
             angle = (width - low) / (high - low) * 180
             lines.append(f"Channel {number} ({name}): pulse {width:.0f} µs, about {angle:.0f}° "
-                         f"on the usual {low}-{high} µs range.")
+                         f"on the {low}-{high} µs range set for it.")
     return lines
 
 
-def check(channels):
+def check(channels, ranges=None):
     """Scan the real bus and describe the servo board."""
     import board
     import busio
@@ -77,7 +78,7 @@ def check(channels):
                 buffer = bytearray(length)
                 i2c.writeto_then_readfrom(address, bytes([register]), buffer)
                 return bytes(buffer)
-            return describe(devices, read, channels)
+            return describe(devices, read, channels, ranges)
         finally:
             i2c.unlock()
     finally:

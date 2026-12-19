@@ -200,6 +200,12 @@ components:
 | `mouth_closed_angle` | `70` | Servo angle with the mouth closed. Use **90** with this body. |
 | `mouth_open_angle` | `180` | Servo angle with the mouth open. This body opens about 13° at 120° and 23° at 150°. Keep it below about 165°. |
 | `mouth_movement_delay` | `0.6` | Seconds the mouth stays open, and then closed, on each cycle. |
+| `mouth_min_pulse`, `mouth_max_pulse` | `750`, `2250` | The pulse width in microseconds that puts the mouth servo at 0° and at its far end. Many servos need `500` and `2500`; see below. |
+| `arm_min_pulse`, `arm_max_pulse` | `750`, `2250` | The same for the arm servo. |
+
+**If a servo shakes, buzzes or hits its stops**, its pulse range probably does not match the default. The angle the software asks for maps onto the pulse width between `*_min_pulse` and `*_max_pulse`; a servo that wants a wider range than that is driven past its end, and one that wants a narrower range is driven into its stops. Check the servo's data sheet (500–2500 µs is common) and set the pair, then use **Set Arm Angles** or **Set Mouth Angles** in the menu to find the angles that work. The **I2C Check** shows the pulse each servo is being sent, worked out against these ranges.
+
+All of these settings are checked when the body loads. A value outside its sensible range (a servo channel above 15, an angle above 180, `arm_steps: 0`) stops the program with a message naming the setting.
 
 Start with `mouth_open_angle: 120` and raise it only if you want a wider mouth. Smaller travel is also quieter. See the [configuration reference](../software/configuration.md) for the rest of the file.
 

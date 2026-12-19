@@ -1,3 +1,5 @@
+import types
+
 import pytest
 
 from dispenser import single_stepper
@@ -41,7 +43,7 @@ def test_declared_defaults_are_the_ones_used(monkeypatch):
 
         class Kit:
             def __init__(self, channels):
-                self.servo = {i: object() for i in range(16)}
+                self.servo = {i: types.SimpleNamespace(set_pulse_width_range=lambda *a: None) for i in range(16)}
         monkeypatch.setattr(gs_body, "ServoKit", Kit)
         body = gs_body.GSBody(config_prefix="components.y")
         for key, default, _ in body.config_fields():

@@ -43,6 +43,14 @@ def _running():
     raise typer.Exit(code=1)
 
 
+def service_running():
+    """True if the background session is up. False too when that cannot be told (no tmux, for example)."""
+    try:
+        return _running()
+    except (typer.Exit, OSError):
+        return False
+
+
 def start():
     if _running():
         typer.echo("Goblin Speaks is already running.")

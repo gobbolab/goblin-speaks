@@ -1,4 +1,5 @@
 """Full-screen test console: components on the left, their actions on the right, a live log below."""
+import gc
 import shutil
 import threading
 import time
@@ -206,7 +207,12 @@ class TestApp(App):
             self._write("Reloading the configuration; try again in a moment.")
             return
         if isinstance(action, ConfigAction):
-            self.push_screen(ConfigEditor(action.name, action.prefix, action.fields, self.config_path))
+            try:
+                editor = ConfigEditor(action.name, action.prefix, action.fields, self.config_path)
+            except Exception as error:      # most likely a config file that is not valid YAML
+                self._write(f"Could not open the settings: {type(error).__name__}: {error}")
+                return
+            self.push_screen(editor)
             return
 
         if self._current is not None:
@@ -225,7 +231,11 @@ class TestApp(App):
             return
 
         if isinstance(action, AdjustAction):
-            jog = ServoJog(action.servo, action.base_angle, action.marks)
+            try:
+                jog = ServoJog(action.servo, action.base_angle, action.marks)
+            except Exception as error:      # reading the servo's angle talks to the board
+                self._write(f"Could not reach the servo: {type(error).__name__}: {error}")
+                return
             component = self._entry[0]
             self.push_screen(ServoScreen(action.title, jog, action.channel, action.channel_key),
                              lambda result: self._adjusted(action, component, result))
@@ -334,20 +344,34 @@ class TestApp(App):
                     if self._current is None:
                         break
                     time.sleep(0.1)
-            try:
-                player = self._reloader(self.player)
-            except Exception as error:
-                print(f"Reload failed: {type(error).__name__}: {error}")
+            player, failure = self._try_reload()
+            if player is None:
+                print(f"Reload failed: {failure}")
                 if backup:
-                    shutil.copy2(backup, self.config_path or config_module.CONFIG_PATH)
-                    print("Restoring the previous config and reloading it...")
-                    try:
-                        player = self._reloader(self.player)
-                        print("Back on the previous config. The change was not applied.")
-                    except Exception as again:
-                        print(f"Reload failed again: {type(again).__name__}: {again}")
+                    player = self._restore(backup)
         finally:
             self.call_from_thread(self._reloaded, player)
+
+    def _try_reload(self):
+        """(new player, None), or (None, what went wrong). Never raises, so that nothing from a failed
+        attempt is kept alive by an exception in flight: the restore must find its pins free."""
+        try:
+            return self._reloader(self.player), None
+        except Exception as error:
+            return None, f"{type(error).__name__}: {error}"
+
+    def _restore(self, backup):
+        try:
+            shutil.copy2(backup, self.config_path or config_module.CONFIG_PATH)
+        except OSError as error:
+            print(f"Could not put the previous config back: {error}")
+            return None
+        print("Restoring the previous config and reloading it...")
+        gc.collect()        # anything half-built by the failed attempt gives its pins up
+        player, failure = self._try_reload()
+        print("Back on the previous config. The change was not applied." if player
+              else f"Reload failed again: {failure}")
+        return player
 
     def _reloaded(self, player):
         self._reloading = False

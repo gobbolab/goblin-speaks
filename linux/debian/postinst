@@ -23,6 +23,16 @@ if [ "$1" = "configure" ]; then
     chown -R "$USERNAME:$USERNAME" "$DATA_DIR"
     echo "[✓] Ownership set."
 
+    # The menu edits the config and keeps a backup beside it, so the goblin account must own the folder
+    # (and the file, if it is already there). Nothing is written to it here.
+    echo "[+] Setting up the config folder /etc/goblin-speaks..."
+    mkdir -p /etc/goblin-speaks
+    chown "$USERNAME:$USERNAME" /etc/goblin-speaks
+    for FILE in /etc/goblin-speaks/config.yml /etc/goblin-speaks/config.yml.bak; do
+        if [ -f "$FILE" ]; then chown "$USERNAME:$USERNAME" "$FILE"; fi
+    done
+    echo "[✓] Config folder ready."
+
     # Create the global goblin-speaks command symlink
     echo "[+] Creating global 'goblin-speaks' terminal command..."
     ln -sf "$BIN_DIR/goblin-speaks" /usr/local/bin/goblin-speaks

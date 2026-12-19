@@ -42,7 +42,7 @@ Both work as the `goblin` user. From another account they use `sudo`, which may 
 
 ### `menu`
 
-Opens the test screen, a full-screen console built from your config. If Goblin Speaks is already running, usually as the background service, the menu says so and asks whether to stop it (`y` stops it and carries on, anything else leaves it running and exits); only one copy can hold the motors and sensors. Start the service again afterwards with `goblin-speaks start`. The log at the bottom opens with the logo and the version, then a short summary of what was loaded: the components, the sound files in each bank, the activators and the sequences, plus any error or warning printed while loading. The log opens scrolled to the logo; `[` and `]` scroll it up and down (Page Up and Page Down belong to the focused list).
+Opens the test screen, a full-screen console built from your config. If Goblin Speaks is already running, usually as the background service, the menu says so and asks whether to stop it (`y` stops it and carries on, anything else leaves it running and exits); only one copy can hold the motors and sensors. When you leave the menu it offers to start the service again (default yes), including when the menu could not start. The log at the bottom opens with the logo and the version, then a short summary of what was loaded: the components, the sound files in each bank, the activators and the sequences, plus any error or warning printed while loading. The log opens scrolled to the logo; `[` and `]` scroll it up and down (Page Up and Page Down belong to the focused list).
 
 ```
 ┌ Components ───────┐┌ Actions ───────────────────────────────┐
@@ -93,10 +93,10 @@ Stop the machine first so that two copies are not using the same pins. Activator
 
 Things to know:
 
-- A value is rejected if its type does not match the default (a number where a list belongs, for example). The same check runs when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
+- A value is rejected if its type does not match the default (a number where a list belongs, for example). Servo channels, pins, angles, pulse widths and distances are also held to sensible ranges. The same check runs when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
 - Saving reloads the components in the menu straight away: a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. The background service is a separate process: run `goblin-speaks stop` then `goblin-speaks start` to apply the change there.
 - Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.
-- The file belongs to root, so a save from the `goblin` account is refused with a hint. Run `sudo chown goblin /etc/goblin-speaks/config.yml` once, or open the menu with `sudo`.
+- The package gives the `goblin` account the `/etc/goblin-speaks` folder and its `config.yml`, so the menu can save and keep a backup beside it. On a machine set up before that, a save is refused with a hint: run `sudo chown goblin /etc/goblin-speaks /etc/goblin-speaks/config.yml` once (installing an update does it too), or open the menu with `sudo`.
 - All built-in components list every setting with its default, so unset ones show the default value. A plugin appears with the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
 - Sequences and activators are edited in the file directly.
 

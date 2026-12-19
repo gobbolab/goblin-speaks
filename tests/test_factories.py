@@ -50,3 +50,53 @@ def test_a_component_with_no_settings_is_explained_not_a_crash():
     use({"activators": {"coin": None}})
     with pytest.raises(ValueError, match="Activator 'coin' needs settings"):
         ActivatorFactory.create_all()
+
+
+class Holder:
+    """Stands for a component that holds pins until it is shut down."""
+    instances = []
+
+    def __init__(self, config_prefix=None):
+        self.closed = False
+        Holder.instances.append(self)
+
+    def shutdown(self):
+        self.closed = True
+
+
+def test_a_failed_load_lets_go_of_what_it_had_already_built(monkeypatch):
+    import component_factory
+    Holder.instances = []
+
+    def make(cls, config_prefix=None):
+        if cls == "broken":
+            raise RuntimeError("no such pin")
+        return Holder()
+
+    class Fake:
+        create = staticmethod(make)
+    monkeypatch.setitem(component_factory._FACTORY_MAP, "dispenser", Fake)
+    use({"components": {"a": {"type": "dispenser", "class": "ok"}, "b": {"type": "dispenser", "class": "ok"},
+                        "c": {"type": "dispenser", "class": "broken"}}})
+    with pytest.raises(RuntimeError, match="no such pin"):
+        ComponentFactory.create_all()
+    assert len(Holder.instances) == 2 and all(h.closed for h in Holder.instances)
+
+
+def test_load_player_releases_everything_when_the_sequences_do_not_match(monkeypatch):
+    import main
+    import audio
+    import sequence
+    import activator
+    import component_factory
+    button, body = Holder(), Holder()
+    monkeypatch.setattr(activator.ActivatorFactory, "create_all", staticmethod(lambda: [(button, "nope")]))
+    monkeypatch.setattr(component_factory.ComponentFactory, "create_all", staticmethod(lambda: {"body": body}))
+    monkeypatch.setattr(audio, "AudioPlayer", lambda: Holder())
+
+    def refuse(components, activators):
+        raise ValueError("Activator references unknown sequence 'nope'")
+    monkeypatch.setattr(sequence, "SequencePlayer", refuse)
+    with pytest.raises(ValueError, match="unknown sequence"):
+        main.load_player()
+    assert button.closed and body.closed

@@ -11,8 +11,12 @@ CONFIG_FIELDS = [
     ("mouth_pin", 1, "Servo channel (0-15) of the mouth"),
     ("mouth_movement_delay", 0.6, "Seconds between mouth open/close moves"),
     ("mouth_sync_offset", 0.0, "Seconds the lip-synced mouth lags the sound; negative moves it earlier"),
+    ("mouth_min_pulse", 750, "Pulse width in microseconds that puts the mouth servo at 0 degrees"),
+    ("mouth_max_pulse", 2250, "Pulse width in microseconds that puts the mouth servo at its far end (180 degrees)"),
     ("mouth_closed_angle", 70, "Mouth servo angle when closed, in degrees"),
     ("mouth_open_angle", 180, "Mouth servo angle when open, in degrees"),
+    ("arm_min_pulse", 750, "Pulse width in microseconds that puts the arm servo at 0 degrees"),
+    ("arm_max_pulse", 2250, "Pulse width in microseconds that puts the arm servo at its far end (180 degrees)"),
     ("arm_start", 0, "Arm servo start angle, in degrees"),
     ("arm_end", 10, "Arm servo end angle, in degrees"),
     ("arm_duration", 0.5, "Seconds for one arm sweep"),
@@ -22,12 +26,27 @@ CONFIG_FIELDS = [
     ("mouth_test_duration", 3, "Seconds the mouth test runs"),
 ]
 
+# what each setting may be, checked when the body loads: (low, high) or (low, high, True) for whole numbers
+LIMITS = {
+    "arm_pin": (0, 15, True), "mouth_pin": (0, 15, True),
+    "mouth_movement_delay": (0.001, 60), "mouth_sync_offset": (-5, 5),
+    "mouth_min_pulse": (400, 2600), "mouth_max_pulse": (400, 2600),
+    "arm_min_pulse": (400, 2600), "arm_max_pulse": (400, 2600),
+    "mouth_closed_angle": (0, 180), "mouth_open_angle": (0, 180),
+    "arm_start": (0, 180), "arm_end": (0, 180),
+    "arm_duration": (0.001, 60), "arm_steps": (1, 10000, True), "arm_delay": (0, 60),
+    "arm_test_duration": (0, 600), "mouth_test_duration": (0, 600),
+}
+
 
 class GSBody(Animatronic):
     def __init__(self, config_prefix=None):
         prefix = config_prefix or 'animatronic.gs_body'
         # every setting becomes an attribute of the same name: arm_pin, mouth_closed_angle, arm_steps, ...
-        vars(self).update(load_settings(prefix, CONFIG_FIELDS))
+        vars(self).update(load_settings(prefix, CONFIG_FIELDS, LIMITS))
+        for servo in ("arm", "mouth"):
+            if getattr(self, f"{servo}_min_pulse") >= getattr(self, f"{servo}_max_pulse"):
+                raise ValueError(f"Config setting {prefix}.{servo}_min_pulse must be less than {servo}_max_pulse")
 
         # --- Log Loaded Values ---
         print("Values Loaded:")
@@ -35,6 +54,7 @@ class GSBody(Animatronic):
         print(f"Mouth Pin: {self.mouth_pin}")
         print(f"Mouth Delay: {self.mouth_movement_delay}s (lip-sync offset {self.mouth_sync_offset}s)")
         print(f"Mouth Angles: {self.mouth_closed_angle}° (Closed) -> {self.mouth_open_angle}° (Open)")
+        print(f"Pulse Ranges: arm {self.arm_min_pulse}-{self.arm_max_pulse} µs, mouth {self.mouth_min_pulse}-{self.mouth_max_pulse} µs")
         print(f"Arm Angles: {self.arm_start}° (Start) -> {self.arm_end}° (End)")
         print(f"Arm Motion: {self.arm_duration}s duration, {self.arm_steps} steps, {self.arm_delay}s delay")
         print(f"Test Durations: Arm {self.arm_test_duration}s, Mouth {self.mouth_test_duration}s\n")
@@ -42,6 +62,9 @@ class GSBody(Animatronic):
         kit = ServoKit(channels=16)
         self.arm = kit.servo[self.arm_pin]
         self.mouth = kit.servo[self.mouth_pin]
+        # the library assumes 750-2250 us for 0-180 degrees; a servo that wants another range hits its stops
+        self.arm.set_pulse_width_range(self.arm_min_pulse, self.arm_max_pulse)
+        self.mouth.set_pulse_width_range(self.mouth_min_pulse, self.mouth_max_pulse)
 
     def config_fields(self):
         return CONFIG_FIELDS
@@ -123,7 +146,9 @@ class GSBody(Animatronic):
         """What i2cdetect shows, plus the servo board's state and the pulse it is sending to each servo."""
         from animatronic.i2c_check import check
         try:
-            lines = check({"arm": self.arm_pin, "mouth": self.mouth_pin})
+            lines = check({"arm": self.arm_pin, "mouth": self.mouth_pin},
+                          {"arm": (self.arm_min_pulse, self.arm_max_pulse),
+                           "mouth": (self.mouth_min_pulse, self.mouth_max_pulse)})
         except Exception as error:
             print(f"Could not read the I2C bus: {type(error).__name__}: {error}")
             return

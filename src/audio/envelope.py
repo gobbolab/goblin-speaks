@@ -13,6 +13,7 @@ import sys
 from array import array
 
 STEP = 0.05         # seconds per mouth update
+SAMPLES_USED_PER_SECOND = 11025     # of each channel; see levels_from_samples
 GATE = 0.15         # levels below this are a closed mouth
 MOUTH_SUFFIXES = ('.mouth.json', '.json')      # our file first, then the output of an offline script
 
@@ -27,9 +28,18 @@ def levels_from_samples(raw: bytes, rate: int, channels: int = 1, step: float = 
     """Mouth levels for signed 16-bit samples (the machine's byte order), channels interleaved."""
     samples = array('h')
     samples.frombytes(raw[:len(raw) // 2 * 2])
-    if channels > 1:
-        samples = [sum(frame) / channels for frame in zip(*(samples[c::channels] for c in range(channels)))]
+    # Loudness over 50 ms does not need every sample: looking at about 11000 samples a second gives the same
+    # envelope in about a third of the time, which matters on a Pi when many sounds have to be worked out at start-up.
     size = max(1, int(rate * step))
+    stride = max(1, rate // SAMPLES_USED_PER_SECOND)
+    while size % stride:            # a stride that divides the window keeps every window where it would have been
+        stride -= 1
+    if channels > 1:
+        samples = [sum(frame) / channels
+                   for frame in zip(*(samples[c::channels * stride] for c in range(channels)))]
+    else:
+        samples = samples[::stride]
+    size //= stride
     loudness = []
     for start in range(0, len(samples), size):
         window = samples[start:start + size]

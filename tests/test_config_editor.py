@@ -179,7 +179,11 @@ async def test_failed_reload_restores_the_previous_config(path):
     path.write_text(path.read_text().replace("card_dispenser", "thing"))
     before = path.read_text()
 
+    import sys
+    in_flight = []
+
     def reloader(old):
+        in_flight.append(sys.exc_info()[0])      # an exception being handled keeps a failed load's parts alive
         if yaml.safe_load(path.read_text())["components"]["thing"].get("size") == 99:
             raise ValueError("size 99 is impossible")
         return FakePlayer({"thing": Reloadable(5)})
@@ -196,4 +200,17 @@ async def test_failed_reload_restores_the_previous_config(path):
             if app.player is not first:
                 break
         assert app.player is not first                       # rebuilt from the restored file
+        assert in_flight == [None, None]                     # both tries, and the restore not inside an `except`
         assert yaml.safe_load(path.read_text()) == yaml.safe_load(before)
+
+
+@pytest.mark.asyncio
+async def test_a_config_file_that_is_not_yaml_is_a_log_line_not_a_crash(path):
+    path.write_text("components: [unclosed\n  - : :\n")
+    app = TestApp(FakePlayer({"thing": Thing()}), config_path=path)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("enter", "enter")
+        await pilot.pause(0.2)
+        assert not isinstance(app.screen, ConfigEditor)
+        log = "\n".join(line.text for line in app.query_one("#log").lines)
+        assert "Could not open the settings" in log

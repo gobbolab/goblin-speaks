@@ -28,6 +28,8 @@ class Recorder:
     def dispense(self): return self._act("dispense", 0.2)
     def fail(self): return self._act("fail", 0.1, fail=True)
     def quick(self): return self._act("quick", 0)
+    def needs(self, thing, extra=1): return self._act("needs", 0)
+    def anything(self, **kwargs): return self._act("anything", 0)
     def sounds(self): return PlayedSequence(0.9, {"pre": 0.0, "post": 0.6})
 
 
@@ -177,3 +179,39 @@ def test_only_one_sequence_runs_at_a_time(capsys):
     first.join()
     assert [name for name, _ in part.log] == ["animate"]
     assert "'s' is playing, ignoring the trigger for 'other'" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"component": "c", "action": "animate", "args": {"durration": 1}},
+     r"step 2: c.animate has no argument 'durration'. It takes: duration"),
+    ({"component": "c", "action": "quick", "args": {"x": 1}}, r"has no argument 'x'. It takes: no arguments"),
+    ({"component": "c", "action": "needs"}, r"c.needs needs 'thing' in its args"),
+])
+def test_wrong_argument_names_are_found_before_anything_runs(bad, message):
+    player, part = make_player([step("quick"), bad])
+    with pytest.raises(ValueError, match=message):
+        player.play("s")
+    assert part.log == []
+
+
+def test_right_argument_names_and_a_catch_all_pass():
+    player, part = make_player([{"component": "c", "action": "needs", "args": {"thing": 1}},
+                                {"component": "c", "action": "anything", "args": {"whatever": 2}}])
+    player.play("s")
+    assert [name for name, _ in part.log] == ["needs", "anything"]
+
+
+def test_shutdown_ends_a_running_sequence_after_its_current_step(capsys):
+    player, part = make_player([step("animate", args={"duration": 0.3}), {"component": "c", "action": "dispense", "delay": 5},
+                                step("quick")])
+    runner = threading.Thread(target=player.play, args=("s",))
+    runner.start()
+    time.sleep(0.1)
+    began = time.monotonic()
+    player.shutdown()                                  # during the first step
+    runner.join()
+    assert time.monotonic() - began < 1.0              # it did not sit out the 5 s delay
+    assert [name for name, _ in part.log] == ["animate"]
+    assert "stopped early" in capsys.readouterr().out
+    player.play("s")                                   # a stopped player starts nothing
+    assert [name for name, _ in part.log] == ["animate"]

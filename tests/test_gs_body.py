@@ -14,7 +14,7 @@ from audio.audio_player import PlayedSequence
 def body(monkeypatch):
     class Kit:
         def __init__(self, channels):
-            self.servo = {i: object() for i in range(16)}
+            self.servo = {i: Servo() for i in range(16)}
     monkeypatch.setattr(gs_body, "ServoKit", Kit)
     from config import Config
     Config._instance = object.__new__(Config)
@@ -56,6 +56,9 @@ from test_actions import actions_for
 
 class Servo:
     def __init__(self): self.angle = None; self.moves = []
+
+    def set_pulse_width_range(self, low, high):
+        self.pulse_range = (low, high)
 
     def __setattr__(self, name, value):
         if name == "angle":
@@ -156,11 +159,11 @@ def test_lip_sync_is_one_entry_that_plays_the_chosen_sound(real_body):
 
 def test_i2c_check_prints_the_lines_and_reports_a_bus_that_cannot_be_read(real_body, monkeypatch, capsys):
     from animatronic import i2c_check
-    monkeypatch.setattr(i2c_check, "check", lambda channels: [f"saw {channels}"])
+    monkeypatch.setattr(i2c_check, "check", lambda channels, ranges=None: [f"saw {channels} {ranges}"])
     next(a for a in actions_for(real_body) if a.label == "I2C Check").func()
-    assert "saw {'arm': 0, 'mouth': 1}" in capsys.readouterr().out
+    assert "saw {'arm': 0, 'mouth': 1} {'arm': (750, 2250), 'mouth': (750, 2250)}" in capsys.readouterr().out
 
-    def broken(channels):
+    def broken(channels, ranges=None):
         raise OSError("no such device")
     monkeypatch.setattr(i2c_check, "check", broken)
     next(a for a in actions_for(real_body) if a.label == "I2C Check").func()
@@ -214,3 +217,37 @@ def test_shutdown_closes_the_mouth_then_releases_both_servos(real_body, monkeypa
     monkeypatch.setattr(gs_body.time, "sleep", lambda s: None)
     real_body.shutdown()
     assert real_body.mouth.moves == [10, None] and real_body.arm.moves == [None]
+
+
+def test_each_servo_gets_its_pulse_range(monkeypatch):
+    servos = {i: Servo() for i in range(16)}
+    monkeypatch.setattr(gs_body, "ServoKit", lambda channels: types.SimpleNamespace(servo=servos))
+    from config import Config
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"components": {"x": {"arm_min_pulse": 500, "arm_max_pulse": 2500}}}
+    try:
+        body = gs_body.GSBody(config_prefix="components.x")
+    finally:
+        Config._instance = None
+    assert body.arm.pulse_range == (500, 2500) and body.mouth.pulse_range == (750, 2250)
+
+
+@pytest.mark.parametrize("values, message", [
+    ({"arm_steps": 0}, r"arm_steps: must be a whole number from 1 to 10000, got 0"),
+    ({"arm_steps": 2.5}, r"arm_steps: must be a whole number"),
+    ({"mouth_pin": 16}, r"mouth_pin: must be a whole number from 0 to 15"),
+    ({"arm_end": 200}, r"arm_end: must be a number from 0 to 180, got 200"),
+    ({"arm_min_pulse": 300}, r"arm_min_pulse: must be a number from 400 to 2600"),
+    ({"arm_min_pulse": 2000, "arm_max_pulse": 1000}, r"arm_min_pulse must be less than arm_max_pulse"),
+    ({"arm_pin": "zero"}, r"arm_pin: expected a number, got 'zero'"),
+])
+def test_odd_body_settings_are_refused_when_it_loads(monkeypatch, values, message):
+    monkeypatch.setattr(gs_body, "ServoKit", lambda channels: types.SimpleNamespace(servo={i: Servo() for i in range(16)}))
+    from config import Config
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"components": {"x": values}}
+    try:
+        with pytest.raises(ValueError, match=message):
+            gs_body.GSBody(config_prefix="components.x")
+    finally:
+        Config._instance = None

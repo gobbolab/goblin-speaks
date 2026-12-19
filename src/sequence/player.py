@@ -1,6 +1,10 @@
+import inspect
 import threading
 import time
 from config import Config
+
+
+STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the end of its current step
 
 
 class SequencePlayer:
@@ -10,6 +14,7 @@ class SequencePlayer:
         self._sequences = config.get('sequences', {})
         self._running = None            # the sequence being played: only one runs at a time
         self._running_lock = threading.Lock()
+        self._halt = threading.Event()  # set by shutdown: no further steps start
         self.activators = []
         for activator, sequence_name in (activators or []):
             if sequence_name not in self._sequences:
@@ -51,12 +56,15 @@ class SequencePlayer:
     def _run(self, sequence_name):
         sequence = self._get_sequence(sequence_name)
         self._check(sequence)       # a typo anywhere fails before anything moves
+        if self._halt.is_set():
+            return
 
         print(f"Starting sequence '{sequence_name}'...")
         outputs = {}
         for i, step in enumerate(sequence):
             self._run_step(step, outputs, str(i + 1))
-        print(f"Sequence '{sequence_name}' finished.")
+        print(f"Sequence '{sequence_name}' stopped early: shutting down." if self._halt.is_set()
+              else f"Sequence '{sequence_name}' finished.")
 
     def _check(self, steps, prefix="", available=frozenset()):
         """Check every step, including those inside parallel groups, before running any: the components and
@@ -85,9 +93,29 @@ class SequencePlayer:
         args = step.get('args', {})
         if not isinstance(args, dict):
             raise ValueError(f"Sequence step {label}: 'args' must be a map of names to values, got {args!r}")
+        self._check_arguments(label, component_name, step['action'], getattr(component, step['action']), args)
         self._check_references(list(args.values()), label, available)
         output = step.get('output')
         return {output} if output else set()
+
+    @staticmethod
+    def _check_arguments(label, component_name, action_name, method, args):
+        """The names in 'args' are ones the action takes, and the ones it cannot do without are given."""
+        try:
+            parameters = inspect.signature(method).parameters
+        except (TypeError, ValueError):         # something that cannot be inspected: find out when it runs
+            return
+        named = {name: p for name, p in parameters.items()
+                 if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)}
+        takes_any = any(p.kind is p.VAR_KEYWORD for p in parameters.values())
+        unknown = [name for name in args if name not in named]
+        if unknown and not takes_any:
+            raise ValueError(f"Sequence step {label}: {component_name}.{action_name} has no argument "
+                             f"'{unknown[0]}'. It takes: {', '.join(named) or 'no arguments'}")
+        missing = [name for name, p in named.items() if p.default is p.empty and name not in args]
+        if missing:
+            raise ValueError(f"Sequence step {label}: {component_name}.{action_name} needs "
+                             f"'{missing[0]}' in its args")
 
     def _check_references(self, value, label, available):
         if isinstance(value, str) and value.startswith('$'):
@@ -102,7 +130,8 @@ class SequencePlayer:
                 self._check_references(item, label, available)
 
     def _run_step(self, step, outputs, label):
-        self._wait(step, outputs, label)
+        if self._halt.is_set() or not self._wait(step, outputs, label):
+            return
         if 'parallel' in step:
             self._run_parallel(step['parallel'], outputs, label)
             return
@@ -120,15 +149,16 @@ class SequencePlayer:
             outputs[output_name] = result
 
     def _wait(self, step, outputs, label):
-        """Hold the step back for its 'delay' seconds (a number or a $reference)."""
+        """Hold the step back for its 'delay' seconds (a number or a $reference). False if shutdown came first."""
         if 'delay' not in step:
-            return
+            return True
         delay = self._resolve_value(step['delay'], outputs)
         if isinstance(delay, bool) or not isinstance(delay, (int, float)) or delay < 0:
             raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
         if delay:
             print(f"  Step {label}: waiting {delay:.1f} s")
-            time.sleep(delay)
+            return not self._halt.wait(delay)
+        return True
 
     def _run_parallel(self, branches, outputs, label):
         """Run the branches at the same time. All of them finish; the first error is then raised."""
@@ -215,6 +245,10 @@ class SequencePlayer:
         if getattr(self, '_shut_down', False):      # safe to call twice
             return
         self._shut_down = True
+        self._halt.set()                    # a running sequence stops after the step it is in
+        end = time.monotonic() + STOP_WAIT_S
+        while self._running is not None and time.monotonic() < end:
+            time.sleep(0.05)
         for activator in self.activators:
             if hasattr(activator, 'shutdown'):
                 activator.shutdown()

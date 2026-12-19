@@ -113,8 +113,8 @@ class ConfigFile:
             self._write()
         except PermissionError:
             raise ConfigWriteError(
-                f"No permission to write {self.path}. Run once: sudo chown goblin {self.path}  "
-                "(or open the menu with sudo to edit)")
+                f"No permission to write {self.path}. Run once: sudo chown goblin {self.path.parent} {self.path}  "
+                "(updating the package does this too), or open the menu with sudo to edit.")
         except OSError as error:
             raise ConfigWriteError(f"Could not write {self.path}: {error}")
         self.dirty = False

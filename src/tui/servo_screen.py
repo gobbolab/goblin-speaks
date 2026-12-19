@@ -21,9 +21,9 @@ class ServoJog:
         self.angle = int(round(servo.angle if self.sent else base_angle))
 
     def go_to(self, angle):
-        self.angle = max(0, min(self.top, int(angle)))
-        self.servo.angle = self.angle
-        self.sent = True
+        angle = max(0, min(self.top, int(angle)))
+        self.servo.angle = angle            # first, so that a servo that cannot be reached leaves the screen as it was
+        self.angle, self.sent = angle, True
 
     def move_by(self, degrees):
         self.go_to(self.angle + degrees)
@@ -154,13 +154,19 @@ class ServoScreen(ModalScreen):
     def action_move(self, degrees: int):
         if self.query_one("#entry", Input).has_focus:
             return
-        self.jog.move_by(degrees)
+        if not self._moved(self.jog.move_by, degrees):
+            return
         self._draw("At the end of the servo's range." if self.jog.angle in (0, self.jog.top) else "")
 
     def action_swap(self):
         if self.query_one("#entry", Input).has_focus:
             return
-        self._draw() if self.jog.swap() else self._draw("Mark both angles first, then t swaps between them.")
+        try:
+            swapped = self.jog.swap()
+        except Exception as error:
+            self._draw(self._unreachable(error))
+            return
+        self._draw() if swapped else self._draw("Mark both angles first, then t swaps between them.")
 
     def action_go(self):
         entry = self.query_one("#entry", Input)
@@ -173,9 +179,23 @@ class ServoScreen(ModalScreen):
     def on_input_submitted(self, event: Input.Submitted):
         event.stop()
         self._hide_entry()
-        if event.value.strip():
-            self.jog.go_to(int(event.value))
+        if event.value.strip() and not self._moved(self.jog.go_to, int(event.value)):
+            return
         self._draw()
+
+    @staticmethod
+    def _unreachable(error):
+        return f"Could not reach the servo: {type(error).__name__}: {error}. Check the I2C wiring and the servo supply."
+
+    def _moved(self, move, amount):
+        """Move the servo. A servo that cannot be reached (a loose wire, a board without power) is a message on
+        the screen, not a crash of the whole menu."""
+        try:
+            move(amount)
+        except Exception as error:
+            self._draw(self._unreachable(error))
+            return False
+        return True
 
     def _hide_entry(self):
         entry = self.query_one("#entry", Input)

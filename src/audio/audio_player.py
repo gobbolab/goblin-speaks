@@ -116,6 +116,9 @@ class AudioPlayer:
         self._stopped.set()
         pygame.mixer.stop()
 
+    def shutdown(self):
+        self.stop()
+
     def test_actions(self):
         """One entry per sound bank, for the test screen."""
         from test_actions import Action, MouthEditorAction

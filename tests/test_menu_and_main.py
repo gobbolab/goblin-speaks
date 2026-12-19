@@ -1,5 +1,6 @@
 import pytest
 import subprocess
+import threading
 import sys
 import types
 
@@ -70,6 +71,7 @@ def test_shutting_down_twice_is_harmless():
     button.sensor = Sensor()
     player = object.__new__(SequencePlayer)
     player.activators, player.components = [button], {}
+    player._halt, player._running = threading.Event(), None
     player.shutdown()
     player.shutdown()
     button.shutdown()
@@ -151,8 +153,11 @@ def test_the_menu_asks_before_stopping_a_copy_that_is_running(monkeypatch):
         main._stop_the_others_or_quit()
     assert stopped == []                                     # said no: nothing is touched
     monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: True)
-    main._stop_the_others_or_quit()
+    monkeypatch.setattr(main.service, "service_running", lambda: False)
+    assert main._stop_the_others_or_quit() is False          # a stray menu, not the service, was stopped
     assert stopped == [True]
+    monkeypatch.setattr(main.service, "service_running", lambda: True)
+    assert main._stop_the_others_or_quit() is True
     monkeypatch.setattr(main.service, "running_elsewhere", lambda: [])
     monkeypatch.setattr(main.typer, "confirm", lambda *a, **k: pytest.fail("asked with nothing running"))
     main._stop_the_others_or_quit()
@@ -168,3 +173,47 @@ def test_closing_the_question_with_ctrl_c_counts_as_no(monkeypatch):
     monkeypatch.setattr(main.typer, "confirm", abort)
     with pytest.raises(main.typer.Exit):
         main._stop_the_others_or_quit()
+
+
+def _menu_setup(monkeypatch, load):
+    import main
+    calls = []
+    monkeypatch.setattr(main, "_interactive", lambda: True)
+    monkeypatch.setattr(main.service, "running_elsewhere", lambda: [7])
+    monkeypatch.setattr(main.service, "service_running", lambda: True)
+    monkeypatch.setattr(main.service, "stop", lambda: calls.append("stop"))
+    monkeypatch.setattr(main.service, "start", lambda: calls.append("start"))
+    monkeypatch.setattr(main.typer, "confirm", lambda text, **k: calls.append(text) or True)
+    monkeypatch.setattr(main, "load_player", load)
+    monkeypatch.setattr(main, "_reset_terminal", lambda: None)
+    player = type("P", (), {"shutdown": lambda self: None})()
+    monkeypatch.setattr(main, "_players", [player])
+    import tui
+
+    class Screen:
+        def __init__(self, *a, **k): pass
+        def stop_running(self): pass
+        def run(self, mouse=True): pass
+    monkeypatch.setattr(tui, "TestApp", Screen)
+    return calls, player
+
+
+def test_after_the_menu_it_offers_to_start_the_service_it_stopped(monkeypatch):
+    import main
+    calls, player = _menu_setup(monkeypatch, lambda: player_holder[0])
+    player_holder = [player]
+    with pytest.raises(SystemExit):
+        main.menu(mouse=False)
+    assert "Stop it and continue" in calls[0] and calls[1] == "stop"
+    assert "Start it again" in calls[2] and calls[3] == "start"
+
+
+def test_a_menu_that_could_not_load_still_offers_to_start_the_service(monkeypatch):
+    import main
+
+    def broken():
+        raise ValueError("bad config")
+    calls, _ = _menu_setup(monkeypatch, broken)
+    with pytest.raises(ValueError):
+        main.menu(mouse=False)
+    assert calls[-2:] == ["The background service was stopped for the menu. Start it again?", "start"]

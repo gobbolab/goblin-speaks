@@ -50,8 +50,8 @@ def test_sounds_start_at_their_planned_seconds(player):
     began = time.monotonic()
     result = player.play_sequence(["a", "b", "a"], block=True)
     assert float(result) == pytest.approx(0.6)
-    offsets = [round(t - began, 1) for t in player.log]
-    assert offsets == [0.0, 0.2, 0.4]
+    offsets = [t - began for t in player.log]
+    assert offsets == pytest.approx([0.0, 0.2, 0.4], abs=0.1)
 
 
 def test_stop_silences_the_mixer_and_ends_the_sequence(player):

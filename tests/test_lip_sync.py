@@ -117,6 +117,7 @@ def test_play_sequence_and_play_return_the_mouth_track():
 
 class Servo:
     def __init__(self): self.moves = []
+    def set_pulse_width_range(self, low, high): pass
     @property
     def angle(self): return self.moves[-1][1] if self.moves else None
     @angle.setter
