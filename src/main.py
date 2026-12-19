@@ -72,6 +72,7 @@ def _load_player_or_explain():
 @app.command()
 def run():
     _exit_on_signals()
+    print_logo(__version__)
     player = _load_player_or_explain()
     if not player.activators:
         print("No activators configured. Shutting down...")
@@ -103,6 +104,7 @@ def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered tex
             raise
         startup_output = loading.getvalue()
     else:
+        print_logo(__version__)         # the full-screen menu shows it on its own opening screen
         player = _load_player_or_explain()
         startup_output = None
     try:
@@ -215,5 +217,4 @@ def load_player():
     return player
 
 if __name__ == "__main__":
-    print_logo(__version__)
     app()
