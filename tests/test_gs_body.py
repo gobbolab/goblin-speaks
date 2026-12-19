@@ -16,12 +16,12 @@ def body(monkeypatch):
         def __init__(self, channels):
             self.servo = {i: object() for i in range(16)}
     monkeypatch.setattr(gs_body, "ServoKit", Kit)
-    from src.config import Config
+    from config import Config
     Config._instance = object.__new__(Config)
     Config._instance._config = {}
     ran = []
-    monkeypatch.setattr(gs_body.GSBody, "_GSBody__animate_mouth", lambda self, d: ran.append(("mouth", d)))
-    monkeypatch.setattr(gs_body.GSBody, "_GSBody__animate_arm", lambda self, d: ran.append(("arm", d)))
+    monkeypatch.setattr(gs_body.GSBody, "_animate_mouth", lambda self, d: ran.append(("mouth", d)))
+    monkeypatch.setattr(gs_body.GSBody, "_animate_arm", lambda self, d: ran.append(("arm", d)))
     try:
         instance = gs_body.GSBody(config_prefix="components.x")
         instance.ran = ran
@@ -67,7 +67,7 @@ class Servo:
 def real_body(monkeypatch):
     servos = {i: Servo() for i in range(16)}
     monkeypatch.setattr(gs_body, "ServoKit", lambda channels: types.SimpleNamespace(servo=servos))
-    from src.config import Config
+    from config import Config
     Config._instance = object.__new__(Config)
     Config._instance._config = {"components": {"x": {
         "arm_duration": 0.02, "arm_steps": 4, "mouth_movement_delay": 0.01, "arm_delay": 0,
@@ -165,3 +165,52 @@ def test_i2c_check_prints_the_lines_and_reports_a_bus_that_cannot_be_read(real_b
     monkeypatch.setattr(i2c_check, "check", broken)
     next(a for a in actions_for(real_body) if a.label == "I2C Check").func()
     assert "Could not read the I2C bus: OSError: no such device" in capsys.readouterr().out
+
+
+def test_the_arm_stops_with_the_audio_and_rests_at_its_start(real_body):
+    real_body.arm_duration, real_body.arm_steps, real_body.arm_delay = 0.4, 4, 0.4
+    began = time.monotonic()
+    real_body._animate_arm(0.3)                      # one sweep alone takes 0.4 s, and the pause 0.4 s more
+    assert time.monotonic() - began < 0.5
+    assert real_body.arm.moves[-1] == 0              # cut short mid-sweep, then back to the start
+
+
+def test_the_mouth_flap_stops_on_time_and_ends_closed(real_body):
+    real_body.mouth_movement_delay = 0.4
+    began = time.monotonic()
+    real_body._animate_mouth(0.1)
+    assert time.monotonic() - began < 0.3
+    assert real_body.mouth.moves[-1] == 10
+
+
+def test_a_sweep_does_not_send_angles_a_servo_cannot_tell_apart(real_body):
+    real_body.arm_steps, real_body.arm_duration = 200, 0.0
+    real_body._smooth_servo_movement(real_body.arm, 0, 10, 0.0, 200)
+    moves = real_body.arm.moves
+    assert len(moves) <= 22 and moves[0] == 0 and moves[-1] == 10
+    assert all(b - a >= 0.5 for a, b in zip(moves[:-2], moves[1:-1]))
+
+
+def test_the_mouth_is_closed_when_something_goes_wrong_while_flapping(real_body):
+    class Broken(Exception): pass
+    original = type(real_body.mouth).__setattr__
+    state = {"n": 0}
+
+    def flaky(self, name, value):
+        state["n"] += 1
+        if name == "angle" and state["n"] == 2:
+            raise Broken("i2c")
+        original(self, name, value)
+    type(real_body.mouth).__setattr__ = flaky
+    try:
+        with pytest.raises(Broken):
+            real_body._animate_mouth(1.0)
+    finally:
+        type(real_body.mouth).__setattr__ = original
+    assert real_body.mouth.moves[-1] == 10           # closed anyway
+
+
+def test_shutdown_closes_the_mouth_then_releases_both_servos(real_body, monkeypatch):
+    monkeypatch.setattr(gs_body.time, "sleep", lambda s: None)
+    real_body.shutdown()
+    assert real_body.mouth.moves == [10, None] and real_body.arm.moves == [None]

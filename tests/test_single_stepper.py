@@ -24,7 +24,7 @@ def test_unknown_pin():
 
 
 def test_declared_defaults_are_the_ones_used(monkeypatch):
-    from src.config import Config
+    from config import Config
     from animatronic import gs_body
     from audio import audio_player
     for number in (17, 18, 27, 22):

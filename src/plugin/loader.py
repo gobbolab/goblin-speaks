@@ -2,7 +2,7 @@ import importlib.util
 import inspect
 import sys
 from pathlib import Path
-from src.config import Config
+from config import Config
 
 
 class PluginLoader:

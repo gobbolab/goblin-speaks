@@ -29,6 +29,7 @@ The jaw is a nutcracker-style hinge in the head. A short **jaw lever** is glued 
 - The back and front panels sit on TPU gaskets.
 - The body is held to the floor on TPU washers and rings under each screw head.
 - A TPU flap closes the slot the pushrod passes through.
+- When Goblin Speaks stops, the body closes the mouth and releases both servos, so they do not keep holding a position. (The servo board would otherwise keep sending the last position after the program has ended.) A released arm can sag or fall under its own weight.
 - A hobby servo jumps to its target angle as fast as it can, and that jump is most of the noise. A smaller jaw travel (a lower `mouth_open_angle`) and a longer `mouth_movement_delay` help. Eased movement in software would help more, but `GSBody` does not do that yet.
 
 ---

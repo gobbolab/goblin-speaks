@@ -61,7 +61,7 @@ Opens the test screen, a full-screen console built from your config. If Goblin S
 | Up, Down | Move in the current list |
 | Enter | In Components: go to its actions. In Actions: run the highlighted one |
 | Left, Right, Tab | Switch between the two lists |
-| Esc | Stop the running action (or press Enter on it again) |
+| Esc | Stop the running action (or press Enter on it again), and any sound that is playing |
 | q | Quit |
 
 Left: **Sequences** (one *Play* action per sequence) and each component that offers tests. Right: the selected component's actions. Under them, a **Status** line is refreshed twice a second for components that report one (the card dispenser shows the beam, both motors and the last result). The **Log** shows everything the machine prints, including sequences started by a coin while you test. Only one action runs at a time.
@@ -93,9 +93,9 @@ Stop the machine first so that two copies are not using the same pins. Activator
 
 Things to know:
 
-- A value is rejected if its type does not match the default (a number where a list belongs, for example).
+- A value is rejected if its type does not match the default (a number where a list belongs, for example). The same check runs when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
 - Saving reloads the components in the menu straight away: a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. The background service is a separate process: run `goblin-speaks stop` then `goblin-speaks start` to apply the change there.
-- Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`.
+- Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.
 - The file belongs to root, so a save from the `goblin` account is refused with a hint. Run `sudo chown goblin /etc/goblin-speaks/config.yml` once, or open the menu with `sudo`.
 - All built-in components list every setting with its default, so unset ones show the default value. A plugin appears with the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
 - Sequences and activators are edited in the file directly.

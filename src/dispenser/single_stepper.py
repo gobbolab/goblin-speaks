@@ -1,6 +1,6 @@
 import board
 import motor
-from src.config import Config
+from settings import load_settings
 from dispenser.base import Dispenser
 
 def _board_pin(value):
@@ -27,7 +27,6 @@ CONFIG_FIELDS = [
     ("retract_steps", 512, "Steps forward afterwards to reset"),
     ("step_delay", 0.002, "Seconds between steps; lower is faster"),
 ]
-_DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
 
 
 class SingleStepperDispenser(Dispenser):
@@ -39,11 +38,8 @@ class SingleStepperDispenser(Dispenser):
             super().__init__(config_prefix)
             prefix = config_prefix
 
-        config = Config()
+        get_conf = load_settings(prefix, CONFIG_FIELDS).__getitem__
 
-        def get_conf(key):
-            return config.get(f'{prefix}.{key}', _DEFAULTS[key])
-        
         pin1 = get_conf('pin_1')
         pin2 = get_conf('pin_2')
         pin3 = get_conf('pin_3')

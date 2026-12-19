@@ -207,10 +207,9 @@ def _current_player():
 def reload_player(old):
     """Shut the old player down, forget the loaded config, and build a new player from the file."""
     old.shutdown()
-    for name in ('config', 'src.config'):       # the code imports the module under both names
-        module = sys.modules.get(name)
-        if module is not None:
-            module.Config._instance = None
+    module = sys.modules.get('config')
+    if module is not None:
+        module.Config._instance = None
     return load_player()
 
 

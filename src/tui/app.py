@@ -33,6 +33,7 @@ class ConfigAction(Action):
 
 
 class TestApp(App):
+    __test__ = False        # not a test class, whatever pytest makes of the name
     TITLE = "Goblin Speaks"
     CSS = """
     #main { height: 1fr; }
@@ -370,7 +371,14 @@ class TestApp(App):
         """Ask a running test to end. Safe to call from a signal handler."""
         self._stop.set()
 
+    def _silence(self):
+        """Esc also stops the sound that is playing."""
+        stop = getattr(self.player.components.get('audio'), 'stop', None)
+        if stop is not None:
+            stop()
+
     def action_stop(self):
+        self._silence()
         if self._current is None:
             return
         if self._current.stoppable:
@@ -388,4 +396,5 @@ class TestApp(App):
 
     async def action_quit(self):
         self._stop.set()
+        self._silence()
         self.exit()

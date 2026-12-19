@@ -17,12 +17,19 @@ class SequencePlayer:
                     f"Activator references unknown sequence '{sequence_name}'. "
                     f"Available: {self.sequence_names}"
                 )
-            activator.start(lambda sn=sequence_name: self.play(sn))
+            activator.start(lambda sn=sequence_name: self._triggered(sn))
             self.activators.append(activator)
 
     @property
     def sequence_names(self):
         return list(self._sequences.keys())
+
+    def _triggered(self, sequence_name):
+        """An activator fired. A failing sequence must be reported, not kill the activator's thread."""
+        try:
+            self.play(sequence_name)
+        except Exception as error:
+            print(f"Sequence '{sequence_name}' failed: {type(error).__name__}: {error}")
 
     def play(self, sequence_name):
         # The sequences share the motors, servos and speaker, so a second trigger must wait for the next time.
@@ -51,21 +58,48 @@ class SequencePlayer:
             self._run_step(step, outputs, str(i + 1))
         print(f"Sequence '{sequence_name}' finished.")
 
-    def _check(self, steps, prefix=""):
-        """Check every step, including those inside parallel groups, before running any."""
+    def _check(self, steps, prefix="", available=frozenset()):
+        """Check every step, including those inside parallel groups, before running any: the components and
+        actions exist, and every $reference names an output that an earlier step makes.
+        Returns the names of the outputs that exist after these steps."""
+        available = set(available)
         for i, step in enumerate(steps):
-            label = f"{prefix}{i + 1}"
-            if not isinstance(step, dict):
-                raise ValueError(f"Sequence step {label} must be a map of fields, got {step!r}")
-            if 'parallel' in step:
-                branches = step['parallel']
-                if not isinstance(branches, list) or not branches:
-                    raise ValueError(f"Sequence step {label}: 'parallel' needs a list of steps")
-                self._check(branches, f"{label}.")
-            else:
-                component_name = step.get('component')
-                component = self._get_component(label, component_name)
-                self._validate_action(label, component, component_name, step.get('action'))
+            available |= self._check_step(step, f"{prefix}{i + 1}", available)
+        return available
+
+    def _check_step(self, step, label, available):
+        if not isinstance(step, dict):
+            raise ValueError(f"Sequence step {label} must be a map of fields, got {step!r}")
+        self._check_references(step.get('delay'), label, available)
+        if 'parallel' in step:
+            branches = step['parallel']
+            if not isinstance(branches, list) or not branches:
+                raise ValueError(f"Sequence step {label}: 'parallel' needs a list of steps")
+            produced = set()
+            for i, branch in enumerate(branches):       # the steps of a group cannot use each other's outputs
+                produced |= self._check_step(branch, f"{label}.{i + 1}", available)
+            return produced
+        component_name = step.get('component')
+        component = self._get_component(label, component_name)
+        self._validate_action(label, component, component_name, step.get('action'))
+        args = step.get('args', {})
+        if not isinstance(args, dict):
+            raise ValueError(f"Sequence step {label}: 'args' must be a map of names to values, got {args!r}")
+        self._check_references(list(args.values()), label, available)
+        output = step.get('output')
+        return {output} if output else set()
+
+    def _check_references(self, value, label, available):
+        if isinstance(value, str) and value.startswith('$'):
+            name = value[1:].split('.')[0]
+            if name not in available:
+                raise ValueError(
+                    f"Sequence step {label}: '{value}' uses the output '{name}', which no earlier step makes "
+                    f"(steps running side by side cannot use each other's outputs). "
+                    f"Available here: {sorted(available)}")
+        elif isinstance(value, list):
+            for item in value:
+                self._check_references(item, label, available)
 
     def _run_step(self, step, outputs, label):
         self._wait(step, outputs, label)
@@ -134,7 +168,9 @@ class SequencePlayer:
         return self.components[component_name]
 
     def _validate_action(self, label, component, component_name, action_name):
-        if not hasattr(component, action_name):
+        if not isinstance(action_name, str) or not action_name:
+            raise ValueError(f"Sequence step {label}: component '{component_name}' needs an 'action'")
+        if action_name.startswith('_') or not callable(getattr(component, action_name, None)):
             raise ValueError(
                 f"Sequence step {label}: component '{component_name}' "
                 f"has no action '{action_name}'"

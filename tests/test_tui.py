@@ -136,3 +136,19 @@ def test_the_screen_asks_the_terminal_not_to_report_focus():
     from textual.drivers.linux_driver import LinuxDriver
     driver = TestApp(FakePlayer({}), "v").driver_class
     assert issubclass(driver, LinuxDriver) and driver.__name__ == "NoFocusReports"
+
+
+@pytest.mark.asyncio
+async def test_escape_also_silences_the_audio_player():
+    class Audio:
+        stops = 0
+
+        def stop(self):
+            self.stops += 1
+
+    audio = Audio()
+    app = TestApp(FakePlayer({"thing": Thing(), "audio": audio}), "v")
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.pause(0.1)
+        await pilot.press("escape")                 # nothing is running: it still stops the sound
+        assert audio.stops == 1

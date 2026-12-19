@@ -1,3 +1,4 @@
+import threading
 import json
 import math
 import os
@@ -105,6 +106,7 @@ def test_play_sequence_and_play_return_the_mouth_track():
         def mouth_levels(self, sound): return self.levels
 
     player = object.__new__(AudioPlayer)
+    player._stopped = threading.Event()
     player._banks = {"pre": Bank(0.1, [1.0, 1.0]), "post": Bank(0.2, [0.5] * 4), "mute": Bank(1.0, None)}
     played = player.play_sequence(["pre", "post"])
     assert played.mouth == [1.0, 1.0, 0.5, 0.5, 0.5, 0.5]
@@ -125,10 +127,10 @@ class Servo:
 def body(monkeypatch):
     servos = {i: Servo() for i in range(16)}
     monkeypatch.setattr(gs_body, "ServoKit", lambda channels: types.SimpleNamespace(servo=servos))
-    from src.config import Config
+    from config import Config
     Config._instance = object.__new__(Config)
     Config._instance._config = {"components": {"x": {"mouth_closed_angle": 0, "mouth_open_angle": 100}}}
-    monkeypatch.setattr(gs_body.GSBody, "_GSBody__animate_arm", lambda self, d: None)
+    monkeypatch.setattr(gs_body.GSBody, "_animate_arm", lambda self, d: None)
     try:
         yield gs_body.GSBody(config_prefix="components.x")
     finally:
@@ -161,7 +163,7 @@ def test_the_mouth_stops_when_the_duration_ends(body):
 
 def test_plain_seconds_still_flap(body, monkeypatch):
     flapped = []
-    monkeypatch.setattr(gs_body.GSBody, "_GSBody__animate_mouth", lambda self, d: flapped.append(d))
+    monkeypatch.setattr(gs_body.GSBody, "_animate_mouth", lambda self, d: flapped.append(d))
     body.animate(2.0)
     body.animate(PlayedSequence(3.0, {}, None))         # audio without a track flaps too
     assert flapped == [2.0, 3.0]

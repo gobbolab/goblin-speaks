@@ -1,5 +1,5 @@
 from .base import Activator
-from src.config import Config
+from config import Config
 from gpiozero import Button
 
 

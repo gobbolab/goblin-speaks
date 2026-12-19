@@ -95,7 +95,7 @@ update:
 | `stable` | The newest release that is not marked as a pre-release. |
 | `prerelease` | The newest release of any kind. |
 
-The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
+The update downloads the installer in full before it runs it, and stops if the download fails. The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
 
 ## Sequences
 
@@ -119,6 +119,8 @@ sequences:
 
 Defining multiple named sequences lets a single machine support more than one routine — for example a full `fortune` sequence and a shorter `greeting` sequence — which can be wired up to different [activators](#activators). The [test menu](cli.md#menu) lists every sequence defined in `sequences` so you can run each one individually.
 
+Only one sequence runs at a time, because they share the motors, servos and speaker. A trigger that arrives while a sequence is playing (a coin, or a play from the menu) is ignored and the log says so.
+
 ### Step Fields
 
 | Field | Required | Description |
@@ -140,7 +142,7 @@ In the example above:
 1. The `audio.play_sequence` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
 2. The `goblin_body.animate` step receives `$audio_data` as its `audio_data` argument, so the animatronic runs for exactly as long as the audio plays.
 
-Variable references work inside lists as well. A reference to an output that hasn't been produced yet will raise an error at runtime.
+Variable references work inside lists as well. Every reference is checked before a sequence starts anything moving: one that names an output no earlier step makes is an error, so is a step with no `action`, and the steps of a `parallel` group cannot use each other's outputs (they run at the same time, so the order is not fixed). Outputs made inside a group are available to the steps after it.
 
 An output can hold more than one value. `audio.play` and `audio.play_sequence` return a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
 

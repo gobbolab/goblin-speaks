@@ -1,8 +1,10 @@
 import os
+import threading
+import time
 
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
-from src.config import Config
+from config import Config
 from audio import envelope
 from audio.sound_bank import SoundBank
 from terminal_helper import print_header
@@ -49,6 +51,7 @@ class AudioPlayer:
             pygame.mixer.init()
 
         self._banks = self._init_banks(banks_config, sounds_dir)
+        self._stopped = threading.Event()      # set by stop(), to end a sequence that is playing
 
         print("Loaded soundbanks:")
         for name, bank in self._banks.items():
@@ -84,8 +87,6 @@ class AudioPlayer:
         If block is True, waits for the sound to finish before returning.
         Returns the duration of the sound in seconds.
         """
-        import time
-
         bank = self._banks.get(bank_name)
         if bank is None:
             print(f"Warning: Unknown sound bank '{bank_name}'.")
@@ -103,11 +104,17 @@ class AudioPlayer:
                 return 0.0
 
         duration = sound.get_length()
+        self._stopped.clear()
         sound.play()
         if block:
-            time.sleep(duration)
+            self._stopped.wait(duration)
         return PlayedSequence(duration, {bank_name: 0.0},
                               envelope.lay_out([(0.0, bank.mouth_levels(sound))], duration))
+
+    def stop(self):
+        """Silence everything that is playing, and end a sequence of sounds that is part way through."""
+        self._stopped.set()
+        pygame.mixer.stop()
 
     def test_actions(self):
         """One entry per sound bank, for the test screen."""
@@ -124,9 +131,6 @@ class AudioPlayer:
         Returns the total duration in seconds, with a `starts` map of bank name to start time
         that a sequence can use as, for example, $audio_data.starts.post_fortune.
         """
-        import threading
-        import time
-
         selected = []
         for bank_name in sound_types:
             bank = self._banks.get(bank_name)
@@ -145,10 +149,17 @@ class AudioPlayer:
         mouth = envelope.lay_out(parts, total_duration)
         selected = [sound for _, sound in selected]
 
+        self._stopped.clear()
+
         def _run():
+            # each sound starts at its planned second, so small delays do not add up
+            began, at = time.monotonic(), 0.0
             for sound in selected:
+                if self._stopped.wait(max(0.0, began + at - time.monotonic())):
+                    return
                 sound.play()
-                time.sleep(sound.get_length())
+                at += sound.get_length()
+            self._stopped.wait(max(0.0, began + at - time.monotonic()))
 
         if selected:
             if block:

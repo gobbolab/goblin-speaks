@@ -33,8 +33,7 @@ class Recorder:
 
 def make_player(steps):
     import config
-    from src import config as src_config      # the code imports the module under both names
-    classes = (config.Config, src_config.Config)
+    classes = (config.Config,)
     for cls in classes:
         cls._instance = object.__new__(cls)
         cls._instance._config = {"sequences": {"s": steps}}
@@ -102,7 +101,7 @@ def test_a_typo_inside_a_parallel_group_fails_before_anything_runs():
     ([step("quick", delay="soon")], "delay must be a number"),
     ([step("quick", delay=-1)], "delay must be a number"),
     ([step("sounds", output="x"), step("quick", delay="$x.starts.missing")], "no 'missing'"),
-    ([step("quick", delay="$nothing")], "not been produced"),
+    ([step("quick", delay="$nothing")], "no earlier step makes"),
 ])
 def test_bad_steps_are_explained(steps, message):
     player, _ = make_player(steps)
@@ -122,8 +121,59 @@ def test_play_sequence_reports_where_each_sound_starts():
         def mouth_levels(self, sound): return None
 
     player = object.__new__(AudioPlayer)
+    player._stopped = threading.Event()
     player._banks = {"pre": Bank(1.5), "fortune": Bank(4.0), "post": Bank(2.0)}
     played = player.play_sequence(["pre", "missing", "fortune", "post"])
     assert played == pytest.approx(7.5)
     assert played.starts == {"pre": 0.0, "fortune": 1.5, "post": 5.5}
     assert isinstance(played, float)
+
+
+def test_a_step_cannot_use_an_output_made_beside_it_but_can_use_one_made_before(capsys):
+    side_by_side = [{"parallel": [step("sounds", output="a"), step("animate", args={"duration": "$a.starts.pre"})]}]
+    player, part = make_player(side_by_side)
+    with pytest.raises(ValueError, match=r"step 1\.2.*'\$a.starts.pre'.*no earlier step makes"):
+        player.play("s")
+    assert part.log == []                           # found before anything ran
+    before = [step("sounds", output="a"), {"parallel": [step("animate", args={"duration": "$a"}), step("dispense")]}]
+    player, part = make_player(before)
+    player.play("s")
+    assert {name for name, _ in part.log} == {"animate", "dispense"}
+
+
+def test_a_group_s_outputs_are_there_for_the_steps_after_it():
+    player, part = make_player([{"parallel": [step("sounds", output="a")]}, step("animate", args={"duration": "$a"})])
+    player.play("s")
+    assert [name for name, _ in part.log][-1] == "animate"
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"component": "c"}, "needs an 'action'"),
+    ({"component": "c", "action": "_act"}, "no action '_act'"),
+    ({"component": "c", "action": "log"}, "no action 'log'"),         # an attribute that is not a method
+    ({"component": "c", "action": "quick", "args": [1]}, "'args' must be a map"),
+])
+def test_odd_steps_are_explained_up_front(bad, message):
+    player, part = make_player([bad])
+    with pytest.raises(ValueError, match=message):
+        player.play("s")
+    assert part.log == []
+
+
+def test_a_failing_trigger_is_reported_and_does_not_escape(capsys):
+    player, _ = make_player([step("fail")])
+    player._triggered("s")                       # what an activator's callback calls
+    assert "Sequence 's' failed: RuntimeError" in capsys.readouterr().out
+
+
+def test_only_one_sequence_runs_at_a_time(capsys):
+    import threading
+    player, part = make_player([step("animate", args={"duration": 0.3})])
+    player._sequences["other"] = [step("quick")]
+    first = threading.Thread(target=player.play, args=("s",))
+    first.start()
+    time.sleep(0.1)
+    player.play("other")                         # triggered while "s" plays: ignored
+    first.join()
+    assert [name for name, _ in part.log] == ["animate"]
+    assert "'s' is playing, ignoring the trigger for 'other'" in capsys.readouterr().out

@@ -22,22 +22,20 @@ class SoundBank:
         self._mouth_tracks = mouth_tracks
         self._mouth = {}        # sound -> mouth levels, for lip-sync
         self.files = []         # (file name, path, sound), in playing order
-        self._sounds, self._name_to_sound = self._load_sounds(directory)
+        self._name_to_sound = self._load_sounds(directory)
         self._index = 0
 
     def _load_sounds(self, directory):
         print(f"Loading sounds from {directory}...")
-        sound_list = []
         name_to_sound = {}
         if not os.path.isdir(directory):
             print(f"  Directory not found: {directory}, creating it.")
             os.makedirs(directory, exist_ok=True)
-            return sound_list, name_to_sound
+            return name_to_sound
         for filename in sorted(os.listdir(directory)):
             if filename.lower().endswith(('.mp3', '.wav', '.flac')):
                 try:
                     loaded = pygame.mixer.Sound(os.path.join(directory, filename))
-                    sound_list.append(loaded)
                     self.files.append((filename, os.path.join(directory, filename), loaded))
                     self._load_mouth(os.path.join(directory, filename), loaded)
                     stem = os.path.splitext(filename)[0]
@@ -48,7 +46,7 @@ class SoundBank:
                     print(f"  Loaded: {filename}")
                 except pygame.error as e:
                     print(f"  Error loading {filename}: {e}")
-        return sound_list, name_to_sound
+        return name_to_sound
 
     def _load_mouth(self, path, sound):
         try:
@@ -79,21 +77,17 @@ class SoundBank:
         return self._mouth.get(sound)
 
     def get_sound(self):
-        if not self._sounds:
+        if not self.files:
             return None
         if self.mode == 'random':
-            return random.choice(self._sounds)
+            return random.choice(self.files)[2]
 
-        sound = self._sounds[self._index]
-        self._index = (self._index + 1) % len(self._sounds)
+        sound = self.files[self._index][2]
+        self._index = (self._index + 1) % len(self.files)
         return sound
 
     def get_sound_by_name(self, name: str):
         return self._name_to_sound.get(name)
 
-    @property
-    def sound_names(self) -> list[str]:
-        return [os.path.splitext(f)[0] for f in self._name_to_sound if '.' in f]
-
     def __len__(self):
-        return len(self._sounds)
+        return len(self.files)

@@ -2,7 +2,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from src.config import Config
+from config import Config
 from dispenser import DispenserFactory, TwoMotorCardDispenser
 from dispenser import two_motor_card as module
 

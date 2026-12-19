@@ -43,9 +43,9 @@ class Config:
         try:
             for k in keys:
                 value = value[k]
-            return value
         except (KeyError, TypeError):
             return default
+        return default if value is None else value      # a setting left blank counts as not set
     
     @staticmethod
     def reload():

@@ -1,5 +1,6 @@
 """Reads and writes one component's settings in config.yml, for the test screen's editor."""
 import copy
+import os
 import shutil
 
 import yaml
@@ -76,6 +77,30 @@ class ConfigFile:
             del section[key]
             self.dirty = True
 
+    def _write(self):
+        """Write to a temporary file and rename it over the config, so that losing power mid-write cannot leave
+        a half-written file. When the folder does not let us create files, write the file in place instead."""
+        text = yaml.safe_dump(self.data, sort_keys=False, default_flow_style=None, width=100)
+        temp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            with open(temp, 'w') as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if self.path.exists():
+                shutil.copymode(self.path, temp)
+                try:
+                    status = self.path.stat()
+                    os.chown(temp, status.st_uid, status.st_gid)    # the file keeps its owner
+                except OSError:
+                    pass
+            os.replace(temp, self.path)
+        except PermissionError:
+            if temp.exists():
+                temp.unlink()
+            with open(self.path, 'w') as handle:
+                handle.write(text)
+
     def save(self):
         """Write the file, keeping the previous copy as config.yml.bak. Comments are not kept."""
         backup = self.path.with_name(self.path.name + ".bak")
@@ -85,8 +110,7 @@ class ConfigFile:
                     shutil.copy2(self.path, backup)
                 except OSError:
                     backup = None
-            with open(self.path, 'w') as handle:
-                yaml.safe_dump(self.data, handle, sort_keys=False, default_flow_style=None, width=100)
+            self._write()
         except PermissionError:
             raise ConfigWriteError(
                 f"No permission to write {self.path}. Run once: sudo chown goblin {self.path}  "

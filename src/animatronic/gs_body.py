@@ -1,6 +1,7 @@
 from .base import Animatronic
 from adafruit_servokit import ServoKit
-from src.config import Config
+from settings import load_settings
+import contextlib
 import threading
 import time
 
@@ -20,37 +21,13 @@ CONFIG_FIELDS = [
     ("arm_test_duration", 3, "Seconds the arm test runs"),
     ("mouth_test_duration", 3, "Seconds the mouth test runs"),
 ]
-_DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
 
 
 class GSBody(Animatronic):
     def __init__(self, config_prefix=None):
-        config = Config()
         prefix = config_prefix or 'animatronic.gs_body'
-
-        def get_conf(key):
-            return config.get(f'{prefix}.{key}', _DEFAULTS[key])
-        
-        # Load servo pin configuration with defaults
-        self.arm_pin   = get_conf('arm_pin')
-        self.mouth_pin = get_conf('mouth_pin')
-        
-        # Load mouth animation parameters with defaults
-        self.mouth_movement_delay = get_conf('mouth_movement_delay')
-        self.mouth_sync_offset    = get_conf('mouth_sync_offset')
-        self.mouth_closed_angle   = get_conf('mouth_closed_angle')
-        self.mouth_open_angle     = get_conf('mouth_open_angle')
-        
-        # Load arm animation parameters with defaults
-        self.arm_start    = get_conf('arm_start')
-        self.arm_end      = get_conf('arm_end')
-        self.arm_duration = get_conf('arm_duration')
-        self.arm_steps    = get_conf('arm_steps')
-        self.arm_delay    = get_conf('arm_delay')
-        
-        # Load test parameters with defaults
-        self.arm_test_duration   = get_conf('arm_test_duration')
-        self.mouth_test_duration = get_conf('mouth_test_duration')
+        # every setting becomes an attribute of the same name: arm_pin, mouth_closed_angle, arm_steps, ...
+        vars(self).update(load_settings(prefix, CONFIG_FIELDS))
 
         # --- Log Loaded Values ---
         print("Values Loaded:")
@@ -84,13 +61,13 @@ class GSBody(Animatronic):
         print(f"Animating GS body for {duration:.1f} seconds, {mode}...")
 
         talk_thread = threading.Thread(
-            target=self.__lip_sync if mouth else self.__animate_mouth,
+            target=self._lip_sync if mouth else self._animate_mouth,
             args=(duration, mouth) if mouth else (duration,),
             daemon=True
         )
 
         arm_thread = threading.Thread(
-            target=self.__animate_arm,
+            target=self._animate_arm,
             args=(duration,),
             daemon=True
         )
@@ -155,8 +132,8 @@ class GSBody(Animatronic):
 
     def _arm_sweep(self):
         print(f"Arm: {self.arm_start}° to {self.arm_end}° and back, {self.arm_duration} s each way.")
-        self.__smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
-        self.__smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
+        self._smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
+        self._smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
 
     def _arm_to_start(self):
         print(f"Arm at its start angle ({self.arm_start}°).")
@@ -201,52 +178,85 @@ class GSBody(Animatronic):
         Runs a quick diagnostic sweep of animatronic.
         """
         print(f"Testing arm (for {self.arm_test_duration}s) and mouth (for {self.mouth_test_duration}s) servos...")
-        self.__animate_arm(self.arm_test_duration)
-        self.__animate_mouth(self.mouth_test_duration)
+        self._animate_arm(self.arm_test_duration)
+        self._animate_mouth(self.mouth_test_duration)
 
-    def __animate_mouth(self, duration):
+    def _animate_mouth(self, duration):
         print("Starting mouth animation...")
-        start_time = time.time()
-        
-        while (time.time() - start_time) < duration:
-            self.mouth.angle = self.mouth_open_angle
-            time.sleep(self.mouth_movement_delay)
-            self.mouth.angle = self.mouth_closed_angle
-            time.sleep(self.mouth_movement_delay)
+        deadline = time.monotonic() + duration
+        try:
+            while time.monotonic() < deadline:
+                self.mouth.angle = self.mouth_open_angle
+                self._pause(self.mouth_movement_delay, deadline)
+                self.mouth.angle = self.mouth_closed_angle
+                self._pause(self.mouth_movement_delay, deadline)
+        finally:
+            self._close_mouth()
 
-    def __lip_sync(self, duration, levels):
+    def _lip_sync(self, duration, levels):
         """Open the mouth as far as the track says, every levels.step seconds, kept to the clock."""
         print("Starting lip-sync...")
         step = getattr(levels, 'step', 0.05)
         began = time.monotonic()
         angle = None
-        for index, level in enumerate(levels):
-            due = began + index * step + self.mouth_sync_offset
-            if due < time.monotonic() - step:      # running late (or an early offset): skip, don't fall behind
-                continue
-            time.sleep(max(0.0, due - time.monotonic()))
-            if time.monotonic() - began >= duration:
-                break
-            target = round(self.mouth_closed_angle + level * (self.mouth_open_angle - self.mouth_closed_angle), 1)
-            if target != angle:         # no need to tell the servo what it already has
-                self.mouth.angle = angle = target
-        if angle != self.mouth_closed_angle:
+        try:
+            for index, level in enumerate(levels):
+                due = began + index * step + self.mouth_sync_offset
+                if due < time.monotonic() - step:      # running late (or an early offset): skip, don't fall behind
+                    continue
+                time.sleep(max(0.0, due - time.monotonic()))
+                if time.monotonic() - began >= duration:
+                    break
+                target = round(self.mouth_closed_angle + level * (self.mouth_open_angle - self.mouth_closed_angle), 1)
+                if target != angle:         # no need to tell the servo what it already has
+                    self.mouth.angle = angle = target
+        finally:
+            if angle != self.mouth_closed_angle:
+                self._close_mouth()
+
+    def _animate_arm(self, duration):
+        """Sweep the arm back and forth for `duration` seconds and no longer, then rest it at its start."""
+        print("Starting arm animation...")
+        deadline = time.monotonic() + duration
+        try:
+            while time.monotonic() < deadline:
+                for start, end in ((self.arm_start, self.arm_end), (self.arm_end, self.arm_start)):
+                    self._smooth_servo_movement(self.arm, start, end, self.arm_duration, self.arm_steps, deadline)
+                    self._pause(self.arm_delay, deadline)
+        finally:
+            with contextlib.suppress(Exception):    # the servo may be what failed
+                self.arm.angle = self.arm_start
+
+    @staticmethod
+    def _pause(seconds, deadline):
+        """Sleep, but not past the deadline."""
+        time.sleep(max(0.0, min(seconds, deadline - time.monotonic())))
+
+    def _close_mouth(self):
+        with contextlib.suppress(Exception):        # called when something went wrong; do not hide that
             self.mouth.angle = self.mouth_closed_angle
 
-    def __animate_arm(self, duration):
-        print("Starting arm animation...")
-        start_time = time.time()
-        
-        while (time.time() - start_time) < duration:
-            self.__smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
-            time.sleep(self.arm_delay)
-            self.__smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
-            time.sleep(self.arm_delay)
+    # A servo cannot tell apart angles closer than about half a degree (the board's pulse steps are that coarse),
+    # so a move only sends the angles that differ by that much, and always the last one.
+    ANGLE_RESOLUTION = 0.5
 
-    def __smooth_servo_movement(self, servo, start_angle, end_angle, duration, steps=50):
+    def _smooth_servo_movement(self, servo, start_angle, end_angle, duration, steps=50, deadline=None):
         angle_increment = (end_angle - start_angle) / steps
         time_per_step = duration / steps
-        
+        sent = None
         for i in range(steps + 1):
-            servo.angle = start_angle + (angle_increment * i)
+            if deadline is not None and time.monotonic() >= deadline:
+                return
+            angle = start_angle + (angle_increment * i)
+            if sent is None or i == steps or abs(angle - sent) >= self.ANGLE_RESOLUTION:
+                servo.angle = sent = angle
             time.sleep(time_per_step)
+
+    def shutdown(self):
+        """Close the mouth and let both servos go. The servo board keeps sending the last position after the
+        program ends, so without this the servos hold their place (and strain against anything in the way)."""
+        self._close_mouth()
+        time.sleep(0.3)             # let the mouth get there
+        for servo in (self.mouth, self.arm):
+            with contextlib.suppress(Exception):
+                servo.angle = None

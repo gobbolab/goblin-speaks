@@ -10,7 +10,7 @@ import time
 
 from gpiozero import DigitalInputDevice, DigitalOutputDevice
 
-from src.config import Config
+from settings import load_settings
 from dispenser.base import Dispenser
 from test_actions import Action
 
@@ -47,7 +47,6 @@ CONFIG_FIELDS = [
     ("eject_mm", 20, "Exit travel after the card clears; 20 drops it, 3 holds it in the rollers"),
     ("debug", False, "Print a timeline of motor and beam events after each card"),
 ]
-_DEFAULTS = {key: default for key, default, _ in CONFIG_FIELDS}
 
 
 class _Motor:
@@ -119,10 +118,7 @@ class TwoMotorCardDispenser(Dispenser):
             super().__init__(config_prefix)
             prefix = config_prefix
 
-        config = Config()
-
-        def conf(key):
-            return config.get(f'{prefix}.{key}', _DEFAULTS[key])
+        conf = load_settings(prefix, CONFIG_FIELDS).__getitem__
 
         # BCM GPIO numbers
         pick_pins = conf('pick_pins')

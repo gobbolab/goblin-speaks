@@ -3,11 +3,10 @@ import typer
 
 import config
 import update
-from src import config as src_config
 
 
 def set_config(values):
-    for cls in (config.Config, src_config.Config):
+    for cls in (config.Config,):
         cls._instance = object.__new__(cls)
         cls._instance._config = values
 
@@ -15,7 +14,7 @@ def set_config(values):
 @pytest.fixture(autouse=True)
 def reset():
     yield
-    config.Config._instance = src_config.Config._instance = None
+    config.Config._instance = None
 
 
 @pytest.mark.parametrize("values, channel", [
@@ -44,7 +43,26 @@ def test_update_hands_the_channel_to_the_installer(monkeypatch, values, channel)
     monkeypatch.setattr(update.subprocess, "run", lambda command, **kwargs: commands.append(command))
     with pytest.raises(SystemExit):
         update.perform_update()
-    assert commands[0].endswith(f"| sudo GOBLIN_CHANNEL={channel} bash")
+    download, install = commands
+    assert download[:3] == ["curl", "-fsSL", "-o"] and download[-1] == update.SETUP_URL
+    assert install[:4] == ["sudo", f"GOBLIN_CHANNEL={channel}", "bash", download[3]]      # the file that was downloaded
+
+
+def test_a_failed_download_does_not_run_anything_and_leaves_no_file(monkeypatch, capsys):
+    import os
+    set_config({})
+    files = []
+
+    def run(command, **kwargs):
+        if command[0] != "curl":
+            pytest.fail("ran the installer after a failed download")
+        files.append(command[3])
+        raise update.subprocess.CalledProcessError(22, command)
+    monkeypatch.setattr(update.subprocess, "run", run)
+    with pytest.raises(typer.Exit):
+        update.perform_update()
+    assert "Downloading the update script failed" in capsys.readouterr().out
+    assert not os.path.exists(files[0])
 
 
 def test_a_bad_channel_runs_nothing(monkeypatch):

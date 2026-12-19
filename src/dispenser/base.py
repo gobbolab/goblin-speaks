@@ -1,6 +1,6 @@
 import time
 from abc import ABC, abstractmethod
-from src.config import Config
+from config import Config
 
 
 class Dispenser(ABC):

@@ -1,4 +1,4 @@
-from src.config import Config
+from config import Config
 from animatronic import AnimatronicFactory
 from dispenser import DispenserFactory
 from activator import ActivatorFactory
@@ -26,6 +26,8 @@ class ComponentFactory:
 
         components = {}
         for name, comp_config in components_config.items():
+            if not isinstance(comp_config, dict):
+                raise ValueError(f"Component '{name}' needs settings with at least a 'type' and a 'class'")
             comp_type = comp_config.get('type')
             if not comp_type:
                 raise ValueError(f"Component '{name}' is missing a 'type' field")
