@@ -1,7 +1,7 @@
 """The opening screen: the logo, the version, and what the program printed while it loaded its components."""
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
+from textual.containers import Center, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import RichLog, Static
 
@@ -10,12 +10,13 @@ from terminal_helper import LOGO
 
 class SplashScreen(ModalScreen):
     CSS = """
-    SplashScreen { align: center middle; }
-    #splash { width: 80; height: 90%; border: round $accent; background: $surface; padding: 0 1; }
-    #logo { height: auto; color: $accent; text-style: bold; }
-    #tagline { height: 1; content-align: center middle; text-style: bold; margin-bottom: 1; }
-    #loading { height: 1fr; }
-    #continue { height: 1; content-align: center middle; color: $text-muted; }
+    SplashScreen { background: $surface; }
+    #splash { width: 100%; height: 100%; border: round $accent; padding: 0 1; }
+    #logobox { height: auto; }
+    #logo { height: auto; width: auto; color: $accent; text-style: bold; }
+    #tagline { height: 1; width: 100%; content-align: center middle; text-style: bold; margin-bottom: 1; }
+    #loading { height: 1fr; width: 100%; }
+    #continue { height: 1; width: 100%; content-align: center middle; color: $text-muted; }
     """
     BINDINGS = [Binding("escape", "close", show=False)]
 
@@ -25,7 +26,8 @@ class SplashScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="splash"):
-            yield Static(LOGO.strip("\n"), id="logo")
+            with Center(id="logobox"):
+                yield Static(LOGO.strip("\n"), id="logo")
             yield Static(f"Penny Arcade Framework - {self.version}".rstrip(" -"), id="tagline")
             yield RichLog(id="loading", wrap=True, markup=False)
             yield Static("Up/Down scroll   Any other key continues", id="continue")
