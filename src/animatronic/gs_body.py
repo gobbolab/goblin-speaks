@@ -110,6 +110,8 @@ class GSBody(Animatronic):
         from test_actions import Action, AdjustAction
         actions = [
             Action("Arm Sweep", self._arm_sweep),
+            Action("Arm Start", self._arm_to_start),
+            Action("Arm End", self._arm_to_end),
             Action("Mouth Open", self._mouth_open),
             Action("Mouth Close", self._mouth_close),
             Action("Mouth Flap", self._flap_until, stoppable=True),
@@ -155,6 +157,14 @@ class GSBody(Animatronic):
         print(f"Arm: {self.arm_start}° to {self.arm_end}° and back, {self.arm_duration} s each way.")
         self.__smooth_servo_movement(self.arm, self.arm_start, self.arm_end, self.arm_duration, self.arm_steps)
         self.__smooth_servo_movement(self.arm, self.arm_end, self.arm_start, self.arm_duration, self.arm_steps)
+
+    def _arm_to_start(self):
+        print(f"Arm at its start angle ({self.arm_start}°).")
+        self.arm.angle = self.arm_start
+
+    def _arm_to_end(self):
+        print(f"Arm at its end angle ({self.arm_end}°).")
+        self.arm.angle = self.arm_end
 
     def _flap_until(self, stop):
         print("Mouth flapping; stop it when ready.")

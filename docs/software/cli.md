@@ -105,6 +105,8 @@ The animatronic body (`gs_body`) offers these actions:
 | Action | What it does |
 |---|---|
 | Arm Sweep | Moves the arm from `arm_start` to `arm_end` and back once. |
+| Arm Start | Moves the arm to `arm_start` and leaves it there. |
+| Arm End | Moves the arm to `arm_end` and leaves it there. |
 | Mouth Open | Moves the mouth to `mouth_open_angle` and leaves it there. |
 | Mouth Close | Moves the mouth to `mouth_closed_angle` and leaves it there. |
 | Mouth Flap | Flaps the mouth until you press Enter or Esc, then closes it. |
