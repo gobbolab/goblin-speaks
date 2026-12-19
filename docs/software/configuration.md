@@ -117,7 +117,7 @@ sequences:
       action: dispense
 ```
 
-Defining multiple named sequences lets a single machine support more than one routine — for example a full `fortune` sequence and a shorter `greeting` sequence — which can be wired up to different [activators](#activators). The [test menu](cli.md#menu) lists every sequence defined in `sequences` so you can run each one individually.
+Defining multiple named sequences lets a single machine support more than one routine — for example a full `fortune` sequence and a shorter `greeting` sequence — which can be wired up to different [activators](#activators). The [test menu](menu.md) lists every sequence defined in `sequences` so you can run each one individually.
 
 Only one sequence runs at a time, because they share the motors, servos and speaker. A trigger that arrives while a sequence is playing (a coin, or a play from the menu) is ignored and the log says so. When the machine is stopped, a running sequence finishes the step it is in and starts no more (a `delay` is cut short).
 

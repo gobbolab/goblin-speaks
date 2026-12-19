@@ -186,7 +186,7 @@ You can also switch this from the test menu: **audio**, **Edit Mouth Movements**
 
 ### Editing Mouth Movements
 
-In [`goblin-speaks menu`](cli.md#menu), choose **audio**, then **Edit Mouth Movements**, then a sound. The screen shows a mouth opened as far as the track says at the current moment, with the percentage and the servo angle that works out to. Under it, a graph shows the whole track a column per 0.05 seconds, with how loud the sound is beneath for reference.
+In [`goblin-speaks menu`](menu.md), choose **audio**, then **Edit Mouth Movements**, then a sound. The screen shows a mouth opened as far as the track says at the current moment, with the percentage and the servo angle that works out to. Under it, a graph shows the whole track a column per 0.05 seconds, with how loud the sound is beneath for reference.
 
 | Key | Does |
 |---|---|

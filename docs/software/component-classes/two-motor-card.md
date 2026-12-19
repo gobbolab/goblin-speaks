@@ -92,7 +92,7 @@ Deals `count` cards, waiting `dispense_delay` between them. It does not stop ear
 
 ### `test_actions()` and `status()`
 
-What the [test screen](../cli.md#menu) uses: the same checks as fixed-distance actions, and a status line showing the beam, both motors and the last result.
+What the [test screen](../menu.md) uses: the same checks as fixed-distance actions, and a status line showing the beam, both motors and the last result.
 
 ### `shutdown()`
 

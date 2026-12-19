@@ -58,7 +58,7 @@ The [`goblin.service`](https://github.com/gobbolab/goblin-speaks/blob/main/linux
 
 ## Using the Application
 
-Once the setup script completes, `goblin-speaks` is available as a command-line tool. The [CLI](cli.md) page describes every command, including the [test menu](cli.md#menu).
+Once the setup script completes, `goblin-speaks` is available as a command-line tool. The [CLI](cli.md) page describes every command, including the [test menu](menu.md).
 
 Sounds are loaded from the [sounds directory](audio-player.md#sounds-directory), by default `/home/goblin/.goblin-speaks/sounds` for the service.
 
