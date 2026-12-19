@@ -67,3 +67,9 @@ def test_a_new_sequence_after_a_stop_plays_normally(player):
     player.stop()
     player.play_sequence(["a", "b"], block=True)
     assert len(player.log) == 2
+
+
+def test_a_plain_play_does_not_cancel_a_stop_a_sequence_is_waiting_on(player):
+    player.stop()                       # the flag is set, as when a sequence has just been stopped
+    player.play("a")                    # not blocking: must leave it alone
+    assert player._stopped.is_set()

@@ -90,3 +90,25 @@ def test_values_outside_their_limits_are_named(values, message):
 def test_values_inside_their_limits_pass():
     use({"c": {"pin": 27, "rate": 10, "pins": [0, 27]}})
     assert load_settings("c", FIELDS, {"pin": (0, 27, True), "pins": (0, 27, True), "rate": (0.1, 10)})["pins"] == [0, 27]
+
+
+def test_saving_into_a_blank_section_keeps_the_setting(tmp_path):
+    from pathlib import Path
+    from config_file import ConfigFile
+    path = Path(tmp_path) / "c.yml"
+    path.write_text("audio_player:\n  # nothing yet\ncomponents:\n")
+    file = ConfigFile(path)
+    file.set("audio_player", "mouth_tracks", False)
+    file.set("components.body", "arm_pin", 3)
+    file.save()
+    assert ConfigFile(path).values("audio_player") == {"mouth_tracks": False}
+    assert ConfigFile(path).values("components.body") == {"arm_pin": 3}
+
+
+def test_a_config_that_is_not_a_mapping_is_refused_clearly(tmp_path):
+    from pathlib import Path
+    from config_file import ConfigFile, ConfigWriteError
+    path = Path(tmp_path) / "c.yml"
+    path.write_text("- just\n- a list\n")
+    with pytest.raises(ConfigWriteError, match="must hold settings"):
+        ConfigFile(path)

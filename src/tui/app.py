@@ -28,9 +28,9 @@ CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are no
 class ConfigAction(Action):
     """Opens the settings editor instead of running a function."""
 
-    def __init__(self, name, prefix, fields):
+    def __init__(self, name, prefix, fields, limits=None):
         super().__init__("Edit Config", lambda: None)
-        self.name, self.prefix, self.fields = name, prefix, fields
+        self.name, self.prefix, self.fields, self.limits = name, prefix, fields, limits or {}
 
 
 class TestApp(App):
@@ -97,7 +97,8 @@ class TestApp(App):
             actions = actions_for(component, self.player.components)
             fields = getattr(component, 'config_fields', lambda: [])()
             prefix = CONFIG_ENTRY.get(name, f"components.{name}")
-            actions.append(ConfigAction(name, prefix, fields))
+            limits = getattr(component, 'config_limits', lambda: {})()
+            actions.append(ConfigAction(name, prefix, fields, limits))
             entries.append((name, component, actions))
         return entries
 
@@ -206,7 +207,7 @@ class TestApp(App):
             return
         if isinstance(action, ConfigAction):
             try:
-                editor = ConfigEditor(action.name, action.prefix, action.fields, self.config_path)
+                editor = ConfigEditor(action.name, action.prefix, action.fields, self.config_path, action.limits)
             except Exception as error:      # most likely a config file that is not valid YAML
                 self._write(f"Could not open the settings: {type(error).__name__}: {error}")
                 return

@@ -69,6 +69,9 @@ class GSBody(Animatronic):
     def config_fields(self):
         return CONFIG_FIELDS
 
+    def config_limits(self):
+        return LIMITS
+
     def animate(self, audio_data=None, duration=None):
         """
         Moves the body for as long as the audio lasts. audio_data is the result of audio.play_sequence,

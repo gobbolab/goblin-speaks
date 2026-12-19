@@ -214,3 +214,26 @@ async def test_a_config_file_that_is_not_yaml_is_a_log_line_not_a_crash(path):
         assert not isinstance(app.screen, ConfigEditor)
         log = "\n".join(line.text for line in app.query_one("#log").lines)
         assert "Could not open the settings" in log
+
+
+class Limited(Thing):
+    def config_limits(self):
+        return {"size": (0, 10, True)}
+
+
+@pytest.mark.asyncio
+async def test_the_editor_refuses_a_value_outside_its_limits(path):
+    text = path.read_text().replace("card_dispenser", "thing")
+    path.write_text(text)
+    app = TestApp(FakePlayer({"thing": Limited()}), config_path=path)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("enter", "enter")
+        await pilot.pause(0.2)
+        editor = app.screen
+        await pilot.press("enter")
+        editor.query_one("Input").value = "99"
+        await pilot.press("enter")
+        assert row_value(editor, "size") == "5  (default)"      # refused, not stored
+        editor.query_one("Input").value = "7"
+        await pilot.press("enter")
+        assert row_value(editor, "size") == "7"

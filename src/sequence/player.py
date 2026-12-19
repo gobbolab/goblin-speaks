@@ -94,7 +94,7 @@ class SequencePlayer:
         if not isinstance(args, dict):
             raise ValueError(f"Sequence step {label}: 'args' must be a map of names to values, got {args!r}")
         self._check_arguments(label, component_name, step['action'], getattr(component, step['action']), args)
-        self._check_references(list(args.values()), label, available)
+        self._check_references(args, label, available)
         output = step.get('output')
         return {output} if output else set()
 
@@ -127,6 +127,9 @@ class SequencePlayer:
                     f"Available here: {sorted(available)}")
         elif isinstance(value, list):
             for item in value:
+                self._check_references(item, label, available)
+        elif isinstance(value, dict):
+            for item in value.values():
                 self._check_references(item, label, available)
 
     def _run_step(self, step, outputs, label):
@@ -227,6 +230,8 @@ class SequencePlayer:
             return result
         if isinstance(value, list):
             return [self._resolve_value(v, outputs) for v in value]
+        if isinstance(value, dict):
+            return {key: self._resolve_value(v, outputs) for key, v in value.items()}
         return value
 
     @staticmethod

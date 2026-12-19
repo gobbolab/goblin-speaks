@@ -3,7 +3,7 @@ from config import Config
 from config_file import check_type
 
 
-def _bad_limit(value, spec):
+def bad_limit(value, spec):
     """What is wrong with value (a number, or a list of them) under spec = (low, high[, whole]), or None."""
     low, high, *rest = spec
     whole = bool(rest and rest[0])
@@ -32,7 +32,7 @@ def load_settings(prefix, fields, limits=None):
         value = config.get(f"{prefix}.{key}", default)
         problem = check_type(default, value)
         if problem is None and key in (limits or {}):
-            problem = _bad_limit(value, limits[key])
+            problem = bad_limit(value, limits[key])
         if problem:
             raise ValueError(f"Config setting {prefix}.{key}: {problem}, got {value!r}")
         values[key] = value

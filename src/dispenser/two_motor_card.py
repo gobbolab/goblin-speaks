@@ -305,6 +305,9 @@ class TwoMotorCardDispenser(Dispenser):
     def config_fields(self):
         return CONFIG_FIELDS
 
+    def config_limits(self):
+        return LIMITS
+
     def status(self):
         def motor(m):
             return 'running' if m.running else 'idle'

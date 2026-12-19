@@ -52,17 +52,20 @@ class ConfigFile:
         if self.path.exists():
             with open(self.path) as handle:
                 self.data = yaml.safe_load(handle) or {}
+        if not isinstance(self.data, dict):
+            raise ConfigWriteError(f"{self.path} must hold settings as name: value lines, "
+                                   f"not {type(self.data).__name__}. Fix the file by hand.")
         self.dirty = False
 
     def _section(self, prefix, create=False):
         node = self.data
         for part in prefix.split('.'):
-            if not isinstance(node, dict) or part not in node:
+            if not isinstance(node.get(part), dict):
                 if not create:
                     return {}
-                node[part] = {}
+                node[part] = {}         # also replaces a blank section, which YAML reads as null
             node = node[part]
-        return node if isinstance(node, dict) else {}
+        return node
 
     def values(self, prefix):
         return copy.deepcopy(self._section(prefix))

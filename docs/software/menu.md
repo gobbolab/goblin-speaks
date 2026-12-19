@@ -141,13 +141,13 @@ Every component ends with an **Edit Config** action. It opens a table of that co
 | s | Save to `/etc/goblin-speaks/config.yml` |
 | Esc | Close (press twice to discard unsaved changes) |
 
-- A value is rejected if its type does not match the default (a number where a list belongs, for example). Servo channels, pins, angles, pulse widths and distances are also held to sensible ranges. The same check runs when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
+- A value is rejected at the prompt if its type does not match the default (a number where a list belongs, for example), or if it is outside the built-in component's range (servo channels, pins, angles, pulse widths and distances). The same checks run when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
 - Saving **reloads the components** in the menu straight away: a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. If even that fails, the log says nothing is loaded; quit with `q`, fix the file and start the menu again. While it reloads, actions answer "Reloading the configuration; try again in a moment."
 - The background service is a separate process: run `goblin-speaks stop` then `goblin-speaks start` to apply a change there.
 - Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.
 - The package gives the `goblin` account the `/etc/goblin-speaks` folder and its `config.yml`, so the menu can save and keep a backup beside it. On a machine set up before that, a save is refused with a hint: run `sudo chown goblin /etc/goblin-speaks /etc/goblin-speaks/config.yml` once (installing an update does it too), or open the menu with `sudo`.
 - All built-in components list every setting with its default. A plugin shows the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
-- If the config file is not valid YAML, the editor does not open and the log says why.
+- If the config file is not valid YAML, or is not a set of `name: value` settings, the editor does not open and the log says why. A section left blank in the file (`audio_player:` with nothing under it) is filled in when you save.
 - Sequences and activators are edited in the file directly.
 
 ## Set Angles

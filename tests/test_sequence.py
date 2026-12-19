@@ -215,3 +215,14 @@ def test_shutdown_ends_a_running_sequence_after_its_current_step(capsys):
     assert "stopped early" in capsys.readouterr().out
     player.play("s")                                   # a stopped player starts nothing
     assert [name for name, _ in part.log] == ["animate"]
+
+
+def test_references_inside_a_nested_map_are_checked_and_resolved():
+    player, part = make_player([step("sounds", output="x"),
+                                step("animate", args={"duration": {"inner": ["$x"]}})])
+    seen = []
+    part.animate = lambda duration=0: seen.append(duration)
+    player.play("s")                      # the nested reference is replaced, not passed on as text
+    assert seen == [{"inner": [0.9]}]
+    with pytest.raises(ValueError, match="no earlier step"):
+        make_player([step("animate", args={"duration": {"inner": "$nope"}})])[0].play("s")

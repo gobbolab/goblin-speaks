@@ -6,6 +6,7 @@ from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widgets import DataTable, Footer, Input, Static
 
+from settings import bad_limit
 from config_file import ConfigFile, ConfigWriteError, check_type, parse_value, show_value
 
 HIDDEN = {'type', 'class'}      # these choose the component, so they are not edited here
@@ -28,8 +29,9 @@ class ConfigEditor(ModalScreen):
         Binding("escape", "close", "Close"),
     ]
 
-    def __init__(self, name, prefix, fields, path=None):
+    def __init__(self, name, prefix, fields, path=None, limits=None):
         super().__init__()
+        self.limits = limits or {}
         self.name_, self.prefix = name, prefix
         self.fields = {key: (default, text) for key, default, text in fields}
         self.order = [key for key, _, _ in fields]
@@ -153,6 +155,8 @@ class ConfigEditor(ModalScreen):
                 self._say(f"Could not read that value: {error}", error=True)
                 return
             problem = check_type(self.fields.get(self.target, (None, ""))[0], value)
+            if problem is None and self.target in self.limits:
+                problem = bad_limit(value, self.limits[self.target])
             if problem:
                 self._say(f"{self.target}: {problem}", error=True)
                 return

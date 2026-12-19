@@ -104,8 +104,9 @@ class AudioPlayer:
                 return 0.0
 
         duration = sound.get_length()
-        self._stopped.clear()
-        sound.play()
+        if block:
+            self._stopped.clear()       # only a call that waits needs it; a plain play must not cancel a stop
+        sound.play()                    # that another sound sequence is waiting on
         if block:
             self._stopped.wait(duration)
         return PlayedSequence(duration, {bank_name: 0.0},
