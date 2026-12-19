@@ -18,7 +18,7 @@ from .lip_sync_screen import LipSyncPicker
 from .mouth_screen import SoundPicker
 from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
-from .splash_screen import SplashScreen
+from .splash_screen import SplashScreen, summary_lines
 
 SEQUENCES = "Sequences"
 CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
@@ -130,8 +130,8 @@ class TestApp(App):
             lines = [line for line in lines if line.strip()]
             log = self._find("#log", RichLog)
             for line in lines:
-                log.write(line)                  # the loading output stays in the log after the splash closes
-            self.push_screen(SplashScreen(self.version, lines))
+                log.write(line)                  # the full loading output goes to the log; the splash only summarises
+            self.push_screen(SplashScreen(self.version, summary_lines(self.player)))
 
     def on_print(self, event: events.Print):
         text = event.text
