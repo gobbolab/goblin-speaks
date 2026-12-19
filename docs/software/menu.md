@@ -46,7 +46,7 @@ Activators under `activators` stay live while the menu is open, so a coin or but
 
 ### The log's opening
 
-The log opens with the logo and the version, then a short summary of what was loaded: the components and their classes, the sound files in each bank (and whether the bank makes mouth tracks), the activators and the sequences. Any error or warning printed while loading follows under **While loading**; the rest of the loading output is left out. The log opens scrolled to the logo; use `[` and `]` to read on.
+The log opens with the version, then a short summary of what was loaded: the components and their classes, the sound files in each bank (and whether the bank makes mouth tracks), the activators and the sequences. Any error or warning printed while loading follows under **While loading**; the rest of the loading output is left out. See [Scrolling the log](#scrolling-the-log) to read back through it.
 
 ## Keys
 
@@ -54,10 +54,15 @@ The log opens with the logo and the version, then a short summary of what was lo
 |---|---|
 | Up, Down | Move in the current list |
 | Enter | In Components: go to its actions. In Actions: run the highlighted one. On a running stoppable action: stop it |
-| Left, Right, Tab | Switch between the two lists |
+| Left, Right | Switch between the two lists |
+| Tab | Cycle Components, Actions, Log. With the log focused, Up, Down, Page Up and Page Down scroll it |
 | Esc | Stop the running action, and any sound that is playing |
-| `[` , `]` | Scroll the log up / down a page (Page Up and Page Down belong to the focused list) |
+| `[` , `]` | Scroll the log up / down a page, from any pane |
 | q | Quit. Stops the running action and any sound first |
+
+### Scrolling the log
+
+The log follows new output. To read back, press `[` from any pane (`]` goes forward), or press Tab until the Log border is highlighted and use the arrows, Page Up and Page Down. Left or Right returns to the lists.
 
 ## Running actions
 

@@ -1,7 +1,6 @@
 import pytest
 from textual.widgets import RichLog
 
-from terminal_helper import LOGO
 from tui import TestApp
 from tui.startup_summary import startup_lines, summary_lines
 
@@ -54,11 +53,10 @@ def test_the_summary_is_short_and_says_what_was_loaded():
     assert summary_lines(Player()) == SUMMARY
 
 
-def test_the_opening_lines_start_with_the_logo_and_only_keep_loading_problems():
+def test_the_opening_lines_have_the_version_and_only_keep_loading_problems():
     loading = "Loading sounds from /x...\n  Loaded: a.mp3\n  Error loading b.mp3: bad header\nCreating component 'body'\n"
     lines = startup_lines(Player(), "v1.2", loading)
-    assert lines[:len(LOGO.strip("\n").splitlines())] == LOGO.strip("\n").splitlines()
-    assert "Penny Arcade Framework - v1.2" in lines[8].strip() or any("v1.2" in l for l in lines[:12])
+    assert "v1.2" in lines[0]
     assert lines[lines.index("Components (2)"):][:len(SUMMARY)] == SUMMARY
     assert lines[-2:] == ["While loading:", "    Error loading b.mp3: bad header"]
     assert "Loaded: a.mp3" not in "".join(lines)
@@ -66,20 +64,26 @@ def test_the_opening_lines_start_with_the_logo_and_only_keep_loading_problems():
 
 
 @pytest.mark.asyncio
-async def test_the_log_opens_with_the_logo_and_the_summary_and_page_keys_scroll_it():
+async def test_the_log_opens_with_the_summary_and_page_keys_scroll_it():
     app = TestApp(Player(), "v1.2", startup_output="")
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(0.2)
         shown = lines_of(app)
-        assert shown[1].strip() == LOGO.strip("\n").splitlines()[1].strip()
+        assert "v1.2" in shown[0]
         assert "Components (2)" in shown
-        assert app.query_one("#log", RichLog).scroll_y == 0           # opened on the logo
-        await pilot.press("]")
-        await pilot.pause(0.1)
-        assert app.query_one("#log", RichLog).scroll_y > 0
+        log = app.query_one("#log", RichLog)
+        bottom = log.scroll_y
+        assert bottom > 0                                  # the summary is taller than the log
         await pilot.press("[")
         await pilot.pause(0.1)
-        assert app.query_one("#log", RichLog).scroll_y == 0
+        assert log.scroll_y < bottom
+        await pilot.press("]")
+        await pilot.pause(0.1)
+        assert log.scroll_y == bottom
+        await pilot.press("tab", "tab")                    # components -> actions -> log
+        await pilot.press("up")
+        await pilot.pause(0.1)
+        assert log.has_focus and log.scroll_y < bottom
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,4 @@
-"""What the menu's log opens with: the logo, the version and what was loaded."""
-from terminal_helper import LOGO
-
+"""What the menu's log opens with: the version and what was loaded."""
 
 def summary_lines(player):
     """A short account of what was loaded, from the player itself."""
@@ -27,11 +25,9 @@ PROBLEM_WORDS = ("error", "warning", "failed", "not found", "could not")
 
 
 def startup_lines(player, version, loading_output=""):
-    """What the log opens with: the logo, the version, a short account of what was loaded, and any line the
+    """What the log opens with: the version, a short account of what was loaded, and any line the
     components printed while loading that looks like a problem. The rest of the loading output is left out."""
-    lines = LOGO.strip("\n").splitlines()
-    lines.append(f"    Penny Arcade Framework - {version}".rstrip(" -"))
-    lines += [""] + summary_lines(player)
+    lines = [f"Goblin Speaks {version}".strip(), ""] + summary_lines(player)
     problems = [line.rstrip() for line in loading_output.splitlines()
                 if any(word in line.lower() for word in PROBLEM_WORDS)]
     if problems:

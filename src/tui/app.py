@@ -43,16 +43,16 @@ class TestApp(App):
     #actions { height: 1fr; border: round $primary; }
     #status { height: 3; border: round $secondary; padding: 0 1; }
     #log { height: 12; border: round $secondary; }
-    OptionList:focus { border: round $accent; }
+    OptionList:focus, RichLog:focus { border: round $accent; }
     """
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("escape", "stop", "Stop"),
         Binding("left", "pane('components')", "Components"),
         Binding("right", "pane('actions')", "Actions"),
-        Binding("tab", "toggle_pane", "Switch pane", show=False),
-        Binding("[", "scroll_log('up')", "Log up"),        # Page Up/Down belong to the focused list
-        Binding("]", "scroll_log('down')", "Log down"),
+        Binding("tab", "next_pane", "Next pane", show=False),
+        Binding("[", "scroll_log('up')", "Log up"),        # work from any pane; with the log focused
+        Binding("]", "scroll_log('down')", "Log down"),    # the arrows and Page Up/Down scroll it too
     ]
 
     def get_driver_class(self):
@@ -131,10 +131,8 @@ class TestApp(App):
         self.set_interval(0.5, self._refresh_status)
         if self._startup_output is not None:
             log = self._find("#log", RichLog)
-            log.auto_scroll = False             # open on the logo; Page Down reads on
             for line in startup_lines(self.player, self.version, self._startup_output):
                 log.write(line)
-            self.set_timer(0.3, lambda: setattr(log, "auto_scroll", True))
 
     def on_print(self, event: events.Print):
         text = event.text
@@ -412,11 +410,12 @@ class TestApp(App):
             self._write(f"'{self._current.label}' cannot be interrupted; it will finish on its own.")
 
     def action_pane(self, name):
-        self._find(f"#{name}", OptionList).focus()
+        self._find(f"#{name}").focus()
 
-    def action_toggle_pane(self):
-        target = "actions" if self._find("#components").has_focus else "components"
-        self.action_pane(target)
+    def action_next_pane(self):
+        order = ["components", "actions", "log"]
+        current = next((n for n in order if self._find(f"#{n}").has_focus), "log")
+        self.action_pane(order[(order.index(current) + 1) % len(order)])
 
     async def action_quit(self):
         self._stop.set()
