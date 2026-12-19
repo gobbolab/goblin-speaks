@@ -28,7 +28,7 @@ class SplashScreen(ModalScreen):
             yield Static(LOGO.strip("\n"), id="logo")
             yield Static(f"Penny Arcade Framework - {self.version}".rstrip(" -"), id="tagline")
             yield RichLog(id="loading", wrap=True, markup=False)
-            yield Static("Press any key to continue", id="continue")
+            yield Static("Up/Down scroll   Any other key continues", id="continue")
 
     def on_mount(self):
         log = self.query_one("#loading", RichLog)
@@ -37,9 +37,16 @@ class SplashScreen(ModalScreen):
             log.write(line)
         log.scroll_end(animate=False)
 
+    SCROLL_KEYS = {"up": "scroll_up", "down": "scroll_down", "pageup": "scroll_page_up",
+                   "pagedown": "scroll_page_down", "home": "scroll_home", "end": "scroll_end"}
+
     def on_key(self, event):
         event.stop()
-        self.dismiss()
+        scroll = self.SCROLL_KEYS.get(event.key)
+        if scroll:                       # scrolling the loading output must not close the screen
+            getattr(self.query_one("#loading", RichLog), scroll)(animate=False)
+        else:
+            self.dismiss()
 
     def action_close(self):
         self.dismiss()

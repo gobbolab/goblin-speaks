@@ -50,3 +50,20 @@ async def test_without_startup_output_there_is_no_splash():
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(0.1)
         assert not isinstance(app.screen, SplashScreen)
+
+
+@pytest.mark.asyncio
+async def test_scroll_keys_scroll_the_loading_output_and_do_not_close_the_splash():
+    app = TestApp(Player(), "v", startup_output="\n".join(f"line {n}" for n in range(100)))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.pause(0.1)
+        log = app.screen.query_one("#loading", RichLog)
+        bottom = log.scroll_y
+        assert bottom > 0
+        await pilot.press("up", "pageup", "home")
+        assert isinstance(app.screen, SplashScreen) and log.scroll_y == 0
+        await pilot.press("pagedown", "down", "end")
+        assert isinstance(app.screen, SplashScreen) and log.scroll_y == bottom
+        await pilot.press("enter")
+        await pilot.pause(0.1)
+        assert not isinstance(app.screen, SplashScreen)
