@@ -42,7 +42,7 @@ Both work as the `goblin` user. From another account they use `sudo`, which may 
 
 ### `menu`
 
-Opens the test screen, a full-screen console built from your config:
+Opens the test screen, a full-screen console built from your config. It starts with a splash screen: the logo, the version and everything the components printed while they loaded (the same lines are kept in the log). Press any key to go on.
 
 ```
 ┌ Components ───────┐┌ Actions ───────────────────────────────┐

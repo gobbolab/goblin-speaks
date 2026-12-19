@@ -1,3 +1,4 @@
+import pytest
 import subprocess
 import sys
 import types
@@ -133,3 +134,27 @@ def test_the_menu_does_not_ask_for_the_mouse_unless_told_to(monkeypatch):
     main._run_menu(object(), plain=False)
     main._run_menu(object(), plain=False, mouse=True)
     assert seen == [False, True]
+
+
+def test_the_menu_hands_what_loading_printed_to_the_screen(monkeypatch):
+    import main
+    got = {}
+
+    class Screen:
+        def __init__(self, *args, **kwargs): got.update(kwargs)
+        def stop_running(self): pass
+        def run(self, mouse=True): pass
+    import tui
+    monkeypatch.setattr(tui, "TestApp", Screen)
+    monkeypatch.setattr(main.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(main.sys.stdout, "isatty", lambda: True)
+
+    def load():
+        print("Creating component 'body'")
+        return type("P", (), {"shutdown": lambda self: None})()
+    monkeypatch.setattr(main, "load_player", load)
+    monkeypatch.setattr(main, "_players", [type("P", (), {"shutdown": lambda self: None})()])
+    monkeypatch.setattr(main, "_reset_terminal", lambda: None)
+    with pytest.raises(SystemExit):
+        main.menu(plain=False, mouse=False)
+    assert got["startup_output"] == "Creating component 'body'\n"

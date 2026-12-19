@@ -17,6 +17,7 @@ from .config_editor import ConfigEditor
 from .mouth_screen import SoundPicker
 from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
+from .splash_screen import SplashScreen
 
 SEQUENCES = "Sequences"
 CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
@@ -68,8 +69,10 @@ class TestApp(App):
                 return result
         return NoFocusReports
 
-    def __init__(self, player, version="", config_path=None, reloader=None):
+    def __init__(self, player, version="", config_path=None, reloader=None, startup_output=None):
         super().__init__()
+        self.version = version
+        self._startup_output = startup_output   # what was printed while loading; None means no splash screen
         self.config_path = config_path
         self._reloader = reloader        # reloader(old_player) -> new player, rebuilt from the saved config
         self._reloading = False
@@ -121,6 +124,13 @@ class TestApp(App):
         if self._entries:
             components.highlighted = 0
         self.set_interval(0.5, self._refresh_status)
+        if self._startup_output is not None:
+            lines = [line.rstrip() for line in self._startup_output.splitlines()]
+            lines = [line for line in lines if line.strip()]
+            log = self._find("#log", RichLog)
+            for line in lines:
+                log.write(line)                  # the loading output stays in the log after the splash closes
+            self.push_screen(SplashScreen(self.version, lines))
 
     def on_print(self, event: events.Print):
         text = event.text

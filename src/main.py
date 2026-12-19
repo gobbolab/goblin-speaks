@@ -1,4 +1,6 @@
+import contextlib
 import errno
+import io
 import os
 import signal
 import threading
@@ -89,9 +91,22 @@ def menu(plain: bool = typer.Option(False, "--plain", help="Use the numbered tex
                                     "drops, the terminal may then fill with mouse codes until you type 'reset'.")):
     """Test components and play sequences."""
     _exit_on_signals()
-    player = _load_player_or_explain()
+    fullscreen = _fullscreen_wanted(plain)
+    if fullscreen:
+        # what the components print while loading goes to the opening screen and the log, not under the screen
+        loading = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(loading), contextlib.redirect_stderr(loading):
+                player = _load_player_or_explain()
+        except BaseException:
+            sys.stdout.write(loading.getvalue())
+            raise
+        startup_output = loading.getvalue()
+    else:
+        player = _load_player_or_explain()
+        startup_output = None
     try:
-        _run_menu(player, plain, mouse)
+        _run_menu(player, plain, mouse, startup_output)
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
@@ -116,18 +131,23 @@ def _reset_terminal(stream=None):
         pass
 
 
-def _run_menu(player, plain, mouse=False):
-    # the full-screen menu needs a real terminal; pipes and a missing library get the numbered one
-    if not plain and sys.stdin.isatty() and sys.stdout.isatty():
+def _fullscreen_wanted(plain):
+    """The full-screen menu needs a real terminal; pipes get the numbered one."""
+    return not plain and sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def _run_menu(player, plain, mouse=False, startup_output=None):
+    if _fullscreen_wanted(plain):
         # Without the mouse and the enhanced keyboard mode, a dropped connection leaves much less to go
         # wrong in the terminal: it can only be put right by the program, which is no longer there.
         os.environ.setdefault("TEXTUAL_DISABLE_KITTY_KEY", "1")
         try:
             from tui import TestApp
         except ImportError as error:
+            print(startup_output or "", end="")
             print(f"Full-screen menu unavailable ({error}); using the numbered menu.")
         else:
-            screen = TestApp(player, __version__, reloader=reload_player)
+            screen = TestApp(player, __version__, reloader=reload_player, startup_output=startup_output)
             _stop_hooks.append(screen.stop_running)
             screen.run(mouse=mouse)
             return
