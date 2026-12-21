@@ -86,7 +86,6 @@ One **Play *name*** action per sequence in the config.
 
 | Action | What it does |
 |---|---|
-| Play *bank* (N sounds) | Plays the next sound of that bank, following the bank's mode (`sequential` or `random`). One action per bank. |
 | Browse Sounds | Opens the [sound browser](#browse-sounds): pick a bank, then play any sound in it. Only shown when there is at least one bank. |
 | Edit Mouth Movements | Opens the [mouth movement screens](#edit-mouth-movements). Only shown when there is at least one bank. |
 | Edit Config | Edits the `audio_player` settings. |
