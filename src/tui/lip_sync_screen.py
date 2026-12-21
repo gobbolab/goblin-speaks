@@ -1,4 +1,5 @@
-"""Pick sounds to lip-sync: first a bank, then one of the sounds in it. Stays open so that several can be tried."""
+"""Pick sounds: first a bank, then one of the sounds in it. Stays open so that several can be tried.
+For lip-sync it offers only the banks that make mouth tracks; for browsing, every bank."""
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -24,9 +25,10 @@ class LipSyncPicker(ModalScreen):
         Binding("q", "close", "Close"),
     ]
 
-    def __init__(self, audio, choose=None):
+    def __init__(self, audio, choose=None, lip_sync=True):
         super().__init__()
-        self.audio, self.choose = audio, choose
+        self.audio, self.choose, self.lip_sync = audio, choose, lip_sync
+        self.heading = "Lip-Sync" if lip_sync else "Sounds"
         self.bank = None            # None while choosing a bank
         self.names = []             # what each row of the list stands for
 
@@ -41,8 +43,9 @@ class LipSyncPicker(ModalScreen):
         self.query_one(OptionList).focus()
 
     def _banks(self):
-        """Only the banks that make mouth tracks; the others have nothing to lip-sync."""
-        return [name for name in self.audio.bank_names if self.audio.bank(name).makes_mouth_tracks]
+        """For lip-sync only the banks that make mouth tracks; the others have nothing to lip-sync."""
+        return [name for name in self.audio.bank_names
+                if not self.lip_sync or self.audio.bank(name).makes_mouth_tracks]
 
     def _fill(self, keep=0):
         sounds = self.query_one(OptionList)
@@ -50,20 +53,25 @@ class LipSyncPicker(ModalScreen):
         options = []
         if self.bank is None:
             self.names = self._banks()
-            title.update("Lip-Sync: choose a sound bank")
+            title.update(f"{self.heading}: choose a sound bank")
             for name in self.names:
                 options.append(Option(f"{name}   ({len(self.audio.bank(name))} sounds)"))
-            message.update("Enter opens the bank. Esc or q closes." if options else
-                           "No sound bank makes mouth tracks. Turn it on for a bank with Edit Mouth Movements "
-                           "(g), or set mouth_tracks: true for it in the config.")
+            none = ("No sound bank makes mouth tracks. Turn it on for a bank with Edit Mouth Movements "
+                    "(g), or set mouth_tracks: true for it in the config.") if self.lip_sync else \
+                "There are no sound banks in the config."
+            message.update("Enter opens the bank. Esc or q closes." if options else none)
         else:
             bank = self.audio.bank(self.bank)
             self.names = [file[0] for file in bank.files]
-            title.update(f"Lip-Sync: {self.bank}")
+            title.update(f"{self.heading}: {self.bank}")
             for file in bank.files:
-                has = "track" if bank.mouth_levels(file[2]) is not None else "no track (the mouth will flap)"
+                if self.lip_sync:
+                    has = "track" if bank.mouth_levels(file[2]) is not None else "no track (the mouth will flap)"
+                else:
+                    has = f"{file[2].get_length():.1f} s"
                 options.append(Option(Text.assemble(f"{file[0]}  ", (has, "dim"))))
-            message.update("Enter plays the sound and moves the mouth; pick another when it ends. "
+            plays = "plays the sound and moves the mouth" if self.lip_sync else "plays the sound"
+            message.update(f"Enter {plays}; pick another when it ends. "
                            "Esc stops the sound, or goes back to the banks. q closes." if options
                            else "This bank has no sounds.")
         sounds.clear_options()

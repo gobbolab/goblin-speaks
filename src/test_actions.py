@@ -52,6 +52,10 @@ class LipSyncAction(Action):
         self.audio, self.play = audio, play
 
 
+class BrowseSoundsAction(LipSyncAction):
+    """The sound picker over every bank, then play(bank, file name) for each sound chosen. No mouth involved."""
+
+
 def actions_for(component, components=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 

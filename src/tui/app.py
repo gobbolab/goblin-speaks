@@ -13,7 +13,7 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import Action, AdjustAction, LipSyncAction, MouthEditorAction, actions_for, status_of
+from test_actions import Action, AdjustAction, BrowseSoundsAction, LipSyncAction, MouthEditorAction, actions_for, status_of
 from .config_editor import ConfigEditor
 from .lip_sync_screen import LipSyncPicker
 from .mouth_screen import SoundPicker
@@ -236,7 +236,9 @@ class TestApp(App):
             return
 
         if isinstance(action, LipSyncAction):
-            self.push_screen(LipSyncPicker(action.audio, lambda bank, file: self._lip_sync_chosen(action, (bank, file))))
+            browsing = isinstance(action, BrowseSoundsAction)
+            self.push_screen(LipSyncPicker(action.audio, lambda bank, file: self._lip_sync_chosen(action, (bank, file)),
+                                           lip_sync=not browsing))
             return
 
         if isinstance(action, AdjustAction):
@@ -283,7 +285,8 @@ class TestApp(App):
         if choice is None:
             return
         bank, file = choice
-        self._activate(Action(f"Lip-Sync: {bank} / {file}", lambda: action.play(bank, file)))
+        label = "Play" if isinstance(action, BrowseSoundsAction) else "Lip-Sync"
+        self._activate(Action(f"{label}: {bank} / {file}", lambda: action.play(bank, file)))
 
     def _mouth_angles(self):
         """(closed, open) of the first component with a mouth, so the editor can show degrees, else None."""

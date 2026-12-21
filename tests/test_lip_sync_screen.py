@@ -131,3 +131,37 @@ async def test_going_back_keeps_the_bank_highlighted_and_no_banks_says_why():
         await pilot.pause(0.1)
         assert isinstance(app.screen, LipSyncPicker)
         assert "No sound bank makes mouth tracks" in str(app.screen.query_one("#message").render())
+
+
+class Clip:
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+    def get_length(self):
+        return self.seconds
+
+
+@pytest.mark.asyncio
+async def test_browsing_sounds_lists_every_bank_with_lengths_and_plays_each_pick():
+    from test_actions import BrowseSoundsAction
+    audio = Audio()
+    audio._banks["pre"].files = [("a.mp3", "/a", Clip(3.25)), ("b.flac", "/b", Clip(1.0))]
+    audio._banks["music"].files = [("song.mp3", "/s", Clip(60.0))]
+    played = []
+
+    class Component:
+        def test_actions(self):
+            return [BrowseSoundsAction("Browse Sounds", audio, lambda bank, file: played.append((bank, file)))]
+
+    app = TestApp(type("P", (), {"sequence_names": [], "components": {"audio": Component()}})(), "v")
+    async with app.run_test(size=(100, 40)) as pilot:
+        await open_picker(pilot, app)
+        title, rows = prompts(app)
+        assert title.startswith("Sounds") and [r.split()[0] for r in rows] == ["pre", "music", "post"]   # music too
+        await pilot.press("down", "enter")                            # into 'music'
+        assert prompts(app)[1] == ["song.mp3  60.0 s"]
+        await pilot.press("enter")
+        await pilot.pause(0.3)
+        assert played == [("music", "song.mp3")] and isinstance(app.screen, LipSyncPicker)
+        log = "\n".join(line.text for line in app.query_one("#log", RichLog).lines)
+        assert "> Play: music / song.mp3" in log

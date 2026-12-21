@@ -122,10 +122,13 @@ class AudioPlayer:
 
     def test_actions(self):
         """One entry per sound bank, for the test screen."""
-        from test_actions import Action, MouthEditorAction
+        from test_actions import Action, BrowseSoundsAction, MouthEditorAction
         plays = [Action(f"Play {name} ({len(self._banks[name])} sounds)", lambda n=name: self.play(n))
                  for name in self._banks]
-        return plays + ([MouthEditorAction(self)] if self._banks else [])
+        if not self._banks:
+            return plays
+        browse = BrowseSoundsAction("Browse Sounds", self, lambda bank, file: self.play(bank, file, block=True))
+        return plays + [browse, MouthEditorAction(self)]
 
     def play_sequence(self, sound_types: list[str], block: bool = False) -> float:
         """

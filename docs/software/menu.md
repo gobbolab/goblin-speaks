@@ -74,7 +74,7 @@ Selecting an action runs it in the background, writes `> name` to the log and `<
 - **Esc also silences the audio**, whether or not an action is running.
 - **Play actions** under **Sequences** run the whole sequence, exactly as an activator would, and obey the [one sequence at a time](configuration.md#sequences) rule.
 - **Interactive actions.** A component that only has the older `test()` method gets one **Run test** action. The screen steps aside while it asks its questions in the terminal, then comes back. Ctrl+C or end of input there logs "Stopped.".
-- **Screens.** Some actions open a full screen instead of running: Edit Config, Edit Mouth Movements, Lip-Sync and the Set Angles screens, described below.
+- **Screens.** Some actions open a full screen instead of running: Edit Config, Browse Sounds, Edit Mouth Movements, Lip-Sync and the Set Angles screens, described below.
 
 ## Actions by component
 
@@ -87,6 +87,7 @@ One **Play *name*** action per sequence in the config.
 | Action | What it does |
 |---|---|
 | Play *bank* (N sounds) | Plays the next sound of that bank, following the bank's mode (`sequential` or `random`). One action per bank. |
+| Browse Sounds | Opens the [sound browser](#browse-sounds): pick a bank, then play any sound in it. Only shown when there is at least one bank. |
 | Edit Mouth Movements | Opens the [mouth movement screens](#edit-mouth-movements). Only shown when there is at least one bank. |
 | Edit Config | Edits the `audio_player` settings. |
 
@@ -169,6 +170,10 @@ Set Mouth Angles and Set Arm Angles open a screen that names the servo and the c
 - Enter writes the marked values under the component in the config the same way Edit Config does (file rewritten without comments, previous copy kept as `config.yml.bak`), then reloads the components so the new angles are in use at once. The servo stays where you left it. The log lists what was saved next to the old values.
 - Without saving, the log lists the angles you marked ("Not saved"). If the file cannot be written, the log says why and lists the values so you can enter them by hand.
 - Take care not to push a servo against its stop, which can strain it; approach each limit in single degrees.
+
+## Browse Sounds
+
+Under **audio**. Opens the same picker as Lip-Sync, with every bank (not only those that make mouth tracks) and, for each sound, its length in seconds. Enter on a bank opens it; Enter on a sound plays it, as an action named **Play: *bank* / *sound*** in the log. The picker stays open above the log, so you can listen to the sounds one after another. The keys are the same as in [Lip-Sync](#lip-sync): Esc stops the sound that is playing, then goes back from a bank to the bank list, then closes; `q` closes. The mouth does not move.
 
 ## Lip-Sync
 
