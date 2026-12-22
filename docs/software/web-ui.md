@@ -8,19 +8,21 @@ description: Control and set up the machine from a browser on the local network.
 
 While the machine runs, it also serves a web page on port 8080. Open `http://<the machine's address>:8080` from a phone or laptop on the same network. The address is printed in the log when the machine starts (`Web page: http://192.168.1.50:8080 ...`), and `http://<hostname>.local:8080` usually works too.
 
-The page does what the [menu](menu.md) does, without an SSH session, plus the play counts, backups and updates:
+The page does what the [menu](menu.md) does, without an SSH session, plus the play counts, backups and updates.
+
+
+The sidebar lists the same things as the menu, plus the tools. On a phone it folds away behind the ☰ button. A red **Stop** button is always at the top, whichever page you are on.
 
 | Page | What it does |
 | --- | --- |
-| **Control** | Play a sequence, run a component's test actions, **Stop**, see each component's status, the play counts (today, 7 days, total, since the last refill) and **Mark refill**. Servo angles (arm, mouth) are set with a slider and mark buttons, and settings of each component are a form. |
-| **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
+| **Dashboard** | Play a sequence with one tap, see the play counts (today, 7 days, total, since the last refill), **Mark refill**, and jump to any component with its live status. |
+| **Each component** (card dispenser, audio, …) | Its status, its test actions with **Run** and **Stop**, **Adjust…** for servo angles (a slider, step buttons and mark buttons), and its settings as a form with changed values highlighted. **Save and reload** keeps your comments. |
 | **Sounds** | Every bank and sound: play, lip-sync, download, upload a new one, and edit a sound's mouth track by dragging across its bars. |
+| **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
 | **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine or an uploaded file. |
 | **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
 
-If the config is changed by something else while you have it open (the menu, an editor over SSH, another browser), saving is refused with a message instead of overwriting that change; open it again and redo yours. The same rule applies to the menu's settings editor.
-
-The log at the bottom of the page is the machine's own output, live. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
+The log drawer at the bottom of every page is the machine's own output, live; it can be made taller or hidden. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
 
 ## Passwords and the network
 
