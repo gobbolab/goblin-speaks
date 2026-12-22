@@ -624,3 +624,27 @@ def test_editing_the_raw_config_after_another_change_is_refused(server, machine)
                            {"text": "config_version: 1\nsequences: {}\n", "stamp": first["stamp"]})
     assert status == 409 and "changed by someone else" in data["error"]
     assert "edited by hand" in machine["path"].read_text()
+
+
+def test_display_names(server, machine):
+    from web.controller import tidy_name
+    assert tidy_name("card_dispenser") == "Card Dispenser" and tidy_name("gs_body") == "Gs Body" and tidy_name("LED_strip") == "LED Strip"
+    titles = {e["name"]: e["title"] for e in call(server, "GET", "/api/state")[1]["entries"]}
+    assert titles == {"Sequences": "Sequences", "thing": "Thing"}
+    rows = {r["key"]: r for r in call(server, "GET", "/api/config/component/thing")[1]["settings"]}
+    assert rows["display_name"]["default"] == "Thing" and not rows["display_name"]["set"]
+    assert call(server, "PUT", "/api/config/component/thing", {"values": {"display_name": "Left Thing"}})[0] == 200
+    assert "display_name: Left Thing" in machine["path"].read_text()
+    import yaml
+    config.Config._instance._config = {**yaml.safe_load(machine["path"].read_text()), "web": {}}    # what a reload does
+    assert {e["name"]: e["title"] for e in call(server, "GET", "/api/state")[1]["entries"]}["thing"] == "Left Thing"
+    call(server, "PUT", "/api/config/component/thing", {"values": {"display_name": "  "}})
+    assert "display_name" not in machine["path"].read_text()
+
+
+def test_display_name_passes_the_config_check():
+    from config_check import check_data
+    dispenser = {"type": "dispenser", "class": "two_motor_card"}
+    findings = check_data({"config_version": 1, "components": {"d": {**dispenser, "display_name": "Left"}}})
+    assert not [f for f in findings if "display_name" in f.path]
+    assert any("display_name" in f.path for f in check_data({"config_version": 1, "components": {"d": {**dispenser, "display_name": 5}}}))

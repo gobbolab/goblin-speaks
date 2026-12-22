@@ -93,6 +93,16 @@ components:
 | `class` | Yes | The specific implementation class to instantiate. |
 | *(other keys)* | No | Component-specific settings passed through to the implementation. |
 
+### Component Display Name
+
+Every component, and `audio_player`, accepts an optional `display_name` (text). It is the name shown in the menu and web page. Without it the name is tidied: `card_dispenser` is shown as `Card Dispenser`.
+
+```yaml
+components:
+  card_dispenser:
+    display_name: Left Card Dispenser
+```
+
 ### Component Types
 
 | Type | Description | Available Classes |

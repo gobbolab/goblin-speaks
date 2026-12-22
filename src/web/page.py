@@ -24,9 +24,9 @@ PAGE = """<!DOCTYPE html>
       <button id="stop" class="danger">■ Stop</button>
     </div>
     <main id="view"></main>
+    <div id="drawer"><div id="drawbar"><span id="drawlabel">Log</span><span class="row"><button id="logtall" class="ghost small">Taller</button><button id="logmin" class="ghost small">Hide / show</button></span></div><div id="log"></div></div>
   </div>
 </div>
-<div id="drawer"><div id="drawbar"><span id="drawlabel">Log</span><span class="row"><button id="logtall" class="ghost small">Taller</button><button id="logmin" class="ghost small">Hide / show</button></span></div><div id="log"></div></div>
 <div id="toasts"></div><div id="modal"></div>
 <script>""" + JS + """</script></body></html>
 """

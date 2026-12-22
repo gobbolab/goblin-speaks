@@ -18,7 +18,7 @@ from settings import bad_limit
 ERROR, WARNING = "error", "warning"
 
 TOP_LEVEL = ("config_version", "components", "activators", "sequences", "audio_player", "update", "plugins", "web")
-AUDIO_PLAYER_KEYS = ("sounds_dir", "sound_banks", "mouth_tracks")
+AUDIO_PLAYER_KEYS = ("sounds_dir", "sound_banks", "mouth_tracks", "display_name")
 BANK_KEYS = ("mode", "mouth_tracks")
 SOUND_SUFFIXES = ('.mp3', '.wav', '.flac')
 KINDS = ("animatronic", "dispenser", "activator")
@@ -152,11 +152,13 @@ def _check_version(data, findings):
 def _check_settings(path, spec, settings, findings, extra_known=()):
     if spec.fields is None:
         return
-    known = set(spec.defaults) | {"type", "class"} | set(extra_known)
+    known = set(spec.defaults) | {"type", "class", "display_name"} | set(extra_known)
     for key in settings:
         if key not in known:
             findings.append(Finding(WARNING, f"{path}.{key}", "is not a setting of this component, and is ignored",
                                     _suggest(key, spec.defaults)))
+    if "display_name" in settings and not isinstance(settings["display_name"], str):
+        findings.append(Finding(ERROR, f"{path}.display_name", "must be text, the name shown in the web page"))
     for key, default, _ in spec.fields:
         value = settings.get(key)
         if value is None:

@@ -22,7 +22,9 @@ The sidebar lists the same things as the menu, plus the tools. On a phone it fol
 | **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine or an uploaded file. |
 | **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
 
-The log drawer at the bottom of every page is the machine's own output, live; it can be made taller or hidden. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
+Actions are listed by short names (`Beam Check`, not its longer description); ones that keep going show *until stopped*. Components are shown by a friendly name: `card_dispenser` becomes **Card Dispenser**. To use your own (for example to tell two card dispensers apart), set `display_name` on the component, either in its **Settings** or in the config. The same name is used in the menu.
+
+The log at the bottom third of every page is the machine's own output, live; it can be made taller or hidden. Action and settings lists scroll on their own, so the log is always in view. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
 
 ## Passwords and the network
 

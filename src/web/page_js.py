@@ -56,7 +56,7 @@ function drawNav() {
   const item = (label, path, on, running) => h("button", { class: "navitem" + (on ? " on" : ""), on: { click: () => { $("#side").className = ""; go(path); } } }, h("span", {}, label), running ? h("span", { class: "dot run" }) : null);
   nav.append(item("Dashboard", "", r.page === "dashboard"));
   nav.append(h("div", { class: "group" }, "Components"));
-  for (const e of components()) nav.append(item(e.name, "c/" + enc(e.name), r.page === "c" && r.arg === e.name, S.busy && e.actions.some((a) => a.label === S.busy)));
+  for (const e of components()) nav.append(item(e.title || e.name, "c/" + enc(e.name), r.page === "c" && r.arg === e.name, S.busy && e.actions.some((a) => a.label === S.busy)));
   nav.append(h("div", { class: "group" }, "Tools"));
   for (const [id, label] of TOOLS) nav.append(item(label, id, r.page === id));
   if (session.auth === "password") nav.append(h("div", { class: "group" }, "Session"), h("button", { class: "navitem", on: { click: async () => { await api("POST", "logout"); location.reload(); } } }, "Log out"));
@@ -64,7 +64,7 @@ function drawNav() {
 function drawTop() {
   const pill = $("#pill"), busy = S.busy || S.playing || S.reloading;
   pill.className = busy ? "busy" : "idle";
-  pill.replaceChildren(h("span", { class: "dot" }), S.reloading ? "Reloading…" : S.busy ? "Running: " + S.busy : S.playing ? "Playing: " + S.playing : "Idle");
+  pill.replaceChildren(h("span", { class: "dot" }), S.reloading ? "Reloading…" : S.busy ? "Running: " + shortLabel(S.busy) : S.playing ? "Playing: " + S.playing : "Idle");
 }
 async function poll() {
   try {
@@ -78,9 +78,12 @@ async function poll() {
 async function render() {
   const id = ++renderId, view = $("#view"), r = route();
   onState = null; drawNav();
-  const titles = { dashboard: "Dashboard", c: r.arg, sounds: "Sounds", config: "Config file", backups: "Backups", updates: "Updates" };
+  const cur = components().find((e) => e.name === r.arg);
+  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sounds", config: "Config file", backups: "Backups", updates: "Updates" };
   document.title = (titles[r.page] || "Goblin Speaks") + " · Goblin Speaks";
-  $("#title").textContent = titles[r.page] || "";
+  $("#title").textContent = "";
+  $("#drawer").style.display = r.page === "sounds" ? "none" : "";
+  $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config") ? "pane" : "";
   try {
     const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
     if (id === renderId) view.replaceChildren(content);
@@ -100,76 +103,74 @@ function showLogin() {
 // ---------- dashboard ----------
 async function dashboardView() {
   const seq = (S.entries || []).find((e) => e.name === "Sequences");
-  const stats = h("div", {});
-  const seqBox = h("div", { class: "card" });
-  const compBox = h("div", {});
-  const drawSeq = () => {
-    seqBox.replaceChildren(h("div", { class: "head" }, h("h3", { style: "margin:0" }, "Play a sequence"), S.playing ? h("span", { class: "badge run" }, "playing " + S.playing) : null),
-      seq ? h("div", { class: "grid" }, seq.actions.map((a, i) => h("button", { class: "big" + (S.playing && a.label === "Play " + S.playing ? " primary" : ""), on: { click: () => guard(async () => { await api("POST", "run", { entry: "Sequences", index: i }); setTimeout(poll, 300); }) } }, "▶  " + a.label.replace(/^Play /, ""))))
-          : h("div", { class: "muted" }, "No sequences are configured."));
-  };
-  const drawComps = () => compBox.replaceChildren(h("h3", {}, "Components"), h("div", { class: "grid" }, components().map((e) => h("button", { class: "linkcard", on: { click: () => go("c/" + enc(e.name)) } }, h("div", { class: "t" }, e.name), h("div", { class: "s" }, e.status || (e.actions.length + " actions"))))));
+  const stats = h("div", { class: "card" }), seqBox = h("div", { class: "card" }), list = h("div", { class: "scroll" });
+  const drawSeq = () => seqBox.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Play a sequence"), S.playing ? h("span", { class: "badge run" }, "playing " + S.playing) : null),
+    h("div", { class: "body row" }, seq && seq.actions.length ? seq.actions.map((a, i) => h("button", { class: "lg" + (S.playing && a.label === "Play " + S.playing ? " primary" : ""), on: { click: () => guard(async () => { await api("POST", "run", { entry: "Sequences", index: i }); setTimeout(poll, 300); }) } }, "▶ " + a.label.replace(/^Play /, ""))) : h("span", { class: "muted" }, "No sequences are configured.")));
+  const drawComps = () => list.replaceChildren(...components().map((e) => h("div", { class: "item link", on: { click: () => go("c/" + enc(e.name)) } }, h("span", { class: "name" }, h("b", {}, e.title || e.name), h("span", { class: "muted" }, e.status || "")), h("span", { class: "muted" }, "›"))));
   drawSeq(); drawComps(); onState = () => { drawSeq(); drawComps(); };
   loadStats(stats);
-  return h("div", {}, pagehead("Dashboard", session.host ? session.host + (session.addresses && session.addresses.length ? " · " + session.addresses[0] : "") : ""), seqBox, stats, compBox);
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Dashboard"), h("p", {}, session.host ? session.host + (session.addresses && session.addresses.length ? " · " + session.addresses[0] : "") : "")), seqBox, stats,
+    h("div", { class: "card fill" }, h("div", { class: "head" }, h("h2", {}, "Components")), list));
 }
 async function loadStats(box) {
   try {
     const s = await api("GET", "stats");
-    if (!s.enabled) { box.replaceChildren(h("div", { class: "card muted" }, "The play log is not available.")); return; }
-    const tile = (n, l) => h("div", { class: "tile" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l));
-    box.replaceChildren(h("div", { class: "card" }, h("div", { class: "head" }, h("h3", { style: "margin:0" }, "Plays"),
-      h("div", { class: "row" },
-        h("button", { on: { click: () => guard(async () => { if (await ask("Mark refill", "Record that the cards were refilled now? Plays are then counted from this moment.", "Mark refill")) { await api("POST", "mark", { label: "refill" }); loadStats(box); toast("Marked.", "good"); } }) } }, "Mark refill"),
-        h("a", { href: "/api/plays.csv" }, h("button", {}, "Download CSV")))),
-      h("div", { class: "grid" }, tile(s.today, "today"), tile(s.last_7_days, "last 7 days"), tile(s.total, "total"), tile(s.refill_at ? s.since_refill : "–", s.refill_at ? "since refill" : "no refill marked")),
-      h("p", { class: "muted small", style: "margin:12px 0 0" }, s.last_play ? "Last play " + when(s.last_play.at) + " · " + s.last_play.sequence : "No plays yet.", s.clock_unsynced ? "  Some times were logged while the clock was not synchronised." : "")));
+    if (!s.enabled) { box.replaceChildren(h("div", { class: "body muted" }, "The play log is not available.")); return; }
+    const t = (n, l) => h("span", { class: "t" }, h("b", {}, n), h("span", {}, l));
+    box.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Plays"), h("div", { class: "row" },
+      h("button", { class: "sm", on: { click: () => guard(async () => { if (await ask("Mark refill", "Record that the cards were refilled now? Plays are then counted from this moment.", "Mark refill")) { await api("POST", "mark", { label: "refill" }); loadStats(box); toast("Marked.", "good"); } }) } }, "Mark refill"),
+      h("a", { href: "/api/plays.csv" }, h("button", { class: "sm ghost" }, "CSV")))),
+      h("div", { class: "body strip" }, t(s.today, "today"), t(s.last_7_days, "7 days"), t(s.total, "total"), s.refill_at ? t(s.since_refill, "since refill") : h("span", { class: "muted" }, "no refill marked"),
+        h("span", { class: "muted small" }, s.last_play ? "last play " + when(s.last_play.at) + " · " + s.last_play.sequence : "no plays yet", s.clock_unsynced ? " · some times logged with an unsynchronised clock" : "")));
   } catch (e) {}
 }
 
 // ---------- one component ----------
+const shortLabel = (l) => l.replace(/\s*\(.*\)\s*$/, "");
 async function componentView(name) {
   const entry = components().find((e) => e.name === name);
-  if (!entry) return h("div", { class: "card muted" }, "There is no component called " + name + ".");
-  const status = h("p", {}, entry.status || ""), servo = h("div", {}), actions = h("div", { class: "card" }), settings = h("div", {});
+  if (!entry) return h("div", { class: "card body muted" }, "There is no component called " + name + ".");
+  const status = h("span", { class: "muted" }, entry.status || ""), actions = h("div", { class: "card fill", style: "width:360px;flex:none" }), list = h("div", { class: "scroll" }), settings = h("div", { class: "card fill", style: "flex:1;min-width:0" });
   const cur = () => components().find((e) => e.name === name) || entry;
-  const run = (e, i) => guard(async () => { await api("POST", "run", { entry: name, index: i }); setTimeout(poll, 250); });
   const drawActions = () => {
     const e = cur(); status.textContent = e.status || "";
-    const list = e.actions.map((a, i) => ({ a, i })).filter((x) => x.a.kind !== "config");
-    actions.replaceChildren(h("div", { class: "head" }, h("h3", { style: "margin:0" }, "Actions")), h("div", { class: "list" }, list.map(({ a, i }) => {
-      const running = S.busy === a.label;
+    const rows = e.actions.map((a, i) => ({ a, i })).filter((x) => x.a.kind !== "config");
+    actions.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Actions"), h("span", { class: "muted small" }, rows.length)), list);
+    list.replaceChildren(...rows.map(({ a, i }) => {
+      const running = S.busy === a.label, until = /until stopped/i.test(a.label) || a.stoppable;
       let btn;
-      if (a.kind === "run") btn = running ? (a.stoppable ? h("button", { class: "danger", on: { click: () => guard(() => api("POST", "stop")) } }, "Stop") : h("span", { class: "badge run" }, "running")) : h("button", { class: "primary", disabled: !!S.busy, on: { click: () => run(e, i) } }, "Run");
-      else if (a.kind === "servo") btn = h("button", { on: { click: () => guard(() => openServo(servo, name, i)) } }, "Adjust…");
-      else if (a.kind === "terminal") btn = h("button", { disabled: true, title: "Run it from goblin-speaks menu" }, "Needs a terminal");
-      else btn = h("button", { on: { click: () => go("sounds") } }, "Open in Sounds");
-      return h("div", { class: "item" }, h("div", {}, h("div", { class: "name" }, a.label, running ? h("span", { class: "badge run" }, "running") : null)), btn);
-    })));
+      if (a.kind === "run") btn = running ? (a.stoppable ? h("button", { class: "sm danger", on: { click: () => guard(() => api("POST", "stop")) } }, "■ Stop") : h("span", { class: "badge run" }, "running")) : h("button", { class: "sm primary", disabled: !!S.busy, on: { click: () => guard(async () => { await api("POST", "run", { entry: name, index: i }); setTimeout(poll, 250); }) } }, "▶ Run");
+      else if (a.kind === "servo") btn = h("button", { class: "sm", on: { click: () => guard(() => openServo(name, i)) } }, "Adjust…");
+      else if (a.kind === "terminal") btn = h("button", { class: "sm", disabled: true, title: "Run it from goblin-speaks menu" }, "Terminal only");
+      else btn = h("button", { class: "sm", on: { click: () => go("sounds") } }, "Sounds ›");
+      return h("div", { class: "item", title: a.label }, h("span", { class: "name" }, h("span", {}, shortLabel(a.label)), until && a.kind === "run" ? h("span", { class: "muted small" }, "until stopped") : null, running ? h("span", { class: "badge run" }, "running") : null), btn);
+    }));
   };
   drawActions(); onState = drawActions;
-  loadSettings(settings, name);
-  return h("div", {}, pagehead(name, null), status, servo, actions, settings);
+  loadSettings(settings, name, cur().title || name);
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, entry.title || name), h("span", { class: "muted mono small" }, "components." + name), status), h("div", { class: "cols" }, actions, settings));
 }
 function settingRow(s) {
   const kind = typeof s.default === "boolean" ? "bool" : typeof s.default === "number" ? "num" : typeof s.default === "string" ? "str" : "json";
   const value = s.set ? s.value : s.default;
   const input = kind === "bool" ? h("input", { type: "checkbox", checked: !!value }) : kind === "num" ? h("input", { type: "number", step: "any", value: value ?? "" }) : kind === "str" ? h("input", { type: "text", value: value ?? "" }) : h("input", { type: "text", value: JSON.stringify(value ?? null) });
   const reset = h("input", { type: "checkbox", disabled: !s.set });
-  const limit = s.limit ? "  ·  allowed " + s.limit[0] + " to " + s.limit[1] : "";
+  const limit = s.limit ? " (allowed " + s.limit[0] + " to " + s.limit[1] + ")" : "";
   const read = () => { if (kind === "bool") return input.checked; if (kind === "num") return input.value === "" ? undefined : Number(input.value); if (kind === "str") return input.value; try { return JSON.parse(input.value); } catch (e) { throw new Error(s.key + ": write it as JSON, like [1, 2] or {\"a\": 1}"); } };
-  const row = h("tr", {}, h("td", { class: "k" }, h("b", {}, s.key), h("div", { class: "muted small" }, s.text + limit)),
-    h("td", {}, h("div", { class: "inp" }, input), s.set ? null : h("div", { class: "muted small" }, "default")),
-    h("td", { class: "small muted", style: "white-space:nowrap" }, h("label", {}, reset, " use default")));
-  const mark = () => { let ch = false; try { ch = JSON.stringify(read()) !== JSON.stringify(value); } catch (e) { ch = true; } row.className = reset.checked ? "reset" : ch ? "changed" : ""; };
+  const row = h("div", { class: "set", title: s.text + limit }, h("span", { class: "k" }, s.key), h("span", { class: "inp" }, input), h("span", { class: "d" }, s.text + limit),
+    h("label", { class: "rs", title: "Take this setting out of the file, so the default applies" }, reset, "default"));
+  const mark = () => { let ch = false; try { ch = JSON.stringify(read()) !== JSON.stringify(value); } catch (e) { ch = true; } row.className = "set" + (reset.checked ? " reset" : ch ? " changed" : ""); changed(); };
   input.addEventListener("input", mark); input.addEventListener("change", mark); reset.addEventListener("change", mark);
-  return { s, row, read, reset, value };
+  let changed = () => {};
+  return { s, row, read, reset, value, onChange: (f) => { changed = f; } };
 }
-async function loadSettings(box, name) {
+async function loadSettings(box, name, title) {
   try {
     const data = await api("GET", "config/component/" + enc(name));
-    if (!data.settings.length) { box.replaceChildren(); return; }
     const rows = data.settings.map(settingRow);
+    const count = h("span", { class: "muted small" }), saveBtn = h("button", { class: "sm primary", disabled: true }, "Save and reload");
+    const update = () => { const n = rows.filter((r) => /changed|reset/.test(r.row.className)).length; count.textContent = n ? n + " changed" : ""; saveBtn.disabled = !n; };
+    rows.forEach((r) => r.onChange(update));
     const save = async () => {
       const values = {}, reset = [];
       for (const r of rows) {
@@ -177,59 +178,60 @@ async function loadSettings(box, name) {
         const v = r.read(); if (v === undefined) continue;
         if (JSON.stringify(v) !== JSON.stringify(r.value)) values[r.s.key] = v;
       }
-      if (!Object.keys(values).length && !reset.length) { toast("Nothing changed."); return; }
       toast("Saving and reloading the components…");
       const res = await api("PUT", "config/component/" + enc(name), { values, reset });
       toast(res.message, "good"); await poll(); render();
     };
-    box.replaceChildren(h("div", { class: "card" }, h("div", { class: "head" }, h("h3", { style: "margin:0" }, "Settings"), h("button", { class: "primary", on: { click: () => guard(save) } }, "Save and reload")),
-      h("p", { class: "muted small", style: "margin:0 0 6px" }, "Saving keeps your comments and a .bak copy of the old file, then reloads the components. Changed settings are highlighted."),
-      h("table", { class: "settings" }, rows.map((r) => r.row))));
-  } catch (e) { box.replaceChildren(h("div", { class: "card muted" }, "Settings are unavailable: " + e.message)); }
+    saveBtn.addEventListener("click", () => guard(save));
+    box.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Settings"), h("span", { class: "row" }, count, h("button", { class: "sm ghost", on: { click: () => render() } }, "Revert"), saveBtn)), h("div", { class: "scroll" }, rows.map((r) => r.row)));
+  } catch (e) { box.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Settings")), h("div", { class: "body muted" }, "Settings are unavailable: " + e.message)); }
 }
 
 // ---------- servo ----------
-async function openServo(box, entry, index) {
+async function openServo(entry, index) {
   const info = await api("GET", "servo?entry=" + enc(entry) + "&index=" + index);
   let angle = info.angle, moved = info.sent; const marked = {};
   const big = h("div", { class: "angle" }), mk = h("div", { class: "mk" }), slider = h("input", { type: "range", min: 0, max: info.top, value: angle });
   const marksBox = h("div", { class: "stack" });
+  const close = () => { $("#modal").className = ""; $("#modal").replaceChildren(); };
   const show = () => { big.textContent = angle + "°"; slider.value = angle; mk.style.left = (angle / info.top * 100) + "%"; };
-  const showMarks = () => marksBox.replaceChildren(info.marks.map((m) => h("div", { class: "row" }, h("button", { on: { click: () => { if (!moved) { toast("Move the servo first, so the angle is one it has really been at.", "warn"); return; } marked[m.config_key] = angle; showMarks(); } } }, "Mark " + m.name + " (" + m.key + ")"),
-    h("span", {}, marked[m.config_key] != null ? h("b", { class: "good" }, marked[m.config_key] + "°") : h("span", { class: "muted" }, "not marked"), h("span", { class: "muted small" }, "   config has " + m.current)))));
+  const showMarks = () => marksBox.replaceChildren(...info.marks.map((m) => h("div", { class: "row" }, h("button", { on: { click: () => { if (!moved) { toast("Move the servo first, so the angle is one it has really been at.", "warn"); return; } marked[m.config_key] = angle; showMarks(); } } }, "Mark " + m.name + " (" + m.key + ")"),
+    marked[m.config_key] != null ? h("b", { class: "good" }, marked[m.config_key] + "°") : h("span", { class: "muted" }, "not marked"), h("span", { class: "muted small" }, "config has " + m.current))));
   const move = (a) => guard(async () => { a = Math.max(0, Math.min(info.top, Math.round(a))); const r = await api("POST", "servo/go", { entry, index, angle: a }); angle = r.angle; moved = true; show(); });
   slider.addEventListener("change", () => move(Number(slider.value)));
   const step = (d) => h("button", { on: { click: () => move(angle + d) } }, (d > 0 ? "+" : "−") + Math.abs(d));
   show(); showMarks();
-  box.replaceChildren(h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, info.title), info.channel != null ? h("span", { class: "muted small" }, "servo channel " + info.channel) : null),
-    info.sent ? null : h("p", { class: "warn small" }, "The servo has not been moved yet. It jumps to the first angle you pick."),
-    big, h("div", { class: "gauge" }, mk), slider, h("div", { class: "row", style: "justify-content:center;margin:12px 0" }, [-10, -5, -1, 1, 5, 10].map(step)),
-    marksBox,
-    h("div", { class: "row", style: "margin-top:16px" },
-      h("button", { class: "primary", on: { click: () => guard(async () => { if (!Object.keys(marked).length) { toast("Mark an angle first.", "warn"); return; } toast("Saving and reloading…"); const r = await api("POST", "servo/save", { entry, index, marked }); toast(r.message, "good"); box.replaceChildren(); await poll(); }) } }, "Save marked angles"),
-      h("button", { class: "ghost", on: { click: () => box.replaceChildren() } }, "Close"))));
-  box.scrollIntoView();
+  $("#modal").replaceChildren(h("div", { class: "box wide" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h1", {}, info.title), info.channel != null ? h("span", { class: "muted small" }, "servo channel " + info.channel) : null),
+    info.sent ? null : h("p", { class: "warn small", style: "margin:6px 0 0" }, "The servo has not been moved yet. It jumps to the first angle you pick."),
+    big, h("div", { class: "gauge" }, mk), slider, h("div", { class: "row", style: "justify-content:center;margin:10px 0" }, [-10, -5, -1, 1, 5, 10].map(step)), marksBox,
+    h("div", { class: "row", style: "margin-top:14px" },
+      h("button", { class: "primary", on: { click: () => guard(async () => { if (!Object.keys(marked).length) { toast("Mark an angle first.", "warn"); return; } toast("Saving and reloading…"); const r = await api("POST", "servo/save", { entry, index, marked }); toast(r.message, "good"); close(); await poll(); render(); }) } }, "Save marked angles"),
+      h("button", { class: "ghost", on: { click: close } }, "Close"))));
+  $("#modal").className = "on";
 }
 
 // ---------- sounds ----------
+let soundBank = null;
 async function soundsView() {
   const data = await api("GET", "sounds");
   const mouth = h("div", {});
-  const cards = data.banks.map((bank) => {
-    const file = h("input", { type: "file", accept: ".mp3,.wav,.flac" });
-    return h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, bank.name, h("span", { class: "badge" }, bank.mode), bank.mouth_tracks ? h("span", { class: "badge ok" }, "mouth tracks") : null), h("span", { class: "muted small" }, bank.sounds.length + " sounds")),
-      bank.sounds.length ? h("div", { class: "list" }, bank.sounds.map((s) => h("div", { class: "item" }, h("div", {}, h("div", { class: "name" }, s.file), h("div", { class: "meta" }, s.seconds + " s")),
-        h("div", { class: "row" },
-          h("button", { class: "primary", on: { click: () => guard(() => api("POST", "sounds/play", { bank: bank.name, file: s.file })) } }, "Play"),
-          data.lip_sync.map((l) => h("button", { on: { click: () => guard(() => api("POST", "sounds/lipsync", { entry: l.entry, index: l.index, bank: bank.name, file: s.file })) } }, "Lip-sync")),
-          s.mouth ? h("button", { on: { click: () => guard(() => openMouth(mouth, bank.name, s.file)) } }, "Mouth…") : null,
-          h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "ghost" }, "Download")))))) : h("p", { class: "muted" }, "No sounds in this bank yet."),
-      h("div", { class: "row", style: "margin-top:14px" }, file, h("button", { on: { click: () => guard(async () => {
-        const f = file.files[0]; if (!f) throw new Error("Choose a file first.");
-        if (bank.sounds.some((s) => s.file === f.name) && !(await ask("Replace sound", f.name + " is already in this bank. Replace it?", "Replace", true))) return;
-        toast("Uploading…"); await api("PUT", "sounds/upload?bank=" + enc(bank.name) + "&file=" + enc(f.name), undefined, f); toast("Added " + f.name, "good"); render(); }) } }, "Upload")));
-  });
-  return h("div", {}, pagehead("Sounds", "Play, lip-sync, upload and download sounds, and edit their mouth movements."), mouth, cards.length ? cards : h("div", { class: "card muted" }, "No sound banks are configured."));
+  if (!data.banks.length) return h("div", { class: "card body muted" }, "No sound banks are configured.");
+  if (!data.banks.some((b) => b.name === soundBank)) soundBank = data.banks[0].name;
+  const bank = data.banks.find((b) => b.name === soundBank), file = h("input", { type: "file", accept: ".mp3,.wav,.flac", style: "max-width:230px" });
+  const upload = () => guard(async () => {
+    const f = file.files[0]; if (!f) throw new Error("Choose a file first.");
+    if (bank.sounds.some((s) => s.file === f.name) && !(await ask("Replace sound", f.name + " is already in this bank. Replace it?", "Replace", true))) return;
+    toast("Uploading…"); await api("PUT", "sounds/upload?bank=" + enc(bank.name) + "&file=" + enc(f.name), undefined, f); toast("Added " + f.name, "good"); render(); });
+  const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item" }, h("span", { class: "name" }, h("span", {}, s.file), h("span", { class: "muted small" }, s.seconds + " s"), s.mouth ? h("span", { class: "badge ok" }, "mouth track") : null),
+    h("span", { class: "row", style: "gap:6px;flex-wrap:nowrap" },
+      h("button", { class: "sm primary", on: { click: () => guard(() => api("POST", "sounds/play", { bank: bank.name, file: s.file })) } }, "▶ Play"),
+      data.lip_sync.map((l) => h("button", { class: "sm", on: { click: () => guard(() => api("POST", "sounds/lipsync", { entry: l.entry, index: l.index, bank: bank.name, file: s.file })) } }, "Lip-sync")),
+      s.mouth ? h("button", { class: "sm", on: { click: () => guard(() => openMouth(mouth, bank.name, s.file)) } }, "Edit mouth") : null,
+      h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "sm ghost" }, "Download"))))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds"), h("p", {}, "play, lip-sync, upload, download, edit mouth movements")), mouth,
+    h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length)))),
+      h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), file, h("button", { class: "sm", on: { click: upload } }, "Upload"))),
+    h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
 }
 async function openMouth(box, bank, file) {
   const data = await api("GET", "mouth?bank=" + enc(bank) + "&file=" + enc(file));
@@ -246,10 +248,10 @@ async function openMouth(box, bank, file) {
   canvas.addEventListener("pointerdown", (e) => { hist.push(levels.slice()); down = true; canvas.setPointerCapture(e.pointerId); at(e); });
   canvas.addEventListener("pointermove", (e) => { if (down) at(e); });
   canvas.addEventListener("pointerup", () => { down = false; });
-  box.replaceChildren(h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "ghost", on: { click: () => box.replaceChildren() } }, "Close")),
-    h("p", { class: "muted small", style: "margin:0 0 10px" }, "Drag across the bars to set how open the mouth is. The dim bars are how loud the sound is. Each bar is " + data.step + " seconds."), canvas,
-    h("div", { class: "row", style: "margin-top:12px" },
-      h("button", { on: { click: () => guard(() => api("POST", "sounds/play", { bank, file })) } }, "Play"),
+  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:0" }, h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "sm ghost", on: { click: () => box.replaceChildren() } }, "Close")),
+    h("p", { class: "muted small", style: "margin:0 0 8px" }, "Drag across the bars to set how open the mouth is. The dim bars are how loud the sound is. Each bar is " + data.step + " seconds."), canvas,
+    h("div", { class: "row", style: "margin-top:8px" },
+      h("button", { on: { click: () => guard(() => api("POST", "sounds/play", { bank, file })) } }, "▶ Play"),
       h("button", { on: { click: () => { if (hist.length) { levels.splice(0, levels.length, ...hist.pop()); paint2(); } } } }, "Undo"),
       h("button", { on: { click: () => { hist.push(levels.slice()); data.loudness.forEach((v, i) => { levels[i] = v; }); paint2(); } } }, "Use loudness"),
       h("button", { class: "primary", on: { click: () => guard(async () => { await api("PUT", "mouth?bank=" + enc(bank) + "&file=" + enc(file), { levels }); toast("Mouth track saved.", "good"); }) } }, "Save"))));
@@ -261,9 +263,9 @@ async function configView() {
   const data = await api("GET", "config/text");
   const area = h("textarea", { spellcheck: "false" }); area.value = data.text;
   const found = h("div", { class: "findings" });
-  const check = async () => { const r = await api("POST", "config/check", { text: area.value }); found.replaceChildren(r.findings.length ? r.findings.map((f) => h("div", { class: f.level === "error" ? "bad" : "warn" }, f.text)) : h("div", { class: "good" }, "No problems found.")); return r; };
-  return h("div", {}, pagehead("Config file", data.path),
-    h("div", { class: "card" }, h("p", { class: "muted small", style: "margin:0 0 10px" }, "Saving writes exactly this text, keeps the old file as .bak and reloads the machine. A file with errors is not saved, and neither is one that changed since you opened it."), area,
+  const check = async () => { const r = await api("POST", "config/check", { text: area.value }); found.replaceChildren(...(r.findings.length ? r.findings.map((f) => h("div", { class: f.level === "error" ? "bad" : "warn" }, f.text)) : [h("div", { class: "good" }, "No problems found.")])); return r; };
+  return h("div", { style: "display:contents" }, pagehead("Config file", data.path),
+    h("div", { class: "card fill body", style: "padding:10px" }, h("p", { class: "muted small", style: "margin:0 0 8px" }, "Saving writes exactly this text, keeps the old file as .bak and reloads the machine. A file with errors is not saved, and neither is one that changed since you opened it."), area,
       h("div", { class: "row", style: "margin:14px 0" },
         h("button", { on: { click: () => guard(check) } }, "Check"),
         h("button", { class: "primary", on: { click: () => guard(async () => { toast("Saving and reloading…"); const r = await api("PUT", "config/text", { text: area.value, stamp: data.stamp }); toast(r.message, "good"); data.stamp = (await api("GET", "config/text")).stamp; await check(); await poll(); }) } }, "Save and reload")), found));
