@@ -279,3 +279,32 @@ def test_a_reload_makes_plugins_be_read_again(monkeypatch):
         def shutdown(self): pass
     assert main.reload_player(Old()) == "new"
     assert PluginLoader._plugins == {}
+
+
+def test_run_exit_codes_tell_the_launcher_what_to_do(monkeypatch):
+    import main
+    from typer.testing import CliRunner
+    monkeypatch.setattr(main, "_exit_on_signals", lambda: None)
+    for error, code in ((ValueError("No 'components' section"), 1), (RuntimeError("i2c went away"), 70),
+                        (OSError("no such device"), 70)):
+        def broken(error=error):
+            raise error
+        monkeypatch.setattr(main, "load_player", broken)
+        result = CliRunner().invoke(main.app, ["run"])
+        assert result.exit_code == code, (error, result.output)
+
+
+def test_waiting_survives_signals_that_are_handled_and_return():
+    import signal
+    import main
+    hits = []
+    old = signal.signal(signal.SIGALRM, lambda *a: hits.append(1))      # a library's handler that just returns
+    try:
+        signal.setitimer(signal.ITIMER_REAL, 0.05, 0.05)
+        threading.Timer(0.4, lambda: signal.raise_signal(signal.SIGINT)).start()
+        with pytest.raises(KeyboardInterrupt):
+            main._wait_forever()                # only the SIGINT ends it, not the earlier alarms
+        assert len(hits) >= 2
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)

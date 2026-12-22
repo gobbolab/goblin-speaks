@@ -1,0 +1,68 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+LAUNCHER = Path(__file__).resolve().parent.parent / "linux" / "launcher.sh"
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs bash")
+
+
+def run_launcher(tmp_path, script, **env):
+    stub = tmp_path / "stub"
+    stub.write_text("#!/bin/bash\n" + script)
+    stub.chmod(0o755)
+    counter = tmp_path / "count"
+    environment = dict(os.environ, GOBLIN_HOME=str(tmp_path), GOBLIN_EXEC=str(stub), COUNT=str(counter),
+                       GOBLIN_RESTART_DELAYS="0", **env)
+    result = subprocess.run(["bash", str(LAUNCHER)], env=environment, capture_output=True, text=True, timeout=30)
+    runs = int(counter.read_text()) if counter.exists() else 0
+    return result, runs
+
+
+COUNTING = 'n=$(cat "$COUNT" 2>/dev/null || echo 0); echo $((n+1)) > "$COUNT"\n'
+
+
+def test_normal_stop_is_not_restarted(tmp_path):
+    result, runs = run_launcher(tmp_path, COUNTING + "exit 0\n")
+    assert result.returncode == 0 and runs == 1
+
+
+def test_config_problem_is_not_restarted(tmp_path):
+    result, runs = run_launcher(tmp_path, COUNTING + "exit 1\n")
+    assert result.returncode == 1 and runs == 1
+    assert "Not restarting" in result.stdout
+
+
+def test_crash_restarts_until_it_works(tmp_path):
+    script = COUNTING + '[ "$(cat "$COUNT")" -ge 3 ] && exit 0\nexit 70\n'
+    result, runs = run_launcher(tmp_path, script)
+    assert result.returncode == 0 and runs == 3
+    assert result.stdout.count("crashed") == 2
+
+
+def test_gives_up_after_repeated_quick_crashes(tmp_path):
+    result, runs = run_launcher(tmp_path, COUNTING + "exit 70\n", GOBLIN_MAX_QUICK_CRASHES="4")
+    assert result.returncode == 70 and runs == 4
+    assert "Giving up" in result.stdout
+
+
+def test_missing_executable(tmp_path):
+    environment = dict(os.environ, GOBLIN_HOME=str(tmp_path), GOBLIN_EXEC=str(tmp_path / "nope"))
+    result = subprocess.run(["bash", str(LAUNCHER)], env=environment, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 1
+
+
+def test_terminate_stops_child_and_launcher(tmp_path):
+    stub = tmp_path / "stub"
+    stub.write_text("#!/bin/bash\ntrap 'exit 0' TERM\nwhile true; do sleep 0.1; done\n")
+    stub.chmod(0o755)
+    environment = dict(os.environ, GOBLIN_HOME=str(tmp_path), GOBLIN_EXEC=str(stub), GOBLIN_RESTART_DELAYS="0")
+    process = subprocess.Popen(["bash", str(LAUNCHER)], env=environment, stdout=subprocess.PIPE, text=True)
+    process.stdout.readline()       # "Starting application..."
+    import time
+    time.sleep(0.5)
+    process.terminate()
+    assert process.wait(timeout=15) == 0

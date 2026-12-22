@@ -118,7 +118,24 @@ update:
 | `stable` | The newest release that is not marked as a pre-release. |
 | `prerelease` | The newest release of any kind. |
 
+`update.pin` holds the machine to one release (`pin: v1.2.3`); see [Backups and updates](backup-and-updates.md#releases-going-back-and-pinning).
+
 The update downloads the installer in full before it runs it, and stops if the download fails. The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
+
+## Web page
+
+The [web page](web-ui.md) is on by default, on port 8080, with no password. Its settings are all optional:
+
+```yaml
+web:
+  enabled: true        # false turns it off
+  auth: none           # none (the default) or password
+  bind: 0.0.0.0        # the address to listen on; 127.0.0.1 is the machine only
+  port: 8080
+  hosts: []            # extra names the page may be reached by
+```
+
+`web.password_hash` is written by `goblin-speaks web-password`; do not type it by hand.
 
 ## Sequences
 

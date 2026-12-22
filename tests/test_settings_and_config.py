@@ -53,7 +53,7 @@ def test_saving_replaces_the_file_in_one_step_and_keeps_its_mode_and_a_backup(tm
     assert yaml.safe_load(path.read_text()) == {"a": {"b": 2}}
     assert yaml.safe_load(backup.read_text()) == {"a": {"b": 1}}
     assert stat.S_IMODE(path.stat().st_mode) == 0o640
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["config.yml", "config.yml.bak"]    # no temp file left
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["config.yml", "config.yml.bak", "config.yml.lock"]    # no temp file left
 
 
 def test_a_folder_that_cannot_take_new_files_still_saves_in_place(tmp_path):
@@ -112,3 +112,24 @@ def test_a_config_that_is_not_a_mapping_is_refused_clearly(tmp_path):
     path.write_text("- just\n- a list\n")
     with pytest.raises(ConfigWriteError, match="must hold settings"):
         ConfigFile(path)
+
+
+def test_a_save_refuses_to_overwrite_a_file_changed_since_it_was_read(tmp_path):
+    from pathlib import Path
+    from config_file import ConfigFile, ConfigWriteError, fingerprint, save_text
+    path = Path(tmp_path / "c.yml")
+    path.write_text("config_version: 1\ncomponents:\n  a:\n    x: 1\n")
+    menu, web = ConfigFile(path), ConfigFile(path)
+    web.set("components.a", "x", 2)
+    web.save()
+    menu.set("components.a", "y", 3)
+    with pytest.raises(ConfigWriteError, match="changed by someone else"):
+        menu.save()
+    assert "y:" not in path.read_text() and "x: 2" in path.read_text()
+    web.set("components.a", "x", 5)
+    web.save()                              # its own earlier save does not count as someone else's
+    stamp = fingerprint(path)
+    save_text(path, "config_version: 1\n", expected=stamp)
+    with pytest.raises(ConfigWriteError):
+        save_text(path, "config_version: 1\nz: 1\n", expected=stamp)     # the file moved on since `stamp`
+    save_text(path, "config_version: 1\nz: 1\n")                          # no expectation: always allowed

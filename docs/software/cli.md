@@ -12,7 +12,9 @@ The Goblin Speaks software uses [typer](https://typer.tiangolo.com/) to provide 
 
 ### `run`
 
-Starts the machine and waits for an activator. It exits if no activators are configured.
+Starts the machine and waits for an activator. It also serves the [web page](web-ui.md) unless `web.enabled` is false. It exits if no activators are configured.
+
+The exit code tells the [launcher](raspberry-pi-setup.md#crash-recovery) what to do: 0 means stopped on purpose, 1 a problem a restart cannot fix (a config error, pins in use), and 70 a crash, which the launcher restarts.
 
 ```bash
 goblin-speaks run
@@ -39,6 +41,38 @@ goblin-speaks stop
 ```
 
 Both work as the `goblin` user. From another account they use `sudo`, which may ask for your password.
+
+### `stats`
+
+Shows how many times the machine has played: today, the last 7 days, in total, per sequence, when it last played, and how many plays since the cards were last refilled.
+
+```bash
+goblin-speaks stats
+goblin-speaks stats --since 7d
+goblin-speaks stats --csv > plays.csv
+goblin-speaks stats --mark refill
+```
+
+`--since` takes a date (`2026-12-01`), a date and time, or a number of days (`7d`). `--csv` prints every play instead of the summary. `--mark refill` records that you refilled the cards, and the summary then counts plays since that moment.
+
+Every play is a row in `/var/lib/goblin-speaks/plays.db` (SQLite), written to disk before the sequence starts, so a power cut does not lose it. A play that was running when the power went is marked `interrupted` the next time the machine starts. A trigger that arrives while another sequence is playing is recorded as `ignored` and not counted. Times are stored in UTC and shown in local time. If the clock was not synchronised when a play happened (a Pi without a network has no clock), the summary says so. If the log cannot be written, the machine keeps playing and prints one warning. The menu shows the counts on the Sequences screen. Run `stats` as the `goblin` user: `sudo -u goblin goblin-speaks stats`.
+
+### `backup` and `restore`
+
+Save everything a machine holds in one zip, and put it back. See [Backups and updates](backup-and-updates.md).
+
+```bash
+goblin-speaks backup [FOLDER_OR_FILE] [--no-sounds]
+goblin-speaks restore FILE [--only config|sounds|plugins|data] [--yes]
+```
+
+### `web-password`
+
+Sets the password for the [web page](web-ui.md). It asks twice and saves a hash under `web.password_hash`. Set `web.auth: password` in the config to have the page ask for it.
+
+```bash
+goblin-speaks web-password
+```
 
 ### `check`
 
@@ -78,7 +112,12 @@ Pulls the latest release of Goblin Speaks from GitHub and runs the installer scr
 
 ```bash
 goblin-speaks update
+goblin-speaks update --list
+goblin-speaks update --version v1.2.3
+goblin-speaks update --previous
 ```
+
+`--list` shows the releases, `--version` installs a named one (newer or older) and `--previous` the one installed before this. Both ask first unless given `--yes`. With `update.pin` set, a plain `update` installs the pinned release. The config and play log are saved before anything is installed. See [Backups and updates](backup-and-updates.md).
 
 By default it installs the latest **stable** release. To follow every build instead, including pre-releases, set `update.channel` in the config; see [Updates](configuration.md#updates). A bad value stops the update before anything is downloaded. The installer is the copy that came with the installed package (`/opt/goblin-speaks/setup.sh`), so an update does not run code fetched from the repository's main branch; a machine installed before that was added downloads it once, in full, before running it.
 

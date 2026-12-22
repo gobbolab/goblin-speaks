@@ -23,6 +23,20 @@ if [ "$1" = "configure" ]; then
     chown -R "$USERNAME:$USERNAME" "$DATA_DIR"
     echo "[✓] Ownership set."
 
+    # Where the machine keeps what it learns: the play log, and the backups made before an update or restore
+    echo "[+] Setting up data folders..."
+    for DIR in /var/lib/goblin-speaks /var/backups/goblin-speaks; do
+        mkdir -p "$DIR"
+        chown "$USERNAME:$USERNAME" "$DIR"
+    done
+    chmod 750 /var/backups/goblin-speaks
+    mkdir -p /var/cache/goblin-speaks      # the saved packages: root's, so the goblin account cannot swap one
+    # Every install leaves a line here, so 'goblin-speaks update --previous' knows what was there before
+    echo "$(date -u +%FT%TZ) $(dpkg-query -W -f='${Version}' goblin-speaks 2>/dev/null || echo unknown)" \
+        >> /var/lib/goblin-speaks/versions.log
+    chown "$USERNAME:$USERNAME" /var/lib/goblin-speaks/versions.log
+    echo "[✓] Data folders ready."
+
     # The menu edits the config and keeps a backup beside it, so the goblin account must own the folder
     # (and the file, if it is already there). Nothing is written to it here.
     echo "[+] Setting up the config folder /etc/goblin-speaks..."

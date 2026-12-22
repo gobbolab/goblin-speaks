@@ -8,8 +8,9 @@ STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the en
 
 
 class SequencePlayer:
-    def __init__(self, components: dict, activators: list = None):
+    def __init__(self, components: dict, activators: list = None, plays=None):
         self.components = components
+        self.plays = plays              # a PlayLog, or None to count nothing
         config = Config()
         self._sequences = config.get('sequences', {})
         self._running = None            # the sequence being played: only one runs at a time
@@ -22,7 +23,8 @@ class SequencePlayer:
                     f"Activator references unknown sequence '{sequence_name}'. "
                     f"Available: {self.sequence_names}"
                 )
-            activator.start(lambda sn=sequence_name: self._triggered(sn))
+            source = getattr(activator, 'name', None) or sequence_name
+            activator.start(lambda sn=sequence_name, src=source: self._triggered(sn, src))
             self.activators.append(activator)
 
     @property
@@ -34,14 +36,18 @@ class SequencePlayer:
     def sequence_names(self):
         return list(self._sequences.keys())
 
-    def _triggered(self, sequence_name):
+    def status(self):
+        """One line for the menu: how many plays so far."""
+        return self.plays.status_text() if self.plays is not None else ""
+
+    def _triggered(self, sequence_name, source="activator"):
         """An activator fired. A failing sequence must be reported, not kill the activator's thread."""
         try:
-            self.play(sequence_name)
+            self.play(sequence_name, source)
         except Exception as error:
             print(f"Sequence '{sequence_name}' failed: {type(error).__name__}: {error}")
 
-    def play(self, sequence_name):
+    def play(self, sequence_name, source="menu"):
         # The sequences share the motors, servos and speaker, so a second trigger must wait for the next time.
         with self._running_lock:
             if self._running is not None:
@@ -49,12 +55,18 @@ class SequencePlayer:
                     print(f"Sequence '{sequence_name}' already playing, ignoring trigger.")
                 else:
                     print(f"Sequence '{self._running}' is playing, ignoring the trigger for '{sequence_name}'.")
+                if self.plays is not None:
+                    self.plays.ignored(sequence_name, source)
                 return
             self._running = sequence_name
 
+        play_id = self.plays.start(sequence_name, source) if self.plays is not None else None
+        status = "error"
         try:
-            self._run(sequence_name)
+            status = self._run(sequence_name)
         finally:
+            if self.plays is not None:
+                self.plays.finish(play_id, status)
             with self._running_lock:
                 self._running = None
 
@@ -62,14 +74,17 @@ class SequencePlayer:
         sequence = self._get_sequence(sequence_name)
         self._check(sequence)       # a typo anywhere fails before anything moves
         if self._halt.is_set():
-            return
+            return "stopped"
 
         print(f"Starting sequence '{sequence_name}'...")
         outputs = {}
         for i, step in enumerate(sequence):
             self._run_step(step, outputs, str(i + 1))
-        print(f"Sequence '{sequence_name}' stopped early: shutting down." if self._halt.is_set()
-              else f"Sequence '{sequence_name}' finished.")
+        if self._halt.is_set():
+            print(f"Sequence '{sequence_name}' stopped early: shutting down.")
+            return "stopped"
+        print(f"Sequence '{sequence_name}' finished.")
+        return "finished"
 
     def _check(self, steps, prefix="", available=frozenset()):
         """Check every step, including those inside parallel groups, before running any: the components and

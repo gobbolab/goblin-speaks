@@ -120,6 +120,21 @@ jobs:
           cp /etc/goblin-speaks/config.yml migrated.yml
           dist/goblin-speaks/goblin-speaks migrate --config migrated.yml
           grep -q "config_version: 1" migrated.yml
+          # the play log, backup and web page from the built binary (each is code PyInstaller must have bundled)
+          export GOBLIN_DATA_DIR="$RUNNER_TEMP/goblin-data" GOBLIN_BACKUP_DIR="$RUNNER_TEMP/goblin-backups"
+          dist/goblin-speaks/goblin-speaks stats --mark refill
+          dist/goblin-speaks/goblin-speaks stats | grep -q "Since refill"
+          dist/goblin-speaks/goblin-speaks backup "$RUNNER_TEMP/smoke-backup.zip" --no-sounds
+          test -s "$RUNNER_TEMP/smoke-backup.zip"
+          printf '%s\n' 'web:' '  bind: 127.0.0.1' '  port: 18080' | sudo tee -a /etc/goblin-speaks/config.yml
+          dist/goblin-speaks/goblin-speaks run > run.log 2>&1 &
+          RUN_PID=$!
+          for i in $(seq 1 40); do
+            curl -fs http://127.0.0.1:18080/api/session && break
+            sleep 1
+          done
+          curl -fs http://127.0.0.1:18080/api/session | grep -q '"version"' || { cat run.log; exit 1; }
+          kill $RUN_PID || true
 
       - name: Package as .deb
         run: |

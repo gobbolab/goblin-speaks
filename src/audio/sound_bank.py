@@ -21,6 +21,7 @@ class SoundBank:
         self.mode = mode
         self._mouth_tracks = mouth_tracks
         self._mouth = {}        # sound -> mouth levels, for lip-sync
+        self.directory = directory
         self.files = []         # (file name, path, sound), in playing order
         self._name_to_sound = self._load_sounds(directory)
         self._index = 0
@@ -47,6 +48,13 @@ class SoundBank:
                 except pygame.error as e:
                     print(f"  Error loading {filename}: {e}")
         return name_to_sound
+
+    def rescan(self):
+        """Look at the folder again, after a sound was added from the web page."""
+        # built apart and swapped in, so that a sound being picked meanwhile never sees a half-empty bank
+        fresh = SoundBank(self.name, self.directory, self.mode, self._mouth_tracks)
+        self._index = 0
+        self._mouth, self._name_to_sound, self.files = fresh._mouth, fresh._name_to_sound, fresh.files
 
     def _load_mouth(self, path, sound):
         try:

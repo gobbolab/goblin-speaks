@@ -1,9 +1,12 @@
 """Reads and writes one component's settings in config.yml, for the test screen's editor.
 
 The file is read and written with ruamel.yaml's round-trip mode, so its comments and layout survive a save."""
+import contextlib
+import hashlib
 import io
 import os
 import shutil
+from pathlib import Path
 
 import yaml
 from ruamel.yaml import YAML
@@ -15,6 +18,10 @@ from config import CONFIG_VERSION
 
 class ConfigWriteError(Exception):
     pass
+
+
+class ConfigChangedError(ConfigWriteError):
+    """The file is not what the editor read, so the save was refused."""
 
 
 def check_type(default, value):
@@ -75,6 +82,93 @@ def show_value(value):
     return text[:-4].strip() if text.endswith("\n...") else text
 
 
+def _write_text(path, text):
+    """Write to a temporary file and rename it over the config, so that losing power mid-write cannot leave
+    a half-written file. When the folder does not let us create files, write the file in place instead."""
+    temp = path.with_name(path.name + ".tmp")
+    try:
+        with open(temp, 'w') as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if path.exists():
+            shutil.copymode(path, temp)
+            try:
+                status = path.stat()
+                os.chown(temp, status.st_uid, status.st_gid)    # the file keeps its owner
+            except OSError:
+                pass
+        os.replace(temp, path)
+    except PermissionError:
+        if temp.exists():
+            temp.unlink()
+        with open(path, 'w') as handle:
+            handle.write(text)
+
+
+def fingerprint(path):
+    """A short stamp of what the file holds now (None if there is no file), to notice that someone else changed
+    it between reading and saving."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+    except OSError:
+        return None
+
+
+@contextlib.contextmanager
+def _locked(path):
+    """One writer at a time, across the menu, the web page and the command line. If the lock file cannot be
+    made (a folder the account may not write to) the check on the fingerprint still protects the save."""
+    handle = None
+    try:
+        import fcntl
+        handle = open(path.with_name(path.name + ".lock"), "a")
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    except (ImportError, OSError):
+        if handle is not None:
+            handle.close()
+        handle = None
+    try:
+        yield
+    finally:
+        if handle is not None:
+            handle.close()         # closing releases the lock
+
+
+def _check_unchanged(path, expected):
+    if expected is not None and fingerprint(path) != expected:
+        raise ConfigChangedError(f"{path} was changed by someone else (the menu, the web page or an editor) after "
+                               "it was read, so nothing was saved. Open it again and redo the change.")
+
+
+def save_text(path, text, expected=None):
+    """Replace the config with exactly this text, keeping the previous file as config.yml.bak. Returns the
+    backup's path (None if there was no file or it could not be copied). Raises ConfigWriteError.
+    `expected` is the fingerprint of the file as the editor read it; a different file is not overwritten."""
+    path = Path(path)
+    with _locked(path):
+        _check_unchanged(path, expected)
+        return _save_text(path, text)
+
+
+def _save_text(path, text):
+    backup = path.with_name(path.name + ".bak")
+    try:
+        if path.exists():
+            try:
+                shutil.copy2(path, backup)
+            except OSError:
+                backup = None
+        else:
+            backup = None
+        _write_text(path, text)
+    except PermissionError:
+        raise ConfigWriteError(f"No permission to write {path}. Run once: sudo chown goblin {path.parent} {path}")
+    except OSError as error:
+        raise ConfigWriteError(f"Could not write {path}: {error}")
+    return backup
+
+
 class ConfigFile:
     def __init__(self, path=None):
         self.path = path or config_module.CONFIG_PATH
@@ -86,6 +180,7 @@ class ConfigFile:
             raise ConfigWriteError(f"{self.path} must hold settings as name: value lines, "
                                    f"not {type(self.data).__name__}. Fix the file by hand.")
         self.dirty = False
+        self.stamp = fingerprint(self.path)     # what was read; a save refuses to overwrite a different file
         self._new = not self.data           # nothing there yet: the first save starts at the current version
 
     def _section(self, prefix, create=False):
@@ -126,30 +221,9 @@ class ConfigFile:
         self.dirty = True
 
     def _write(self):
-        """Write to a temporary file and rename it over the config, so that losing power mid-write cannot leave
-        a half-written file. When the folder does not let us create files, write the file in place instead."""
         buffer = io.StringIO()
         _round_trip().dump(self.data, buffer)
-        text = buffer.getvalue()
-        temp = self.path.with_name(self.path.name + ".tmp")
-        try:
-            with open(temp, 'w') as handle:
-                handle.write(text)
-                handle.flush()
-                os.fsync(handle.fileno())
-            if self.path.exists():
-                shutil.copymode(self.path, temp)
-                try:
-                    status = self.path.stat()
-                    os.chown(temp, status.st_uid, status.st_gid)    # the file keeps its owner
-                except OSError:
-                    pass
-            os.replace(temp, self.path)
-        except PermissionError:
-            if temp.exists():
-                temp.unlink()
-            with open(self.path, 'w') as handle:
-                handle.write(text)
+        _write_text(self.path, buffer.getvalue())
 
     def save(self):
         """Write the file, keeping the previous copy as config.yml.bak. Comments and layout are kept."""
@@ -157,12 +231,14 @@ class ConfigFile:
             self.set_version(CONFIG_VERSION)
         backup = self.path.with_name(self.path.name + ".bak")
         try:
-            if self.path.exists():
-                try:
-                    shutil.copy2(self.path, backup)
-                except OSError:
-                    backup = None
-            self._write()
+            with _locked(self.path):
+                _check_unchanged(self.path, self.stamp)
+                if self.path.exists():
+                    try:
+                        shutil.copy2(self.path, backup)
+                    except OSError:
+                        backup = None
+                self._write()
         except PermissionError:
             raise ConfigWriteError(
                 f"No permission to write {self.path}. Run once: sudo chown goblin {self.path.parent} {self.path}  "
@@ -170,4 +246,5 @@ class ConfigFile:
         except OSError as error:
             raise ConfigWriteError(f"Could not write {self.path}: {error}")
         self.dirty = False
+        self.stamp = fingerprint(self.path)
         return backup

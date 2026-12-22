@@ -72,6 +72,7 @@ Selecting an action runs it in the background, writes `> name` to the log and `<
 - **While a sequence plays** (for example one started by a coin), actions that move hardware, the angle screens and Lip-Sync are refused with a message naming the sequence; wait for it to end. Sequence plays, Edit Config and the mouth-track editor still open.
 - **Stoppable actions** run until you press Enter on them again or Esc (for example Mouth Flap and the dispenser's Beam Check). Esc on an action that cannot be interrupted says so; it finishes on its own.
 - **Esc also silences the audio**, whether or not an action is running.
+- The status line under **Sequences** is the play count: plays today, in total, since the last `goblin-speaks stats --mark refill`, and the time of the last one. Plays started from the menu are counted too.
 - **Play actions** under **Sequences** run the whole sequence, exactly as an activator would, and obey the [one sequence at a time](configuration.md#sequences) rule.
 - **Interactive actions.** A component that only has the older `test()` method gets one **Run test** action. The screen steps aside while it asks its questions in the terminal, then comes back. Ctrl+C or end of input there logs "Stopped.".
 - **Screens.** Some actions open a full screen instead of running: Edit Config, Browse Sounds, Edit Mouth Movements, Lip-Sync and the Set Angles screens, described below.

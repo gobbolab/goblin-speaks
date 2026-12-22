@@ -13,7 +13,8 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import Action, AdjustAction, BrowseSoundsAction, LipSyncAction, MouthEditorAction, actions_for, status_of
+from test_actions import (CONFIG_ENTRY, SEQUENCES, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
+                          MouthEditorAction, SequenceAction, build_entries, status_of)
 from .config_editor import ConfigEditor
 from .lip_sync_screen import LipSyncPicker
 from .mouth_screen import SoundPicker
@@ -21,20 +22,6 @@ from config_file import ConfigFile, ConfigWriteError
 from .servo_screen import ServoJog, ServoScreen
 from .startup_summary import startup_lines
 
-SEQUENCES = "Sequences"
-CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
-
-
-class SequenceAction(Action):
-    """Plays a configured sequence; it may be chosen while another one plays, and says it was ignored."""
-
-
-class ConfigAction(Action):
-    """Opens the settings editor instead of running a function."""
-
-    def __init__(self, name, prefix, fields, limits=None):
-        super().__init__("Edit Config", lambda: None)
-        self.name, self.prefix, self.fields, self.limits = name, prefix, fields, limits or {}
 
 
 class TestApp(App):
@@ -92,19 +79,7 @@ class TestApp(App):
         self._stop = threading.Event()
 
     def _build_entries(self):
-        entries = []
-        if self.player.sequence_names:
-            plays = [SequenceAction(f"Play {name}", lambda n=name: self.player.play(n))
-                     for name in self.player.sequence_names]
-            entries.append((SEQUENCES, None, plays))
-        for name, component in self.player.components.items():
-            actions = actions_for(component, self.player.components)
-            fields = getattr(component, 'config_fields', lambda: [])()
-            prefix = CONFIG_ENTRY.get(name, f"components.{name}")
-            limits = getattr(component, 'config_limits', lambda: {})()
-            actions.append(ConfigAction(name, prefix, fields, limits))
-            entries.append((name, component, actions))
-        return entries
+        return build_entries(self.player)
 
     def _find(self, selector, widget_type=None):
         """Look up a widget on the main screen, even while the settings editor is on top."""

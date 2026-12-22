@@ -251,3 +251,11 @@ def test_the_sample_config_has_no_errors():
     from pathlib import Path
     sample = Path(__file__).resolve().parent.parent / "examples" / "sample-config.yml"
     assert config_check.errors_in(check_file(sample)) == []
+
+
+def test_update_pin_must_be_a_release_name():
+    from config_check import check_data, errors_in
+    assert not [f for f in errors_in(check_data({"config_version": 1, "update": {"pin": "v1.2.3"}}))
+                if f.path == "update.pin"]
+    bad = errors_in(check_data({"config_version": 1, "update": {"pin": "newest"}}))
+    assert any(f.path == "update.pin" for f in bad)

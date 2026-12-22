@@ -1,0 +1,71 @@
+---
+layout: default
+title: Web page
+description: Control and set up the machine from a browser on the local network.
+---
+
+# Web page
+
+While the machine runs, it also serves a web page on port 8080. Open `http://<the machine's address>:8080` from a phone or laptop on the same network. The address is printed in the log when the machine starts (`Web page: http://192.168.1.50:8080 ...`), and `http://<hostname>.local:8080` usually works too.
+
+The page does what the [menu](menu.md) does, without an SSH session, plus the play counts, backups and updates:
+
+| Page | What it does |
+| --- | --- |
+| **Control** | Play a sequence, run a component's test actions, **Stop**, see each component's status, the play counts (today, 7 days, total, since the last refill) and **Mark refill**. Servo angles (arm, mouth) are set with a slider and mark buttons, and settings of each component are a form. |
+| **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
+| **Sounds** | Every bank and sound: play, lip-sync, download, upload a new one, and edit a sound's mouth track by dragging across its bars. |
+| **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine or an uploaded file. |
+| **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
+
+If the config is changed by something else while you have it open (the menu, an editor over SSH, another browser), saving is refused with a message instead of overwriting that change; open it again and redo yours. The same rule applies to the menu's settings editor.
+
+The log at the bottom of the page is the machine's own output, live. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
+
+## Passwords and the network
+
+!!! warning
+    **By default the page has no password**, and it is open to everything on the network the machine is connected to. Anyone there can run the motors, change the config, restore a backup or start an update. That suits a machine on your own bench network; it does not suit a venue's shared Wi-Fi. A banner on the page says so while there is no password.
+
+To require a password:
+
+```bash
+goblin-speaks web-password      # asks twice, saves a hash in the config
+```
+
+```yaml
+web:
+  auth: password
+```
+
+then restart the machine. There is one password, shared by everyone. Wrong guesses are limited to 5 a minute from each address. A login lasts 12 hours and ends when the machine restarts. The password is stored as a scrypt hash, never as text. The page is plain HTTP, so on a network you do not trust, a password can be read by others on it; use [Tailscale](https://tailscale.com/) (below) or leave the page off.
+
+Restoring a backup from the page includes the `plugins` part only when a password is set: plugins are code that the machine runs, so without a password anyone on the network could send some. Without a password, restore plugins with `goblin-speaks restore` in a terminal. A backup that is uploaded but not confirmed within 10 minutes is forgotten.
+
+Whatever the password setting, the page:
+
+- refuses requests whose `Host` is not an IP address, `localhost`, `*.local` or the machine's own name (a defence against DNS rebinding). If you reach the machine by another name, list it in `web.hosts`;
+- refuses a change that comes from another web page (it checks `Origin` and needs a header only this page sends);
+- writes each change (a saved config, a restore, an update, a backup) to the log with the address it came from.
+
+### Reaching it from elsewhere
+
+Do not open the port on your router. Install [Tailscale](https://tailscale.com/kb/1031/install-a-linux-client) on the Pi and on your laptop or phone; the machine then has a private address that works from anywhere, and nobody else can reach it. Add that name to `web.hosts` if the page refuses it.
+
+## Settings
+
+```yaml
+web:
+  enabled: true        # false: no web page
+  auth: none           # none or password
+  bind: 0.0.0.0        # 127.0.0.1 to listen only on the machine itself
+  port: 8080
+  hosts: []            # extra names the page may be reached by
+  # password_hash: set by goblin-speaks web-password
+```
+
+If the port is taken, or `auth` is `password` with no password set, the page does not start. The machine itself runs on, and says why in its log.
+
+## Updating from the page
+
+An update restarts the machine, so the installer runs as its own systemd unit through `sudo` and the page loses its connection for a minute. That needs the `goblin` account to be allowed to use `sudo` without a password. If it is not, the page says so, and `goblin-speaks update` from a terminal still works.

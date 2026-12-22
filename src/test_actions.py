@@ -56,6 +56,40 @@ class BrowseSoundsAction(LipSyncAction):
     """The sound picker over every bank, then play(bank, file name) for each sound chosen. No mouth involved."""
 
 
+class SequenceAction(Action):
+    """Plays a configured sequence; it may be chosen while another one plays, and says it was ignored."""
+
+
+class ConfigAction(Action):
+    """Opens the settings editor instead of running a function."""
+
+    def __init__(self, name, prefix, fields, limits=None):
+        super().__init__("Edit Config", lambda: None)
+        self.name, self.prefix, self.fields, self.limits = name, prefix, fields, limits or {}
+
+
+SEQUENCES = "Sequences"
+CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
+
+
+def build_entries(player, source=None):
+    """What the menu and the web page list: [(label, component or None, [Action])], the sequences first.
+    `source`, when given, names who plays a sequence in the play log (the player's own default is "menu")."""
+    entries = []
+    if player.sequence_names:
+        plays = [SequenceAction(f"Play {name}", (lambda n=name: player.play(n, source)) if source else (lambda n=name: player.play(n)))
+                 for name in player.sequence_names]
+        entries.append((SEQUENCES, player, plays))      # the player's status() is the play count
+    for name, component in player.components.items():
+        actions = actions_for(component, player.components)
+        fields = getattr(component, 'config_fields', lambda: [])()
+        prefix = CONFIG_ENTRY.get(name, f"components.{name}")
+        limits = getattr(component, 'config_limits', lambda: {})()
+        actions.append(ConfigAction(name, prefix, fields, limits))
+        entries.append((name, component, actions))
+    return entries
+
+
 def actions_for(component, components=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 

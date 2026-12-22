@@ -17,7 +17,7 @@ from settings import bad_limit
 
 ERROR, WARNING = "error", "warning"
 
-TOP_LEVEL = ("config_version", "components", "activators", "sequences", "audio_player", "update", "plugins")
+TOP_LEVEL = ("config_version", "components", "activators", "sequences", "audio_player", "update", "plugins", "web")
 AUDIO_PLAYER_KEYS = ("sounds_dir", "sound_banks", "mouth_tracks")
 BANK_KEYS = ("mode", "mouth_tracks")
 SOUND_SUFFIXES = ('.mp3', '.wav', '.flac')
@@ -346,6 +346,37 @@ def _check_sequences(data, classes, findings):
     return sequences
 
 
+WEB_KEYS = ("enabled", "auth", "bind", "port", "password_hash", "hosts")
+
+
+def _check_web(web, findings):
+    """The settings of the web page. Mistakes here never stop the machine, so most are warnings: the page
+    simply does not start, and says why."""
+    if web is None:
+        return
+    if not isinstance(web, dict):
+        findings.append(Finding(ERROR, "web", "must be a map of settings"))
+        return
+    for key in web:
+        if key not in WEB_KEYS:
+            findings.append(Finding(WARNING, f"web.{key}", "is not a setting, and is ignored", _suggest(key, WEB_KEYS)))
+    if 'enabled' in web and not isinstance(web['enabled'], bool):
+        findings.append(Finding(ERROR, "web.enabled", "must be true or false"))
+    auth = str(web.get('auth', 'none')).strip().lower()
+    if auth not in ('none', 'password'):
+        findings.append(Finding(ERROR, "web.auth", f"'{web['auth']}' is not a choice", "none or password"))
+    elif auth == 'password' and not web.get('password_hash'):
+        findings.append(Finding(WARNING, "web.auth", "is 'password' but no password is set, so the web page will not start",
+                                "run: goblin-speaks web-password"))
+    port = web.get('port', 8080)
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        findings.append(Finding(ERROR, "web.port", "must be a whole number from 1 to 65535"))
+    if 'bind' in web and not isinstance(web['bind'], str):
+        findings.append(Finding(ERROR, "web.bind", "must be an address such as 0.0.0.0 or 127.0.0.1"))
+    if 'hosts' in web and not (isinstance(web['hosts'], list) and all(isinstance(h, str) for h in web['hosts'])):
+        findings.append(Finding(ERROR, "web.hosts", "must be a list of names"))
+
+
 def _check_other(data, findings):
     update = data.get('update')
     if update is not None:
@@ -353,13 +384,18 @@ def _check_other(data, findings):
             findings.append(Finding(ERROR, "update", "must be a map of settings"))
         else:
             for key in update:
-                if key != 'channel':
+                if key not in ('channel', 'pin'):
                     findings.append(Finding(WARNING, f"update.{key}", "is not a setting, and is ignored",
-                                            _suggest(key, ["channel"])))
+                                            _suggest(key, ["channel", "pin"])))
+            pin = update.get('pin')
+            if pin not in (None, "") and not re.fullmatch(r"v?\d[\w.+~-]*", str(pin).strip()):
+                findings.append(Finding(ERROR, "update.pin", f"'{pin}' is not a release name",
+                                        "use a name such as v1.2.3, or remove it"))
             channel = str(update.get('channel', 'stable')).strip().lower()
             if channel not in ('stable', 'prerelease'):
                 findings.append(Finding(ERROR, "update.channel", f"'{update['channel']}' is not a channel",
                                         "stable or prerelease"))
+    _check_web(data.get('web'), findings)
     plugins = data.get('plugins')
     if plugins is not None:
         if not isinstance(plugins, dict):

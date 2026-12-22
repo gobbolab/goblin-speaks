@@ -94,7 +94,7 @@ def test_load_player_releases_everything_when_the_sequences_do_not_match(monkeyp
     monkeypatch.setattr(component_factory.ComponentFactory, "create_all", staticmethod(lambda: {"body": body}))
     monkeypatch.setattr(audio, "AudioPlayer", lambda: Holder())
 
-    def refuse(components, activators):
+    def refuse(components, activators, plays=None):
         raise ValueError("Activator references unknown sequence 'nope'")
     monkeypatch.setattr(sequence, "SequencePlayer", refuse)
     with pytest.raises(ValueError, match="unknown sequence"):

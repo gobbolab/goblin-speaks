@@ -4,6 +4,8 @@ import io
 import os
 import signal
 import threading
+import time
+import traceback
 import typer
 import sys
 from pathlib import Path
@@ -56,6 +58,10 @@ def _is_busy_error(error):
     return False
 
 
+EXIT_CONFIG = 1     # a problem a restart cannot fix: the launcher stops and shows the reason
+EXIT_CRASH = 70     # an unexpected failure: the launcher starts the program again
+
+
 def _load_player_or_explain():
     try:
         return load_player()
@@ -76,20 +82,115 @@ def _load_player_or_explain():
 
 @app.command()
 def run():
+    """Run the machine: wait for activators and play sequences. Exit codes: 0 stopped on purpose, 1 a problem
+    that restarting cannot fix (config, pins), 70 an unexpected crash (the launcher restarts it)."""
     _exit_on_signals()
     print_logo(__version__)
-    player = _load_player_or_explain()
+    try:
+        player = _load_player_or_explain()
+    except (typer.Exit, SystemExit, KeyboardInterrupt):
+        raise
+    except ValueError as error:     # the config asks for something that cannot be built: a restart changes nothing
+        typer.secho(f"{error}\nFix the config; 'goblin-speaks check' looks for mistakes.", fg=typer.colors.RED)
+        sys.exit(EXIT_CONFIG)
+    except BaseException:
+        traceback.print_exc()
+        print("Goblin Speaks crashed while starting.")
+        sys.exit(EXIT_CRASH)
     if not player.activators:
         print("No activators configured. Shutting down...")
         player.shutdown()
         sys.exit(1)
     print("Ready. Waiting for activation...")
+    web = _start_web()
     try:
-        signal.pause()
+        _wait_forever()
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
-        player.shutdown()
+        try:
+            if web is not None:
+                web.stop()
+        except Exception as error:      # the pins must still be let go
+            print(f"The web page did not stop cleanly: {error}")
+        try:
+            _current_player().shutdown()    # not `player`: the web page may have reloaded the components
+        except Exception:
+            traceback.print_exc()
+            sys.exit(EXIT_CRASH)
+
+@app.command()
+def stats(since: str = typer.Option(None, "--since", help="Count from a date (2026-12-01), a date and time, or "
+                                    "a number of days such as 7d."),
+          csv: bool = typer.Option(False, "--csv", help="Print every play as CSV instead of the summary."),
+          mark: str = typer.Option(None, "--mark", help="Record a moment, for example 'refill' after refilling "
+                                   "the cards. The summary counts plays since the last 'refill'.")):
+    """Show how many times the machine has played, and since when."""
+    from plays import PlayLog, format_stats, parse_since
+    try:
+        start = parse_since(since) if since else None
+    except ValueError as error:
+        typer.secho(str(error), fg=typer.colors.RED)
+        raise typer.Exit(code=2)
+    log = PlayLog(recover=False)
+    if not log.enabled:
+        typer.secho(f"The play log cannot be opened: {log.path}\n"
+                    f"Run this as the goblin user (sudo -u goblin goblin-speaks stats), or set GOBLIN_DATA_DIR.",
+                    fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if mark:
+        log.mark(mark)
+        typer.echo(f"Marked '{mark}'.")
+    if csv:
+        sys.stdout.write(log.csv(start))
+    else:
+        typer.echo(format_stats(log.stats(start)))
+    log.close()
+
+
+@app.command("web-password")
+def web_password():
+    """Set the password for the web page. Then set web.auth: password in the config."""
+    from config_file import ConfigFile, ConfigWriteError
+    from web.auth import hash_password
+    first = typer.prompt("New password", hide_input=True)
+    if len(first) < 8:
+        typer.secho("Use at least 8 characters.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if first != typer.prompt("Again", hide_input=True):
+        typer.secho("The two did not match. Nothing was changed.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    try:
+        file = ConfigFile()
+        file.set("web", "password_hash", hash_password(first))
+        file.save()
+    except (ConfigWriteError, Exception) as error:
+        typer.secho(f"Could not save it: {error}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    typer.echo("Password saved (as a hash; the password itself is not kept).")
+    if str(ConfigFile().values("web").get("auth", "none")) != "password":
+        typer.echo("The page does not ask for it yet. Set this in the config:\n\n  web:\n    auth: password\n")
+    typer.echo("Restart the machine to apply it: goblin-speaks stop, then goblin-speaks start.")
+
+
+def _wait_forever():
+    """Sleep until SIGTERM, SIGHUP or Ctrl+C ends the program. Not signal.pause(): that returns on any signal a
+    library has a handler for, such as the one for a finished child process (the play log asks timedatectl the
+    time), and the machine would quietly shut down."""
+    while True:
+        time.sleep(3600)
+
+
+def _start_web():
+    """The web page, unless web.enabled is false. A port that is taken or any other trouble is a warning, never
+    a reason for the machine not to run."""
+    try:
+        from web import start_web
+        return start_web(_current_player, reload_player)
+    except Exception as error:
+        print(f"The web page could not start: {type(error).__name__}: {error}")
+        return None
+
 
 def _interactive():
     return sys.stdin.isatty() and sys.stdout.isatty()
@@ -241,6 +342,8 @@ def migrate(config: Path = typer.Option(None, "--config", help="Migrate this fil
         typer.echo(f"{path} is already at version {CONFIG_VERSION}. Nothing to do.")
         return
     before = file.version
+    if config is None:
+        _safety_backup("migrate")
     notes = run_migrations(file)
     try:
         backup = file.save()
@@ -269,12 +372,99 @@ def stop():
     """
     service.stop()
 
+def _safety_backup(reason):
+    """Config and play log, kept in the backup folder before something changes the machine."""
+    from backup import Locations, auto_backup
+    path = auto_backup(Locations.current(), reason)
+    if path:
+        typer.echo(f"Saved a backup first: {path}")
+
+
 @app.command()
-def update():
+def update(version: str = typer.Option(None, "--version", help="Install this release, such as v1.2.3, "
+                                       "newer or older. See --list."),
+           previous: bool = typer.Option(False, "--previous", help="Go back to the release installed before this one."),
+           list_releases: bool = typer.Option(False, "--list", help="Show the releases that can be installed."),
+           yes: bool = typer.Option(False, "--yes", "-y", help="Do not ask before installing a named release.")):
     """
-    Pulls the latest release of Goblin Speaks and runs the installer.
+    Installs the newest release of the configured channel (or the one update.pin names) and restarts the service.
     """
-    perform_update()
+    perform_update(version=version, previous=previous, yes=yes, list_only=list_releases)
+
+
+@app.command()
+def backup(destination: Path = typer.Argument(None, help="A folder, or a .zip file name. Default: ~/backups."),
+           no_sounds: bool = typer.Option(False, "--no-sounds", help="Leave the sound files out; they can be large.")):
+    """Save the config, sounds, plugins and play log in one zip file."""
+    from backup import BackupError, Locations, create_backup
+    loc = Locations.current()
+    try:
+        path = create_backup(loc, destination, sounds=not no_sounds)
+    except (BackupError, OSError) as error:
+        typer.secho(f"The backup failed: {error}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    typer.echo(f"Saved {path}  ({path.stat().st_size / 1_000_000:.1f} MB)")
+    typer.echo("Copy it off this machine (scp, a USB stick) so a dead SD card cannot take it too.")
+
+
+@app.command()
+def restore(archive: Path = typer.Argument(..., help="A backup made by 'goblin-speaks backup'."),
+            only: list[str] = typer.Option(None, "--only", help="Restore just this part: config, sounds, plugins "
+                                           "or data. Repeat for several."),
+            yes: bool = typer.Option(False, "--yes", "-y", help="Do not ask first.")):
+    """Put a backup back: checks it, saves the current files first, stops the machine, replaces, starts it again."""
+    from backup import PARTS, BackupError, Locations, auto_backup, describe, open_backup
+    from backup import restore as restore_files
+    bad = [part for part in (only or []) if part not in PARTS]
+    if bad:
+        typer.secho(f"--only takes {', '.join(PARTS)}, not '{bad[0]}'.", fg=typer.colors.RED)
+        raise typer.Exit(code=2)
+    loc = Locations.current()
+    try:
+        found = open_backup(archive)
+    except BackupError as error:
+        typer.secho(str(error), fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    manifest = found.manifest
+    typer.echo(f"Backup from {manifest.get('created', '?')} on {manifest.get('host', '?')}, "
+               f"Goblin Speaks {manifest.get('app_version', '?')}, config version {manifest.get('config_version')}.")
+    typer.echo("It would replace:")
+    rows = describe(found, loc, only)
+    if not rows:
+        typer.secho("The backup holds none of the parts asked for.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    for part, in_backup, now in rows:
+        typer.echo(f"  {part:<8} {now} file(s) here now  ->  {in_backup} file(s) from the backup")
+    if not yes and not typer.confirm("Replace them?", default=False):
+        typer.echo("Nothing was changed.")
+        raise typer.Exit(code=1)
+    if service.running_elsewhere() and service.inside_session():
+        typer.secho("This terminal is the background service's own tmux session. Leave it (Ctrl+B then D) "
+                    "and run the restore from a normal shell.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    saved = auto_backup(loc, "restore")
+    if saved:
+        typer.echo(f"Saved the current config and play log first: {saved}")
+    was_running = service.service_running()
+    if service.running_elsewhere():
+        service.stop()
+    failed = False
+    try:
+        for note in restore_files(found, loc, only=set(only) if only else None):
+            typer.echo(note)
+    except (BackupError, OSError, ValueError) as error:
+        failed = True
+        typer.secho(f"The restore failed: {error}", fg=typer.colors.RED)
+    finally:
+        if was_running:         # also after an interrupt: do not leave the machine off
+            try:
+                if yes or typer.confirm("The background service was stopped. Start it again?", default=True):
+                    service.start()
+            except (typer.Abort, typer.Exit):
+                pass
+    if failed:
+        raise typer.Exit(code=1)
+    typer.echo("Done.")
 
 @app.command()
 def plugin(component_type: str, name: str):
@@ -296,6 +486,8 @@ def _current_player():
 def reload_player(old):
     """Shut the old player down, forget the loaded config, and build a new player from the file."""
     old.shutdown()
+    if getattr(old, 'plays', None) is not None:
+        old.plays.close()           # the new player opens its own
     from plugin import PluginLoader
     PluginLoader.reload()           # a plugin edited meanwhile is read again
     module = sys.modules.get('config')
@@ -325,12 +517,13 @@ def load_player():
     from component_factory import ComponentFactory
     from activator import ActivatorFactory
     from plugin.factory import shut_down_quietly
+    from plays import PlayLog
     activators, components = [], {}
     try:
         activators = ActivatorFactory.create_all()
         components = ComponentFactory.create_all()
         components['audio'] = AudioPlayer()
-        player = SequencePlayer(components, activators)
+        player = SequencePlayer(components, activators, plays=PlayLog())
     except BaseException:
         # what was built before the failure still holds its pins; let go, so that a retry can have them
         shut_down_quietly([activator for activator, _ in activators] + list(components.values()))

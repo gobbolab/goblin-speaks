@@ -1,15 +1,65 @@
 #!/bin/bash
 
-# Starts Goblin Speaks. Updates are manual: run `goblin-speaks update`.
-DATA_DIR="/home/goblin/goblin-speaks"
-EXEC="/opt/goblin-speaks/goblin-speaks"
+# Starts Goblin Speaks and starts it again if it crashes.
+# Exit codes of `goblin-speaks run`: 0 stopped on purpose, 1 a problem a restart cannot fix
+# (config, pins in use), anything else a crash. Updates are manual: run `goblin-speaks update`.
+DATA_DIR="${GOBLIN_HOME:-/home/goblin/goblin-speaks}"
+EXEC="${GOBLIN_EXEC:-/opt/goblin-speaks/goblin-speaks}"
+DELAYS=(${GOBLIN_RESTART_DELAYS:-2 5 10 30})   # seconds to wait before each restart in a quick run of crashes
+STABLE_S="${GOBLIN_STABLE_SECONDS:-300}"       # a run this long counts as healthy
+MAX_QUICK="${GOBLIN_MAX_QUICK_CRASHES:-5}"     # give up after this many crashes in a row
 
 cd "$DATA_DIR" || exit 1
 
-if [ -x "$EXEC" ]; then
-    echo "Starting application..."
-    exec "$EXEC" run "$@"
-else
+if [ ! -x "$EXEC" ]; then
     echo "Error: Executable not found at $EXEC."
     exit 1
 fi
+
+child=0
+stopping=0
+on_signal() {
+    stopping=1
+    [ "$child" -ne 0 ] && kill -TERM "$child" 2>/dev/null
+}
+trap on_signal TERM INT HUP
+
+quick=0
+while true; do
+    echo "Starting application..."
+    started=$SECONDS
+    "$EXEC" run "$@" &
+    child=$!
+    wait "$child"
+    code=$?
+    # a trapped signal interrupts the first wait: wait again for the child to finish
+    while kill -0 "$child" 2>/dev/null; do wait "$child"; code=$?; done
+    child=0
+
+    if [ "$stopping" -eq 1 ] || [ "$code" -eq 0 ]; then
+        echo "Stopped."
+        exit 0
+    fi
+    if [ "$code" -eq 1 ]; then
+        echo "Goblin Speaks cannot start until the problem above is fixed (exit code 1). Not restarting."
+        exit 1
+    fi
+
+    if [ $((SECONDS - started)) -ge "$STABLE_S" ]; then
+        quick=0
+    fi
+    quick=$((quick + 1))
+    if [ "$quick" -ge "$MAX_QUICK" ]; then
+        echo "Goblin Speaks crashed $quick times in a row (last exit code $code). Giving up."
+        exit "$code"
+    fi
+    idx=$((quick - 1))
+    [ "$idx" -ge "${#DELAYS[@]}" ] && idx=$((${#DELAYS[@]} - 1))
+    delay="${DELAYS[$idx]}"
+    echo "Goblin Speaks crashed (exit code $code). Starting again in ${delay}s (crash $quick of $MAX_QUICK)..."
+    sleep "$delay" &
+    child=$!
+    wait "$child"
+    child=0
+    [ "$stopping" -eq 1 ] && { echo "Stopped."; exit 0; }
+done

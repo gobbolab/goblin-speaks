@@ -50,6 +50,8 @@ nav:
       - Configuration: software/configuration.md
       - CLI: software/cli.md
       - Menu: software/menu.md
+      - Web Page: software/web-ui.md
+      - Backups and Updates: software/backup-and-updates.md
       - Raspberry Pi Setup: software/raspberry-pi-setup.md
       - Audio Player: software/audio-player.md
       - Component Classes:

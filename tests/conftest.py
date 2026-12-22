@@ -15,3 +15,14 @@ for name in ("board", "digitalio", "adafruit_servokit"):
 sys.modules["board"].D17 = sys.modules["board"].D18 = None
 sys.modules["board"].D27 = sys.modules["board"].D22 = None
 sys.modules["adafruit_servokit"].ServoKit = object
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _private_data_folders(tmp_path, monkeypatch):
+    """A test run never touches the machine's real data, backup or cache folders."""
+    monkeypatch.setenv("GOBLIN_DATA_DIR", str(tmp_path / "_data"))
+    monkeypatch.setenv("GOBLIN_BACKUP_DIR", str(tmp_path / "_backups"))
+    monkeypatch.setenv("GOBLIN_CACHE_DIR", str(tmp_path / "_cache"))

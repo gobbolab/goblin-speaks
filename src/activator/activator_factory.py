@@ -30,6 +30,10 @@ class ActivatorFactory:
                 if not sequence_name:
                     raise ValueError(f"Activator '{name}' is missing a 'sequence' field")
                 activator = ActivatorFactory.create(act_type, config_prefix=f'activators.{name}')
+                try:
+                    activator.name = name       # the play log names the source of each play
+                except AttributeError:
+                    pass
                 result.append((activator, sequence_name))
         except BaseException:
             shut_down_quietly(activator for activator, _ in result)

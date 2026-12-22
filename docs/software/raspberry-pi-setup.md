@@ -38,6 +38,24 @@ curl -sL https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux/set
 
 The service runs [`launcher.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/launcher.sh), which starts the application with the `run` command. It does not check for updates.
 
+### Crash recovery
+
+If the application crashes, the launcher starts it again, waiting 2, 5, 10 and then 30 seconds between tries. A run that lasts five minutes counts as healthy and resets the count. After five crashes in a row it gives up and leaves the reason on the screen of the tmux session (`tmux a` as `goblin`).
+
+The launcher decides from the exit code of `goblin-speaks run`:
+
+| Exit code | Meaning | Launcher |
+| --- | --- | --- |
+| 0 | Stopped on purpose (`goblin-speaks stop`, a signal) | Ends |
+| 1 | A problem a restart cannot fix: a config error, pins already in use, no activators | Ends, showing the reason |
+| 70 or any other | A crash | Starts it again |
+
+## The web page and the data folders
+
+Once the machine runs, its log prints `Web page: http://<address>:8080`. See [Web page](web-ui.md) for what it does, and for the warning that it has no password until you set one.
+
+The installer creates three folders: `/var/lib/goblin-speaks` (the play log and the install history) and `/var/backups/goblin-speaks` (the automatic backups made before an update, migrate or restore), both owned by `goblin`, and `/var/cache/goblin-speaks` (the last three installed packages), owned by root so that the `goblin` account cannot swap a package that root later installs. See [Backups and updates](backup-and-updates.md).
+
 ## Updating
 
 Updates are manual. From an account with `sudo` rights, run:
