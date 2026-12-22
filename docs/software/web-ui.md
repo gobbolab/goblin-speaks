@@ -26,6 +26,8 @@ Actions are listed by short names (`Beam Check`, not its longer description); on
 
 The log at the bottom third of every page is the machine's own output, live; it can be made taller or hidden. Action and settings lists scroll on their own, so the log is always in view. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
 
+The page is a client of a JSON API that scripts can use too; see the [Web API](api.md).
+
 ## Passwords and the network
 
 !!! warning
