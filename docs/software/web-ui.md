@@ -17,9 +17,9 @@ The sidebar lists the same things as the menu, plus the tools. On a phone it fol
 | --- | --- |
 | **Dashboard** | Play a sequence with one tap, see the play counts (today, 7 days, total, since the last refill), **Mark refill**, and jump to any component with its live status. |
 | **Each component** (card dispenser, audio, …) | Its status, its test actions with **Run** and **Stop**, **Adjust…** for servo angles (a slider, step buttons and mark buttons), and its settings as a form with changed values highlighted. **Save and reload** keeps your comments. |
-| **Sounds** | Every bank and sound: play, lip-sync, download, upload a new one, and edit a sound's mouth track by dragging across its bars. |
+| **Sounds** | Every bank and sound: play, lip-sync, download, upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and edit a sound's mouth track by dragging across its bars. |
 | **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
-| **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine or an uploaded file. |
+| **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine, or **Restore from a backup file…** to pick one from your computer (it is read as soon as you choose it, and you confirm what to restore before anything changes). |
 | **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
 
 Actions are listed by short names (`Beam Check`, not its longer description); ones that keep going show *until stopped*. Components are shown by a friendly name: `card_dispenser` becomes **Card Dispenser**. To use your own (for example to tell two card dispensers apart), set `display_name` on the component, either in its **Settings** or in the config. The same name is used in the menu.

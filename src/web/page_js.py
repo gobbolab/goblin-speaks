@@ -217,12 +217,20 @@ async function soundsView() {
   const mouth = h("div", {});
   if (!data.banks.length) return h("div", { class: "card body muted" }, "No sound banks are configured.");
   if (!data.banks.some((b) => b.name === soundBank)) soundBank = data.banks[0].name;
-  const bank = data.banks.find((b) => b.name === soundBank), file = h("input", { type: "file", accept: ".mp3,.wav,.flac", style: "max-width:230px" });
+  const bank = data.banks.find((b) => b.name === soundBank), file = h("input", { type: "file", accept: ".mp3,.wav,.flac", multiple: true, style: "display:none" });
   const upload = () => guard(async () => {
-    const f = file.files[0]; if (!f) throw new Error("Choose a file first.");
-    if (bank.sounds.some((s) => s.file === f.name) && !(await ask("Replace sound", f.name + " is already in this bank. Replace it?", "Replace", true))) return;
-    toast("Uploading…"); await api("PUT", "sounds/upload?bank=" + enc(bank.name) + "&file=" + enc(f.name), undefined, f); toast("Added " + f.name, "good"); render(); });
-  const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item" }, h("span", { class: "name" }, h("span", {}, s.file), h("span", { class: "muted small" }, s.seconds + " s"), s.mouth ? h("span", { class: "badge ok" }, "mouth track") : null),
+    const files = Array.from(file.files || []); if (!files.length) return;
+    let added = 0, skipped = 0;
+    for (const f of files) {
+      if (bank.sounds.some((x) => x.file === f.name) && !(await ask("Replace sound", f.name + " is already in this bank. Replace it?", "Replace", true))) { skipped++; continue; }
+      toast("Uploading " + f.name + (files.length > 1 ? " (" + (added + skipped + 1) + " of " + files.length + ")" : "") + "…");
+      await api("PUT", "sounds/upload?bank=" + enc(bank.name) + "&file=" + enc(f.name), undefined, f); added++;
+    }
+    file.value = "";
+    toast(added + (added === 1 ? " sound" : " sounds") + " added" + (skipped ? ", " + skipped + " skipped" : "") + ".", "good"); render(); });
+  file.addEventListener("change", upload);
+  const pick = h("button", { class: "sm", on: { click: () => file.click() } }, "Upload sounds…");
+const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item" }, h("span", { class: "name" }, h("span", {}, s.file), h("span", { class: "muted small" }, s.seconds + " s"), s.mouth ? h("span", { class: "badge ok" }, "mouth track") : null),
     h("span", { class: "row", style: "gap:6px;flex-wrap:nowrap" },
       h("button", { class: "sm primary", on: { click: () => guard(() => api("POST", "sounds/play", { bank: bank.name, file: s.file })) } }, "▶ Play"),
       data.lip_sync.map((l) => h("button", { class: "sm", on: { click: () => guard(() => api("POST", "sounds/lipsync", { entry: l.entry, index: l.index, bank: bank.name, file: s.file })) } }, "Lip-sync")),
@@ -230,7 +238,7 @@ async function soundsView() {
       h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "sm ghost" }, "Download"))))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
   return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds"), h("p", {}, "play, lip-sync, upload, download, edit mouth movements")), mouth,
     h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length)))),
-      h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), file, h("button", { class: "sm", on: { click: upload } }, "Upload"))),
+      h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), file, pick)),
     h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
 }
 async function openMouth(box, bank, file) {
@@ -274,7 +282,8 @@ async function configView() {
 // ---------- backups ----------
 async function backupsView() {
   const data = await api("GET", "backups");
-  const sounds = h("input", { type: "checkbox", checked: true }), staged = h("div", {}), up = h("input", { type: "file", accept: ".zip" });
+  const sounds = h("input", { type: "checkbox", checked: true }), staged = h("div", {}), up = h("input", { type: "file", accept: ".zip", style: "display:none" });
+  up.addEventListener("change", () => guard(async () => { const f = up.files[0]; up.value = ""; if (!f) return; toast("Reading the backup…"); await stage(api("POST", "restore/upload", undefined, f)); }));
   const stage = async (promise) => {
     const r = await promise, only = {};
     staged.replaceChildren(h("div", { class: "card" }, h("h2", {}, "Restore this backup?"), h("p", { class: "muted small" }, "Made " + (r.created ? when(r.created) : "?") + " on " + (r.host || "?") + ", version " + (r.app_version || "?")),
@@ -293,7 +302,7 @@ async function backupsView() {
     staged,
     h("div", { class: "card" }, h("h3", {}, "On this machine"), data.backups.length ? h("div", { class: "list" }, data.backups.map((b) => h("div", { class: "item" }, h("div", {}, h("div", { class: "name" }, b.name), h("div", { class: "meta" }, b.kind + " · " + (b.bytes / 1e6).toFixed(1) + " MB · " + when(b.modified * 1000))),
       h("div", { class: "row" }, h("a", { href: "/api/backups/download?kind=" + b.kind + "&name=" + enc(b.name) }, h("button", {}, "Download")), h("button", { on: { click: () => guard(() => stage(api("POST", "restore/stage", { kind: b.kind, name: b.name }))) } }, "Restore…"))))) : h("p", { class: "muted", style: "margin:0" }, "No backups yet.")),
-    h("div", { class: "card" }, h("h3", {}, "Restore from a file"), h("div", { class: "row" }, up, h("button", { on: { click: () => guard(async () => { const f = up.files[0]; if (!f) throw new Error("Choose a backup file first."); toast("Reading the backup…"); await stage(api("POST", "restore/upload", undefined, f)); }) } }, "Check it…"))));
+    h("div", { class: "card" }, h("h3", {}, "Restore from a backup file"), h("div", { class: "row" }, up, h("button", { on: { click: () => up.click() } }, "Restore from a file…"))));
 }
 
 // ---------- updates ----------
