@@ -17,6 +17,7 @@ class SequencePlayer:
         self._running = None            # the sequence being played: only one runs at a time
         self._running_lock = threading.Lock()
         self._halt = threading.Event()  # set by shutdown: no further steps start
+        self._interrupt = threading.Event()     # set by stop_current() and shutdown: the running sequence ends early
         self.activators = []
         for activator, sequence_name in (activators or []):
             if sequence_name not in self._sequences:
@@ -61,6 +62,9 @@ class SequencePlayer:
                 return
             self._running = sequence_name
 
+        self._interrupt.clear()
+        if self._halt.is_set():
+            self._interrupt.set()
         play_id = self.plays.start(sequence_name, source) if self.plays is not None else None
         status = "error"
         try:
@@ -74,18 +78,43 @@ class SequencePlayer:
     def _run(self, sequence_name):
         sequence = self._get_sequence(sequence_name)
         self._check(sequence)       # a typo anywhere fails before anything moves
-        if self._halt.is_set():
+        if self._interrupt.is_set():
             return "stopped"
 
         print(f"Starting sequence '{sequence_name}'...")
         outputs = {}
         for i, step in enumerate(sequence):
             self._run_step(step, outputs, str(i + 1))
-        if self._halt.is_set():
-            print(f"Sequence '{sequence_name}' stopped early: shutting down.")
+        if self._interrupt.is_set():
+            print(f"Sequence '{sequence_name}' stopped early: {'shutting down' if self._halt.is_set() else 'stopped'}.")
             return "stopped"
         print(f"Sequence '{sequence_name}' finished.")
         return "finished"
+
+    def stop_current(self):
+        """End the sequence that is playing, or the draft being tried, after the step it is in (a delay ends at once)."""
+        self._interrupt.set()
+
+    def run_steps(self, steps, label="draft"):
+        """Run a list of steps that is not one of the configured sequences, such as one being edited. It is checked
+        first, like any sequence, and is not counted in the play log. Returns "finished" or "stopped"."""
+        self._check(steps)
+        with self._running_lock:            # the motors and the speaker are shared, so a trigger waits for the next time
+            if self._running is not None:
+                raise ValueError(f"The sequence '{self._running}' is playing. Wait for it to end.")
+            self._running = label
+        try:
+            self._interrupt.clear()
+            if self._halt.is_set():
+                return "stopped"
+            print(f"Running the {label}...")
+            outputs = {}
+            for i, step in enumerate(steps):
+                self._run_step(step, outputs, str(i + 1))
+            return "stopped" if self._interrupt.is_set() else "finished"
+        finally:
+            with self._running_lock:
+                self._running = None
 
     def _check(self, steps, prefix="", available=frozenset()):
         """Check every step, including those inside parallel groups, before running any: the components and
@@ -177,7 +206,7 @@ class SequencePlayer:
                 self._check_references(item, label, available)
 
     def _run_step(self, step, outputs, label):
-        if self._halt.is_set() or not self._wait(step, outputs, label):
+        if self._interrupt.is_set() or not self._wait(step, outputs, label):
             return
         if 'parallel' in step:
             self._run_parallel(step['parallel'], outputs, label)
@@ -220,7 +249,7 @@ class SequencePlayer:
             raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
         if delay:
             print(f"  Step {label}: waiting {delay:.1f} s")
-            return not self._halt.wait(delay)
+            return not self._interrupt.wait(delay)
         return True
 
     def _run_parallel(self, branches, outputs, label):
@@ -315,6 +344,7 @@ class SequencePlayer:
             return
         self._shut_down = True
         self._halt.set()                    # a running sequence stops after the step it is in
+        self._interrupt.set()
         end = time.monotonic() + STOP_WAIT_S
         while self._running is not None and time.monotonic() < end:
             time.sleep(0.05)

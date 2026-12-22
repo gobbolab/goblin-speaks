@@ -71,7 +71,7 @@ def test_shutting_down_twice_is_harmless():
     button.sensor = Sensor()
     player = object.__new__(SequencePlayer)
     player.activators, player.components, player.audio = [button], {}, None
-    player._halt, player._running = threading.Event(), None
+    player._halt, player._interrupt, player._running = threading.Event(), threading.Event(), None
     player.shutdown()
     player.shutdown()
     button.shutdown()
@@ -322,6 +322,7 @@ def test_the_logs_command_shows_the_latest_lines_and_the_path(tmp_path, monkeypa
     log.write_text("".join(f"line {i}\n" for i in range(1, 6)))
     assert run(main.app, ["logs", "-n", "2"]).output == "line 4\nline 5\n"
     assert run(main.app, ["logs", "-n", "7"]).output.splitlines() == ["old 1", "old 2"] + [f"line {i}" for i in range(1, 6)]
+    assert run(main.app, ["logs", "-n", "0"]).output.splitlines() == ["old 1", "old 2"] + [f"line {i}" for i in range(1, 6)]
     assert run(main.app, ["logs", "--path"]).output.strip() == str(log)
 
 
@@ -346,3 +347,22 @@ def test_following_the_log_shows_new_lines_and_survives_rotation(tmp_path):
         done.set()
         thread.join(5)
     assert seen == ["one", "two"]
+
+
+def test_run_prints_line_by_line_even_into_a_pipe():
+    """A packaged app ignores PYTHONUNBUFFERED: without this, lines sit in a buffer while a slow start-up runs."""
+    import os
+    import time
+    from pathlib import Path
+    src = Path(__file__).resolve().parent.parent / "src"
+    code = "import time, main; main._show_output_as_it_happens(); print('first line'); time.sleep(20)"
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONUNBUFFERED"}
+    env["PYTHONPATH"] = str(src)
+    process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        began = time.monotonic()
+        assert process.stdout.readline().strip().endswith("first line")      # the logo etc. may come first
+        assert time.monotonic() - began < 15                                  # while the process is still busy
+    finally:
+        process.kill()
+        process.wait()

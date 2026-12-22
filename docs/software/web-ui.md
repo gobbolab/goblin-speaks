@@ -58,6 +58,16 @@ Whatever the password setting, the page:
 
 Do not open the port on your router. Install [Tailscale](https://tailscale.com/kb/1031/install-a-linux-client) on the Pi and on your laptop or phone; the machine then has a private address that works from anywhere, and nobody else can reach it. Add that name to `web.hosts` if the page refuses it.
 
+## Setup and Sequences
+
+Under Tools, **Setup** adds, duplicates, renames and removes components and activators, and **Sequences** is an editor for the steps a machine runs. Neither needs the config file to be edited by hand.
+
+* **Adding a component:** choose its kind and class, name it and fill in its settings. Settings left alone use their defaults. A pin another part already uses is refused, with the reason.
+* **Editing a sequence:** each step is a card: a component action, a sound, or a group that runs together. Move, duplicate or remove cards; give a step a result name and a later step can use that result as a value or as its delay. Problems are marked on the card as you edit. **Run** tries the steps without saving them, **Stop** ends them, and **Save and reload** writes the config. **YAML** shows the steps as text to copy or paste.
+* Saving checks everything first and keeps the previous file as a `.bak`. The page warns before you leave with unsaved changes.
+
+Not available yet: a timeline preview, and continuing past a step that fails.
+
 ## Settings
 
 ```yaml

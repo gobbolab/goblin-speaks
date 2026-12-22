@@ -2,9 +2,9 @@ from abc import ABC, abstractmethod
 
 class Animatronic(ABC):
     @abstractmethod
-    def animate(self, audio_data):
+    def animate(self, audio_data: float):
         """
-        Abstract method to animate the animatronic along with some audio.
+        Animate along with some audio.
         audio_data is what a sound step returned, or just a number of seconds.
         Use seconds_of(audio_data) for how long to animate.
         """

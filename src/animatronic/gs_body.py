@@ -74,9 +74,9 @@ class GSBody(Animatronic):
     def config_limits(self):
         return LIMITS
 
-    def animate(self, audio_data=None, duration=None):
+    def animate(self, audio_data: float = None, duration: float = None):
         """
-        Moves the body for as long as the audio lasts. audio_data is the result of a sound step,
+        Move the mouth and arm for as long as the audio lasts. audio_data is the result of a sound step,
         or a number of seconds. `duration` is the old name for the same thing and still works.
         """
         if audio_data is None:

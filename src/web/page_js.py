@@ -1,3 +1,5 @@
+from .page_js_setup import SETUP_JS
+
 JS = r"""
 "use strict";
 const $ = (s) => document.querySelector(s);
@@ -60,7 +62,7 @@ function form(title, text, ok, fields, danger) {
 function when(iso) { try { return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } }
 
 let session = {}, S = { entries: [] }, renderId = 0, onState = null;
-const TOOLS = [["backups", "Backups"], ["config", "Config file"], ["sounds", "Sounds"], ["updates", "Updates"]];
+const TOOLS = [["backups", "Backups"], ["config", "Config file"], ["sequences", "Sequences"], ["setup", "Setup"], ["sounds", "Sounds"], ["updates", "Updates"]];
 
 // ---------- routing and chrome ----------
 function route() { const p = (location.hash || "#/").slice(2).split("/"); return { page: p[0] || "dashboard", arg: decodeURIComponent(p.slice(1).join("/")) }; }
@@ -95,13 +97,13 @@ async function render() {
   const id = ++renderId, view = $("#view"), r = route();
   onState = null; drawNav();
   const cur = components().find((e) => e.name === r.arg);
-  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sounds", config: "Config file", backups: "Backups", updates: "Updates" };
+  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sounds", sequences: "Sequences", setup: "Setup", config: "Config file", backups: "Backups", updates: "Updates" };
   document.title = (titles[r.page] || "Goblin Speaks") + " · Goblin Speaks";
   $("#title").textContent = "";
   $("#drawer").style.display = r.page === "sounds" ? "none" : "";
-  $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config") ? "pane" : "";
+  $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config" || r.page === "sequences" || r.page === "setup") ? "pane" : "";
   try {
-    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
+    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, sequences: sequencesView, setup: setupView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
     if (id === renderId) view.replaceChildren(content);
   } catch (e) { if (id === renderId) view.replaceChildren(h("div", { class: "card" }, h("b", { class: "bad" }, e.message))); }
 }
@@ -391,5 +393,6 @@ async function init() {
   setInterval(poll, 2000);
   render();
 }
+""" + SETUP_JS + """
 init();
 """

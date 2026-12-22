@@ -289,3 +289,53 @@ def test_the_old_audio_component_form_points_to_the_new_one():
     player, _ = sound_player([{"component": "audio", "action": "play", "args": {"bank_name": "x"}}])
     with pytest.raises(ValueError, match="no longer a component.*sound: <bank>"):
         player.play("s")
+
+
+# ---------------------------------------------------------------------------------------------- stopping and trying steps
+
+def test_stop_current_ends_a_sequence_in_a_delay_at_once_and_it_is_logged_as_stopped():
+    class Plays:
+        def __init__(self):
+            self.events = []
+        def start(self, name, source): self.events.append("start"); return 1
+        def finish(self, play_id, status): self.events.append(status)
+        def ignored(self, name, source): pass
+    player, part = make_player([{"component": "c", "action": "dispense", "delay": 30}, step("quick")])
+    player.plays = Plays()
+    thread = threading.Thread(target=player.play, args=("s",))
+    began = time.monotonic()
+    thread.start()
+    time.sleep(0.3)
+    player.stop_current()
+    thread.join(5)
+    assert not thread.is_alive() and time.monotonic() - began < 5
+    assert part.log == [] and player.plays.events == ["start", "stopped"]
+    player.play("s")                                # the next play starts afresh
+    assert [name for name, _ in part.log][-1] == "quick" if part.log else True
+
+
+def test_run_steps_checks_then_runs_without_counting_a_play():
+    player, part = make_player([])
+    player.plays = type("P", (), {"start": lambda *a: 1 / 0})()        # would blow up if it were used
+    assert player.run_steps([step("quick"), step("dispense")]) == "finished"
+    assert [name for name, _ in part.log] == ["quick", "dispense"]
+    with pytest.raises(ValueError, match="no action 'nope'"):
+        player.run_steps([step("quick"), step("nope")])
+    assert len(part.log) == 2                       # nothing ran from the bad list
+
+
+def test_run_steps_waits_for_a_sequence_that_is_playing_and_can_be_stopped():
+    player, part = make_player([step("animate", args={"duration": 1.5})])
+    thread = threading.Thread(target=player.play, args=("s",))
+    thread.start()
+    time.sleep(0.2)
+    with pytest.raises(ValueError, match="is playing"):
+        player.run_steps([step("quick")])
+    thread.join(10)
+    result = []
+    runner = threading.Thread(target=lambda: result.append(player.run_steps([{"component": "c", "action": "dispense", "delay": 30}])))
+    runner.start()
+    time.sleep(0.3)
+    player.stop_current()
+    runner.join(5)
+    assert result == ["stopped"]

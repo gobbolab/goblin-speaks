@@ -116,4 +116,22 @@ canvas { width:100%; height:200px; background:#0f1116; border:1px solid var(--li
   .set { grid-template-columns:1fr 130px; } .set .d { display:none; } .set .rs { grid-column:1 / -1; }
   #top { position:sticky; top:0; background:var(--bg); z-index:20; }
 }
+
+.steps { display:flex; flex-direction:column; gap:8px; }
+.step { background:var(--raised); border:1px solid var(--line); border-radius:8px; }
+.step.bad { border-color:var(--danger); }
+.step .sh { display:flex; align-items:center; gap:6px; padding:6px 8px; border-bottom:1px solid var(--line2); }
+.step .sh .grow { flex:1; } .step .num { background:var(--surface); border-radius:4px; padding:1px 6px; font:12px var(--mono); color:var(--muted); }
+.step .sb { padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+.step .steps { margin-left:6px; padding-left:10px; border-left:2px solid var(--line); }
+.step .msgs { padding:0 10px 8px; }
+.field { display:grid; grid-template-columns:120px minmax(90px,170px) 1fr; gap:8px; align-items:center; }
+.field .k { color:var(--muted); font-size:12.5px; } .field input[type=text], .field input[type=number], .field select { width:100%; }
+.field > .k + input, .field > .k + button { grid-column:2 / 4; }
+.addrow { gap:6px; margin-top:2px; }
+.msgs .bad { color:var(--danger); font-size:12.5px; } .msgs .warn { color:var(--warn); font-size:12.5px; }
+.item.on { background:#232837; box-shadow:inset 2px 0 0 var(--accent); }
+select.mini { width:auto; }
+textarea.yaml { min-height:300px; }
+@media (max-width:760px) { .field { grid-template-columns:1fr; } .field > .k + input, .field > .k + button { grid-column:auto; } }
 """

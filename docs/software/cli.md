@@ -47,11 +47,12 @@ Both work as the `goblin` user. From another account they use `sudo`, which may 
 ```bash
 goblin-speaks logs              # the latest 100 lines
 goblin-speaks logs -n 500       # more
+goblin-speaks logs -n 0         # the whole log
 goblin-speaks logs -f           # keep showing new lines; Ctrl+C to stop
 goblin-speaks logs --path       # where the file is
 ```
 
-Shows the machine's log: everything the launcher and the application print, with the time of each line, including the reason for a crash or for a start that failed. The log is kept when the tmux session ends, so you can read it after the fact. It is `/var/log/goblin-speaks/goblin.log` (override with `GOBLIN_LOG_FILE`), written when the machine is started by `goblin.service` or `goblin-speaks start`; a run from a terminal only prints to the screen. It is rotated weekly, and when it passes 5 MB, with four old files kept (`goblin.log.1` and so on).
+Shows the **latest** lines of the machine's log (the end of the file, not the start): everything the launcher and the application print, with the time of each line, including the reason for a crash or for a start that failed. The log is kept when the tmux session ends, so you can read it after the fact. It is `/var/log/goblin-speaks/goblin.log` (override with `GOBLIN_LOG_FILE`), written when the machine is started by `goblin.service` or `goblin-speaks start`; a run from a terminal only prints to the screen. It is rotated weekly, and when it passes 5 MB, with four old files kept (`goblin.log.1` and so on).
 
 ### `stats`
 

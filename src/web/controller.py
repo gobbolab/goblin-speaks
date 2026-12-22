@@ -18,9 +18,10 @@ HIDDEN = {'type', 'class'}      # these choose the component, so they are not ed
 
 
 class WebError(Exception):
-    def __init__(self, message, status=400):
+    def __init__(self, message, status=400, extra=None):
         super().__init__(message)
         self.status = status
+        self.extra = extra or {}        # more fields for the answer, such as the findings of a check
 
 
 def tidy_name(name):
@@ -158,11 +159,28 @@ class Controller:
                         self._current = None
         threading.Thread(target=work, daemon=True, name="web-action").start()
 
+    def run_steps(self, steps):
+        """Try a list of steps that is not saved (from the sequence editor). Checked first; runs in the background."""
+        self._guard()
+        if not isinstance(steps, list) or not steps:
+            raise WebError("There are no steps to run.")
+        self._hardware_free("trying these steps")
+        player = self.player
+        try:
+            player._check(steps)
+        except ValueError as error:
+            raise WebError(str(error))
+        self._start(Action("Try the steps", lambda: player.run_steps(steps)))
+        return {"ok": True}
+
     def stop(self):
-        """Stop what is running, and any sound."""
+        """Stop what is running, a sequence that is playing, and any sound."""
         current = self._current
         if current is not None:
             current[1].set()
+        stop_sequence = getattr(self.player, "stop_current", None)
+        if stop_sequence is not None:
+            stop_sequence()
         audio = getattr(self.player, "audio", None)
         if audio is not None and hasattr(audio, "stop"):
             audio.stop()

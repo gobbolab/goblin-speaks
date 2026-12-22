@@ -114,7 +114,7 @@ Answers `{"ok": true}` **as soon as it has started**; it does not wait for the a
 - Other kinds: `400` ("has its own page" / "needs a terminal").
 
 ### `POST /api/stop`
-Stops the running test action (if stoppable) and any sound. `{"ok": true}`, also when nothing was running. A playing sequence is not cut short.
+Stops the running test action (if stoppable) and any sound. `{"ok": true}`, also when nothing was running. A playing sequence is cut short too: it stops before its next step and is logged as `stopped`.
 
 ## Settings
 
@@ -150,6 +150,38 @@ Check a config without saving it. Body `{"text": "…"}`. Answer `{"ok": false, 
 
 ### `PUT /api/config/text`
 Replace the whole config and reload. Body `{"text": "…", "stamp": "<from GET /api/config/text>"}`. A config with errors is not saved (`400`). If the file changed since `stamp` was read, `409` and nothing is written (this protects edits made from the menu or by hand). Without `stamp` the check is skipped. Answer as for settings.
+
+## Setup: components, activators, sequences
+
+These endpoints edit the config file, so nothing needs a text editor. Every change is checked first: one that would add an error (a pin another part already uses, an unknown action, a missing sound bank) is refused with `400` and a `findings` list, and the file is left alone. A change that passes is saved (the old file is kept as `.bak`) and the machine reloads. They refuse with `409` while something is running or if the file changed since it was read.
+
+### `GET /api/catalog`
+What can be added: `{"kinds": {"dispenser": [...], "animatronic": [...], "activator": [...]}}`. Each class has `class`, `plugin`, `doc`, `fields` (`key`, `default`, `text`, `limit`, `pin`, `channel`) and, for components, `actions` (`name`, `doc`, `args` with `name`, `type`, `required`, `default`).
+
+### `GET /api/setup`
+`{"stamp", "components", "activators", "sequences", "banks"}`. Components list `name`, `title`, `type`, `class`, `settings` and `used_by` (the sequences that use them). `sequences` maps each name to its list of steps.
+
+### Components and activators
+| Request | Body |
+|---|---|
+| `POST /api/components` | `{"name", "kind": "dispenser" or "animatronic", "class", "settings": {}}` |
+| `POST /api/components/rename` | `{"name", "new_name"}`; sequences that use it are updated |
+| `POST /api/components/delete` | `{"name"}`; refused while a sequence uses it |
+| `POST /api/activators` | `{"name", "class", "sequence", "settings": {}}` |
+| `PUT /api/activators/<name>` | `{"sequence", "values": {}, "reset": []}` |
+| `POST /api/activators/delete` | `{"name"}` |
+
+### Sequences
+| Request | Body and answer |
+|---|---|
+| `POST /api/sequences/check` | `{"steps"}` answers `{"findings": [{"step": "2.1", "level": "error" or "warning", "text"}]}`. Nothing is saved. |
+| `POST /api/sequences` | `{"name", "steps"}` creates one. |
+| `PUT /api/sequences/<name>` | `{"steps", "stamp"}` replaces its steps; `stamp` is from `GET /api/setup`. |
+| `POST /api/sequences/rename` | `{"name", "new_name"}`; activators that play it follow. |
+| `POST /api/sequences/delete` | `{"name"}`; refused while an activator plays it. |
+| `POST /api/sequences/run` | `{"steps"}` tries steps without saving them. Not written to the play log. `POST /api/stop` ends it. |
+| `POST /api/sequences/to_yaml` | `{"steps"}` answers `{"text"}`. |
+| `POST /api/sequences/from_yaml` | `{"text"}` answers `{"steps"}`. |
 
 ## Servo
 

@@ -80,10 +80,27 @@ def _load_player_or_explain():
         raise typer.Exit(code=1)
 
 
+def _show_output_as_it_happens():
+    """Print each line as it is written. A packaged app ignores PYTHONUNBUFFERED, so when its output goes to a pipe
+    (the launcher's log) it would otherwise come out in blocks, and a slow or stuck start-up would leave the log
+    ending at some earlier line. Also report a crash inside native code (SDL, pygame) instead of dying silently."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(line_buffering=True)
+        except (AttributeError, ValueError, io.UnsupportedOperation):
+            pass
+    try:
+        import faulthandler
+        faulthandler.enable()
+    except (RuntimeError, ValueError, io.UnsupportedOperation, AttributeError):
+        pass
+
+
 @app.command()
 def run():
     """Run the machine: wait for activators and play sequences. Exit codes: 0 stopped on purpose, 1 a problem
     that restarting cannot fix (config, pins), 70 an unexpected crash (the launcher restarts it)."""
+    _show_output_as_it_happens()
     _exit_on_signals()
     print_logo(__version__)
     try:
@@ -373,7 +390,7 @@ def stop():
     service.stop()
 
 @app.command()
-def logs(lines: int = typer.Option(100, "--lines", "-n", help="How many of the latest lines to show."),
+def logs(lines: int = typer.Option(100, "--lines", "-n", help="How many of the latest lines to show; 0 shows the whole log."),
          follow: bool = typer.Option(False, "--follow", "-f", help="Keep showing new lines (Ctrl+C to stop)."),
          path: bool = typer.Option(False, "--path", help="Print where the log file is, and nothing else.")):
     """Show the latest lines of the machine's log: the launcher's and the application's output, with times."""

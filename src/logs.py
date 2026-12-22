@@ -11,10 +11,14 @@ def log_path():
 
 
 def last_lines(path, count):
-    """The last `count` lines, reaching into the previous (rotated) file when the current one is short."""
+    """The last `count` lines, reaching back into the rotated files when the current one is short.
+    A count of 0 gives everything that is kept."""
+    files = [path.with_name(f"{path.name}.{n}") for n in (3, 2, 1)] + [path]      # oldest first
     lines = []
-    for candidate in (path, path.with_name(path.name + ".1")):
-        if len(lines) >= count or not candidate.is_file():
+    for candidate in reversed(files):                                              # newest first
+        if count > 0 and len(lines) >= count:
+            break
+        if not candidate.is_file():
             continue
         try:
             with open(candidate, "r", errors="replace") as handle:

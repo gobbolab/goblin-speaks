@@ -357,6 +357,58 @@ def _check_sequences(data, classes, findings):
     return sequences
 
 
+def check_steps(data, steps):
+    """Every problem in a list of steps, as [(step label, level, message)], not only the first one: for the sequence
+    editor, which marks each step that is wrong. `data` is the rest of the config, as plain dicts. The label is the
+    step's place, 1-based: "3", or "2.1" for the first step of the group that is step 2."""
+    registry = _registry()
+    classes = _check_components(data, registry, [], [])
+    player = object.__new__(_sequence_player())
+    player.components = {name: _ClassView(cls) for name, cls in classes.items()}
+    player.audio = object()
+    banks = set(_banks_and_sounds(data)[0])
+    problems = []
+
+    def say(label, message, level=ERROR):
+        prefix = f"Sequence step {label}: "
+        problems.append((label, level, message[len(prefix):] if message.startswith(prefix) else message))
+
+    def visit(step, label, available):
+        """The outputs this step makes."""
+        if isinstance(step, dict) and isinstance(step.get('parallel'), list) and step['parallel']:
+            try:
+                player._check_references(step.get('delay'), label, available)
+            except ValueError as error:
+                say(label, str(error))
+            made = set()
+            for i, branch in enumerate(step['parallel'], 1):
+                made |= visit(branch, f"{label}.{i}", available)
+            return made
+        try:
+            made = player._check_step(step, label, available)
+        except ValueError as error:
+            say(label, str(error))
+            made = {step['output']} if isinstance(step, dict) and step.get('output') else set()
+        if isinstance(step, dict) and 'sound' in step:
+            for bank in sound_banks_of(step):
+                if bank and not bank.startswith('$') and bank not in banks:
+                    say(label, f"there is no sound bank '{bank}'", ERROR)
+        return made
+
+    if not isinstance(steps, list):
+        say("", "a sequence is a list of steps")
+        return problems
+    available = set()
+    for i, step in enumerate(steps, 1):
+        available |= visit(step, str(i), available)
+    return problems
+
+
+def _sequence_player():
+    from sequence.player import SequencePlayer
+    return SequencePlayer
+
+
 BACKUP_KEYS = ("automatic", "keep", "sounds")
 WEB_KEYS = ("enabled", "auth", "bind", "port", "password_hash", "hosts")
 

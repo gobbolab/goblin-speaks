@@ -11,7 +11,7 @@ import threading
 import traceback
 from pathlib import Path
 from http.cookies import SimpleCookie
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from config import Config
 from version import __version__
@@ -19,6 +19,7 @@ from . import auth, logbus
 from .controller import Controller, WebError
 from .maintenance import Maintenance
 from .page import PAGE
+from .setup import Setup
 from .sounds import Sounds
 
 DEFAULT_PORT = 8080
@@ -80,6 +81,7 @@ class WebServer:
         self.controller = controller
         self.bus = bus
         self.sounds = Sounds(controller)
+        self.setup = Setup(controller)
         self.maintenance = Maintenance(controller, settings)
         self.sessions = auth.Sessions()
         self.throttle = auth.Throttle()
@@ -224,7 +226,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(401, {"error": "Log in first."})
             self._route(route, query)
         except WebError as error:
-            self._json(error.status, {"error": str(error)})
+            self._json(error.status, {**error.extra, "error": str(error)})
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception as error:
@@ -260,7 +262,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         return self._json(401, {"error": "Wrong password."})
 
     def _route(self, route, q):
-        app, c, m, s = self.app, self.app.controller, self.app.maintenance, self.app.sounds
+        app, c, m, s, u = self.app, self.app.controller, self.app.maintenance, self.app.sounds, self.app.setup
         method = self.command
 
         def body():
@@ -269,6 +271,10 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if method == "GET":
             if route == "state":
                 return self._json(200, c.state())
+            if route == "catalog":
+                return self._json(200, u.catalog())
+            if route == "setup":
+                return self._json(200, u.overview())
             if route == "log":
                 lines, last = app.bus.since(int(q.get("since", 0)))
                 return self._json(200, {"lines": lines, "last": last})
@@ -324,6 +330,46 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 data = body()
                 return self._json(200, s.lip_sync(data.get("entry"), data.get("index"), data.get("bank"),
                                                   data.get("file")))
+            if route == "components":
+                data = body()
+                self._note(f"added component '{data.get('name')}'")
+                return self._json(200, u.add_component(data.get("name"), data.get("kind"), data.get("class"), data.get("settings")))
+            if route == "components/rename":
+                data = body()
+                self._note(f"renamed component '{data.get('name')}' to '{data.get('new_name')}'")
+                return self._json(200, u.rename_component(data.get("name"), data.get("new_name")))
+            if route == "components/delete":
+                data = body()
+                self._note(f"removed component '{data.get('name')}'")
+                return self._json(200, u.remove_component(data.get("name")))
+            if route == "activators":
+                data = body()
+                self._note(f"added activator '{data.get('name')}'")
+                return self._json(200, u.add_activator(data.get("name"), data.get("class"), data.get("sequence"), data.get("settings")))
+            if route == "activators/delete":
+                data = body()
+                self._note(f"removed activator '{data.get('name')}'")
+                return self._json(200, u.remove_activator(data.get("name")))
+            if route == "sequences/check":
+                return self._json(200, u.check(body().get("steps")))
+            if route == "sequences":
+                data = body()
+                self._note(f"created sequence '{data.get('name')}'")
+                return self._json(200, u.save_sequence(data.get("name"), data.get("steps") or [], create=True))
+            if route == "sequences/rename":
+                data = body()
+                self._note(f"renamed sequence '{data.get('name')}' to '{data.get('new_name')}'")
+                return self._json(200, u.rename_sequence(data.get("name"), data.get("new_name")))
+            if route == "sequences/delete":
+                data = body()
+                self._note(f"deleted sequence '{data.get('name')}'")
+                return self._json(200, u.delete_sequence(data.get("name")))
+            if route == "sequences/run":
+                return self._json(200, c.run_steps(body().get("steps")))
+            if route == "sequences/to_yaml":
+                return self._json(200, u.to_yaml(body().get("steps")))
+            if route == "sequences/from_yaml":
+                return self._json(200, u.from_yaml(body().get("text")))
             if route == "sounds/bank":
                 data = body()
                 self._note(f"created sound bank '{data.get('name')}'")
@@ -353,6 +399,16 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._note(f"started an update ({data.get('version') or ('previous' if data.get('previous') else 'newest')})")
                 return self._json(200, m.start_update(data.get("version"), bool(data.get("previous"))))
         elif method == "PUT":
+            if route.startswith("sequences/"):
+                name = unquote(route[len("sequences/"):])
+                data = body()
+                self._note(f"saved sequence '{name}'")
+                return self._json(200, u.save_sequence(name, data.get("steps"), stamp=data.get("stamp")))
+            if route.startswith("activators/"):
+                name = unquote(route[len("activators/"):])
+                data = body()
+                self._note(f"changed activator '{name}'")
+                return self._json(200, u.update_activator(name, data.get("sequence"), data.get("values"), data.get("reset")))
             if route.startswith("config/component/"):
                 data = body()
                 self._note(f"saved the settings of {route.rsplit('/', 1)[1]}")

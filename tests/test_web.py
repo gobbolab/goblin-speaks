@@ -65,6 +65,16 @@ class Player:
     def status(self):
         return self.plays.status_text()
 
+    def _check(self, steps):
+        if any(step == {"bad": 1} for step in steps):
+            raise ValueError("Sequence step 1: nope")
+
+    def run_steps(self, steps, label="draft"):
+        self.played.append(("draft", steps))
+
+    def stop_current(self):
+        self.stopped_current = True
+
     def shutdown(self):
         pass
 
@@ -737,3 +747,171 @@ def test_the_sound_player_is_its_own_entry_with_its_own_settings(server, machine
     assert call(server, "PUT", "/api/config/component/sounds", {"values": {"display_name": "Mine"}})[0] == 400
     assert call(server, "PUT", "/api/config/component/sounds", {"values": {"mouth_tracks": False}})[0] == 200
     assert "mouth_tracks: false" in machine["path"].read_text()
+
+
+# ---------------------------------------------------------------------------------------------- setup: components, activators, sequences
+
+SETUP_CONFIG = """# my machine
+config_version: 2
+audio_player:
+  sound_banks: {greet: {mode: random}, fortune: {mode: sequential}}
+components:
+  dealer: {type: dispenser, class: two_motor_card}   # the card dealer
+  body: {type: animatronic, class: gs_body}
+activators:
+  coin: {type: gpiozero_button, sequence: fortune, trigger_pin: 21}
+sequences:
+  fortune:
+    - {sound: [greet, fortune], output: a}
+    - parallel:
+        - {component: body, action: animate, args: {audio_data: $a}}
+        - {component: dealer, action: dispense, delay: $a.starts.fortune}
+  hello:
+    - {sound: greet}
+"""
+
+
+@pytest.fixture
+def setup(server, machine, tmp_path):
+    (tmp_path / "s").mkdir(exist_ok=True)
+    machine["path"].write_text(SETUP_CONFIG.replace("audio_player:", f"audio_player:\n  sounds_dir: {tmp_path / 's'}"))
+    return server
+
+
+def test_the_catalog_describes_classes_settings_and_actions(setup):
+    kinds = call(setup, "GET", "/api/catalog")[1]["kinds"]
+    dealer = next(c for c in kinds["dispenser"] if c["class"] == "two_motor_card")
+    assert dealer["plugin"] is False
+    assert any(f["key"] == "pick_pins" and f["pin"] for f in dealer["fields"])
+    dispense = next(a for a in dealer["actions"] if a["name"] == "dispense")
+    assert dispense["args"] == [{"name": "count", "type": "int", "required": False, "default": 1}] and dispense["doc"]
+    body = next(c for c in kinds["animatronic"] if c["class"] == "gs_body")
+    animate = next(a for a in body["actions"] if a["name"] == "animate")
+    assert [a["name"] for a in animate["args"]] == ["audio_data", "duration"] and animate["doc"]
+    assert not {"test", "status", "shutdown", "config_fields"} & {a["name"] for a in dealer["actions"]}
+    assert any(c["class"] == "gpiozero_button" for c in kinds["activator"])
+
+
+def test_the_overview_lists_the_setup_and_what_uses_each_component(setup):
+    data = call(setup, "GET", "/api/setup")[1]
+    assert [c["name"] for c in data["components"]] == ["dealer", "body"]
+    assert data["components"][0]["used_by"] == ["fortune"] and data["components"][0]["title"] == "Dealer"
+    assert data["activators"][0]["sequence"] == "fortune" and set(data["sequences"]) == {"fortune", "hello"}
+    assert data["banks"] == ["fortune", "greet"] and data["stamp"]
+
+
+def test_add_a_component_keeps_comments_and_refuses_what_would_break_the_config(setup, machine):
+    ok = call(setup, "POST", "/api/components", {"name": "body2", "kind": "animatronic", "class": "gs_body",
+                                                "settings": {"arm_pin": 4, "mouth_pin": 5}})
+    assert ok[0] == 200 and machine["reloads"] == 1
+    text = machine["path"].read_text()
+    assert "# the card dealer" in text and "# my machine" in text and "body2" in text
+    config.Config._instance = None
+    # the same pins as the first dealer: a problem the check finds, so nothing is saved
+    clash = call(setup, "POST", "/api/components", {"name": "dealer2", "kind": "dispenser", "class": "two_motor_card"})
+    assert clash[0] == 400 and "GPIO" in clash[1]["error"] and clash[1]["findings"]
+    assert "dealer2" not in machine["path"].read_text() and machine["reloads"] == 1
+
+
+@pytest.mark.parametrize("body, status", [
+    ({"name": "dealer", "kind": "dispenser", "class": "two_motor_card"}, 409),
+    ({"name": "1bad", "kind": "dispenser", "class": "two_motor_card"}, 400),
+    ({"name": "audio", "kind": "dispenser", "class": "two_motor_card"}, 400),
+    ({"name": "x", "kind": "activator", "class": "gpiozero_button"}, 400),
+    ({"name": "x", "kind": "dispenser", "class": "nope"}, 400),
+])
+def test_bad_components_are_refused(setup, machine, body, status):
+    assert call(setup, "POST", "/api/components", body)[0] == status
+    assert machine["reloads"] == 0
+
+
+def test_remove_and_rename_a_component(setup, machine):
+    status, body, _ = call(setup, "POST", "/api/components/delete", {"name": "dealer"})
+    assert status == 409 and "fortune" in body["error"]
+    assert call(setup, "POST", "/api/components/rename", {"name": "dealer", "new_name": "body"})[0] == 409
+    assert call(setup, "POST", "/api/components/rename", {"name": "dealer", "new_name": "card_dealer"})[0] == 200
+    text = machine["path"].read_text()
+    assert "card_dealer" in text and "component: card_dealer" in text and "component: dealer" not in text
+    assert text.index("card_dealer") < text.index("body:")                  # keeps its place
+    config.Config._instance = None
+    machine["path"].write_text(machine["path"].read_text().replace("component: card_dealer, action: dispense, delay: $a.starts.fortune", "component: body, action: animate, args: {audio_data: 1}"))
+    assert call(setup, "POST", "/api/components/delete", {"name": "card_dealer"})[0] == 200
+    assert "card_dealer" not in machine["path"].read_text()
+    assert call(setup, "POST", "/api/components/delete", {"name": "nope"})[0] == 404
+
+
+def test_activators(setup, machine):
+    assert call(setup, "POST", "/api/activators", {"name": "lever", "class": "gpiozero_button", "sequence": "hello",
+                                                  "settings": {"trigger_pin": 20}})[0] == 200
+    assert "lever" in machine["path"].read_text()
+    assert call(setup, "POST", "/api/activators", {"name": "lever2", "class": "gpiozero_button", "sequence": "nope",
+                                                  "settings": {"trigger_pin": 19}})[0] == 400      # no such sequence
+    assert call(setup, "POST", "/api/activators", {"name": "lever3", "class": "gpiozero_button", "sequence": "hello",
+                                                  "settings": {"trigger_pin": 21}})[0] == 400      # pin 21 is the coin's
+    assert call(setup, "PUT", "/api/activators/coin", {"sequence": "hello", "values": {"trigger_pin": 26}, "reset": []})[0] == 200
+    text = machine["path"].read_text()
+    assert "sequence: hello" in text and "trigger_pin: 26" in text
+    assert call(setup, "POST", "/api/activators/delete", {"name": "coin"})[0] == 200
+    assert call(setup, "POST", "/api/activators/delete", {"name": "coin"})[0] == 404
+
+
+def test_checking_steps_names_every_bad_step(setup):
+    steps = [{"sound": ["greet", "nope"], "output": "a"},
+             {"component": "ghost", "action": "dispense"},
+             {"parallel": [{"component": "body", "action": "animate", "args": {"audio_dat": 1}},
+                           {"component": "dealer", "action": "dispense", "delay": "$zzz"}]},
+             {"component": "dealer", "action": "dispense", "args": {"count": "$a"}}]
+    found = call(setup, "POST", "/api/sequences/check", {"steps": steps})[1]["findings"]
+    by_step = {f["step"]: f["text"] for f in found}
+    assert "no sound bank 'nope'" in by_step["1"] and "unknown component 'ghost'" in by_step["2"]
+    assert "audio_dat" in by_step["3.1"] and "'$zzz'" in by_step["3.2"]
+    assert "4" not in by_step                                       # $a exists: step 1 makes it, even though step 1 has a problem
+    good = [{"sound": "greet", "output": "a"}, {"component": "body", "action": "animate", "args": {"audio_data": "$a"}}]
+    assert call(setup, "POST", "/api/sequences/check", {"steps": good})[1]["findings"] == []
+    assert call(setup, "POST", "/api/sequences/check", {"steps": "no"})[0] == 400
+
+
+def test_saving_creating_renaming_and_deleting_sequences(setup, machine):
+    steps = [{"sound": "greet"}, {"component": "dealer", "action": "dispense", "args": {"count": 2}}]
+    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "steps": steps})[0] == 200
+    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "steps": steps})[0] == 409
+    assert call(setup, "POST", "/api/sequences", {"name": "bad/name", "steps": steps})[0] == 400
+    assert "extra one" in machine["path"].read_text() and "# the card dealer" in machine["path"].read_text()
+    bad = call(setup, "PUT", "/api/sequences/extra%20one", {"steps": [{"component": "ghost", "action": "x"}]})
+    assert bad[0] == 400 and "ghost" in bad[1]["error"]
+    assert call(setup, "PUT", "/api/sequences/extra%20one", {"steps": [{"sound": "fortune"}]})[0] == 200
+    assert call(setup, "PUT", "/api/sequences/missing", {"steps": []})[0] == 404
+    assert call(setup, "POST", "/api/sequences/rename", {"name": "fortune", "new_name": "hello"})[0] == 409
+    assert call(setup, "POST", "/api/sequences/rename", {"name": "fortune", "new_name": "tell"})[0] == 200
+    assert "sequence: tell" in machine["path"].read_text()                  # the coin follows it
+    status, body, _ = call(setup, "POST", "/api/sequences/delete", {"name": "tell"})
+    assert status == 409 and "coin" in body["error"]
+    assert call(setup, "POST", "/api/sequences/delete", {"name": "hello"})[0] == 200
+
+
+def test_a_stale_sequence_save_is_refused(setup, machine):
+    stamp = call(setup, "GET", "/api/setup")[1]["stamp"]
+    machine["path"].write_text(machine["path"].read_text() + "\n# edited by hand\n")
+    assert call(setup, "PUT", "/api/sequences/hello", {"steps": [{"sound": "greet"}], "stamp": stamp})[0] == 409
+
+
+def test_trying_steps_runs_them_and_checks_first(setup, machine):
+    assert call(setup, "POST", "/api/sequences/run", {"steps": []})[0] == 400
+    assert call(setup, "POST", "/api/sequences/run", {"steps": [{"bad": 1}]})[0] == 400
+    assert call(setup, "POST", "/api/sequences/run", {"steps": [{"sound": "greet"}]})[0] == 200
+    deadline = time.time() + 3
+    while not [p for p in machine["player"].played if p[0] == "draft"] and time.time() < deadline:
+        time.sleep(0.02)
+    assert ("draft", [{"sound": "greet"}]) in machine["player"].played
+    call(setup, "POST", "/api/stop")
+    assert machine["player"].stopped_current is True
+
+
+def test_steps_to_yaml_and_back(setup):
+    steps = [{"sound": ["greet", "fortune"], "output": "a"}, {"parallel": [{"sound": "greet"}]}]
+    text = call(setup, "POST", "/api/sequences/to_yaml", {"steps": steps})[1]["text"]
+    assert "sound: [greet, fortune]" in text
+    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": text})[1]["steps"] == steps
+    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "mine:\n  - sound: greet\n"})[1]["steps"] == [{"sound": "greet"}]
+    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "a: [unclosed"})[0] == 400
+    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "just text"})[0] == 400
