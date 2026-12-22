@@ -2,6 +2,7 @@
 
 Every change goes through one path: edit the config (keeping its comments), check it, refuse if the change adds an
 error, save, reload. The checker is the same one `goblin-speaks check` runs."""
+import json
 import re
 
 import yaml
@@ -74,6 +75,7 @@ class Setup:
             if new:
                 raise WebError("That would leave the config with a problem: " + "; ".join(str(f.message) for f in new[:3]),
                                400, {"findings": [{"level": f.level, "path": f.path, "text": f.message} for f in new]})
+            self._must_parse(file)
             try:
                 backup = file.save()
             except ConfigChangedError as error:
@@ -81,6 +83,19 @@ class Setup:
             except ConfigWriteError as error:
                 raise WebError(str(error), 500)
             return self.c.reload(backup)
+
+    @staticmethod
+    def _must_parse(file):
+        """The text that would be written must be valid YAML (the round-trip writer can, rarely, produce a broken file)."""
+        import io
+        from config_file import _round_trip
+        buffer = io.StringIO()
+        try:
+            _round_trip().dump(file.data, buffer)
+            yaml.safe_load(buffer.getvalue())
+        except Exception as error:
+            raise WebError("That change cannot be written without breaking the file's layout, so nothing was changed. "
+                           f"Edit it in the Config file page instead. ({type(error).__name__})", 400)
 
     @staticmethod
     def _name(name, what, pattern=NAME):
@@ -190,7 +205,20 @@ class Setup:
     def _steps(self, steps):
         if not isinstance(steps, list) or len(steps) > MAX_STEPS:
             raise WebError(f"A sequence is a list of up to {MAX_STEPS} steps.")
-        return steps
+        count = [0]
+
+        def walk(items, depth):
+            for step in items:
+                count[0] += 1
+                if not isinstance(step, dict) or count[0] > MAX_STEPS * 2 or depth > 4:
+                    raise WebError("Every step must be a map of fields, and groups may not nest deeper than that.")
+                if isinstance(step.get("parallel"), list):
+                    walk(step["parallel"], depth + 1)
+        walk(steps, 0)
+        try:
+            return json.loads(json.dumps(steps))           # only plain JSON values (no dates or binary from YAML)
+        except (TypeError, ValueError):
+            raise WebError("The steps may only hold text, numbers, true/false and lists or maps of them.")
 
     def check(self, steps):
         """Every problem in the steps, each with the step it belongs to."""

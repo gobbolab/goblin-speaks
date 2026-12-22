@@ -915,3 +915,12 @@ def test_steps_to_yaml_and_back(setup):
     assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "mine:\n  - sound: greet\n"})[1]["steps"] == [{"sound": "greet"}]
     assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "a: [unclosed"})[0] == 400
     assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "just text"})[0] == 400
+
+
+def test_yaml_with_odd_values_is_refused_not_a_crash(setup):
+    def load(text):
+        return call(setup, "POST", "/api/sequences/from_yaml", {"text": text})
+    assert load("- null\n")[0] == 400
+    assert load("- {component: x, action: y, delay: 2024-01-01}\n")[0] == 400
+    assert load("- {parallel: [5]}\n")[0] == 400
+    assert load("- {sound: hi}\n")[1]["steps"] == [{"sound": "hi"}]

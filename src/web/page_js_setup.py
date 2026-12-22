@@ -99,7 +99,7 @@ async function setupView() {
 }
 
 // ---------- the sequence editor ----------
-const SEQ = { name: null, isNew: false, steps: [], saved: "[]", findings: [], raw: null, timer: 0, checkId: 0, setup: null, sounds: { banks: [] }, slots: {}, ui: {} };
+const SEQ = { name: null, isNew: false, steps: [], saved: "[]", findings: [], raw: null, timer: 0, checkId: 0, stamp: null, setup: null, sounds: { banks: [] }, slots: {}, ui: {} };
 const seqDirty = () => SEQ.isNew || JSON.stringify(SEQ.steps) !== SEQ.saved;
 const stepKind = (s) => s && typeof s === "object" ? ("parallel" in s ? "parallel" : "sound" in s ? "sound" : "action") : "action";
 const labelOf = (path) => path.map((i) => i + 1).join(".");
@@ -119,7 +119,7 @@ function availableAt(steps, path) { let out = []; for (let i = 0; i < path[0]; i
 function availAll(path) {  // earlier steps of the lists around this one; the neighbours inside a "run together" group are not visible
   let steps = SEQ.steps, out = [];
   for (let d = 0; d < path.length && steps; d++) {
-    if (d < path.length - 1 || d === 0) for (let i = 0; i < path[d]; i++) out = out.concat(produced(steps[i]));
+    if (d === 0) for (let i = 0; i < path[d]; i++) out = out.concat(produced(steps[i]));
     steps = steps[path[d]] && steps[path[d]].parallel;
   }
   return out;
@@ -318,8 +318,8 @@ async function sequencesView(arg) {
       b("Revert", "ghost", async () => { if (SEQ.isNew) return; loadSeq(SEQ.name); draw(); }, !dirty || SEQ.isNew),
       b("Save and reload", "primary", async () => {
         toast("Saving and reloading the machine…");
-        const res = SEQ.isNew ? await api("POST", "sequences", { name: SEQ.name, steps: SEQ.steps }) : await api("PUT", "sequences/" + enc(SEQ.name), { steps: SEQ.steps, stamp: SEQ.setup.stamp });
-        SEQ.saved = JSON.stringify(SEQ.steps); SEQ.isNew = false; toast(res.message, "good"); await poll(); render(); }, !dirty || errors, errors ? "Fix the problems first" : "")].filter(Boolean));
+        const res = SEQ.isNew ? await api("POST", "sequences", { name: SEQ.name, steps: SEQ.steps }) : await api("PUT", "sequences/" + enc(SEQ.name), { steps: SEQ.steps, stamp: SEQ.stamp });
+        SEQ.saved = JSON.stringify(SEQ.steps); SEQ.isNew = false; SEQ.stamp = null; toast(res.message, "good"); await poll(); render(); }, !dirty || errors, errors ? "Fix the problems first" : "")].filter(Boolean));
   };
   SEQ.ui.draw = draw; SEQ.ui.buttons = () => { drawButtons(); drawList(); };
   draw();
@@ -328,7 +328,7 @@ async function sequencesView(arg) {
 }
 function loadSeq(name) {
   SEQ.name = name; SEQ.isNew = false;
-  SEQ.steps = clone(SEQ.setup.sequences[name] || []); SEQ.saved = JSON.stringify(SEQ.steps); SEQ.findings = []; SEQ.raw = null;
+  SEQ.stamp = SEQ.setup.stamp; SEQ.steps = clone(SEQ.setup.sequences[name] || []); SEQ.saved = JSON.stringify(SEQ.steps); SEQ.findings = []; SEQ.raw = null;
   clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 50);
 }
 window.addEventListener("beforeunload", (e) => { if (SEQ.name && seqDirty()) { e.preventDefault(); e.returnValue = ""; } });
