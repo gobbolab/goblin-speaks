@@ -36,14 +36,14 @@ When you confirm, it:
 3. unpacks everything to a scratch folder, then replaces each part,
 4. offers to start the machine again.
 
-`--only` takes `config`, `sounds`, `plugins` or `data` and can be repeated. Restoring sounds or plugins replaces the whole folder, so one added since the backup is gone. The safety backup holds the plugins but not the sounds. Everything is unpacked and checked before anything is replaced, so a backup that fails to unpack changes nothing.
+`--only` takes `config`, `sounds`, `plugins` or `data` and can be repeated. Restoring sounds or plugins replaces the whole folder, so one added since the backup is gone. With automatic backups on, the safety backup holds the sounds too, so a restore that replaces them can be undone. With them off, nothing is saved first. Everything is unpacked and checked before anything is replaced, so a backup that fails to unpack changes nothing.
 
 !!! note
     The restore runs as whichever account you use. Run it as `goblin` (`sudo -u goblin goblin-speaks restore ...`) so the restored files belong to the account that runs the machine.
 
 ## Automatic backups
 
-Before `update`, `migrate` and `restore`, the machine saves its config, plugins and play log (not the sounds) to `/var/backups/goblin-speaks/auto-<reason>-<time>.zip`. The newest five are kept. These can be restored like any other backup.
+Automatic backups are **off by default**. With `backup.automatic: true` (see [configuration](configuration.md#automatic-backups)), the machine saves its config, sounds, plugins and play log to `/var/backups/goblin-speaks/auto-<reason>-<time>.zip` before `update`, `migrate` and `restore`. The newest five are kept (`backup.keep`), and `backup.sounds: false` leaves the sounds out. With them off, a restore says that the current state was not saved first, so make a backup yourself before restoring. These can be restored like any other backup. Sounds make them as big as your sound folder, so five of them can take real space on the SD card; if the folder has less free space than the sounds need, the sounds are left out of that backup, and a line says so.
 
 ## Releases, going back and pinning
 

@@ -70,7 +70,7 @@ def test_shutting_down_twice_is_harmless():
     button = object.__new__(GpioZeroButton)
     button.sensor = Sensor()
     player = object.__new__(SequencePlayer)
-    player.activators, player.components = [button], {}
+    player.activators, player.components, player.audio = [button], {}, None
     player._halt, player._running = threading.Event(), None
     player.shutdown()
     player.shutdown()

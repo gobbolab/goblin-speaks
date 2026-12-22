@@ -8,7 +8,7 @@ from backup import (BackupError, Locations, auto_backup, create_backup, describe
                     restore)
 from plays import PlayLog
 
-GOOD_CONFIG = "config_version: 1\nsequences: {}\n"
+GOOD_CONFIG = "config_version: 2\nsequences: {}\n"
 
 
 @pytest.fixture
@@ -34,13 +34,18 @@ def no_config_check(monkeypatch):
     monkeypatch.setattr("backup._config_problems", lambda path: [])
 
 
+@pytest.fixture(autouse=True)
+def automatic_on(monkeypatch):
+    monkeypatch.setattr("backup.auto_settings", lambda: (True, 5, True))
+
+
 def test_round_trip(loc, tmp_path):
     path = create_backup(loc, tmp_path / "out")
     assert path.suffix == ".zip" and oct(path.stat().st_mode & 0o777) == "0o600"
     backup = open_backup(path)
     assert set(backup.manifest["parts"]) == {"config", "sounds", "plugins", "data"}
 
-    loc.config.write_text("config_version: 1\nsequences: {changed: []}\n")
+    loc.config.write_text("config_version: 2\nsequences: {changed: []}\n")
     (loc.sounds / "greetings" / "hello.wav").write_bytes(b"other")
     (loc.sounds / "extra.wav").write_bytes(b"gone after restore")
     restore(backup, loc)
@@ -62,7 +67,7 @@ def test_no_sounds_leaves_them_out(loc, tmp_path):
 
 def test_only_restores_one_part(loc, tmp_path):
     backup = open_backup(create_backup(loc, tmp_path / "o"))
-    loc.config.write_text("config_version: 1\nchanged: true\n")
+    loc.config.write_text("config_version: 2\nchanged: true\n")
     (loc.plugins / "dispenser" / "mine.py").write_text("x = 2\n")
     restore(backup, loc, only={"config"})
     assert loc.config.read_text() == GOOD_CONFIG
@@ -113,7 +118,7 @@ def test_newer_config_version_is_refused(loc, tmp_path):
 
 def test_bad_config_in_backup_stops_before_replacing_anything(loc, tmp_path, monkeypatch):
     backup = open_backup(create_backup(loc, tmp_path / "o"))
-    loc.config.write_text("config_version: 1\nmine: true\n")
+    loc.config.write_text("config_version: 2\nmine: true\n")
     (loc.sounds / "extra.wav").write_bytes(b"keep")
     monkeypatch.setattr("backup._config_problems", lambda path: ["Error: nope"])
     with pytest.raises(BackupError, match="does not pass"):
@@ -129,7 +134,7 @@ def test_auto_backup_keeps_five(loc):
     kept = list_backups(loc)
     assert len(kept) == 5
     parts = open_backup(kept[0]).manifest["parts"]
-    assert "sounds" not in parts and "config" in parts
+    assert "sounds" in parts and "config" in parts
 
 
 def test_auto_backup_failure_is_not_an_exception(loc, tmp_path):
@@ -162,7 +167,7 @@ def test_cli_backup_and_restore(loc, tmp_path, monkeypatch):
     made = runner.invoke(main.app, ["backup", str(tmp_path / "dest"), "--no-sounds"])
     assert made.exit_code == 0, made.output
     archive = next((tmp_path / "dest").glob("*.zip"))
-    loc.config.write_text("config_version: 1\nchanged: true\n")
+    loc.config.write_text("config_version: 2\nchanged: true\n")
     result = runner.invoke(main.app, ["restore", str(archive), "--yes"])
     assert result.exit_code == 0, result.output
     assert loc.config.read_text() == GOOD_CONFIG
@@ -185,4 +190,33 @@ def test_a_failed_restore_leaves_no_staging_folders_and_changes_nothing(loc, tmp
 
 def test_automatic_backups_hold_the_plugins(loc):
     names = open_backup(auto_backup(loc, "update")).names
-    assert any(n.startswith("plugins/") for n in names) and not any(n.startswith("sounds/") for n in names)
+    assert any(n.startswith("plugins/") for n in names) and any(n.startswith("sounds/") for n in names)
+
+
+def test_automatic_backup_leaves_the_sounds_out_when_there_is_no_room(loc, monkeypatch, capsys):
+    import backup
+    monkeypatch.setattr(backup.shutil, "disk_usage", lambda p: type("U", (), {"free": 1000})())
+    names = open_backup(auto_backup(loc, "update")).names
+    assert any(n.startswith("config/") for n in names) and not any(n.startswith("sounds/") for n in names)
+    assert "Not enough free space" in capsys.readouterr().err
+
+
+def test_automatic_backups_are_off_by_default_and_a_restore_says_so(loc, monkeypatch, capsys):
+    import config
+    import backup
+    monkeypatch.undo()                       # the real settings, not the test switch
+    monkeypatch.setattr("backup._config_problems", lambda path: [])
+    config.Config._instance = object.__new__(config.Config)
+    config.Config._instance._config = {}
+    try:
+        assert backup.auto_settings() == (False, 5, True)
+        assert auto_backup(loc, "update") is None and not list(loc.backups.glob("auto-*")) and capsys.readouterr().out == ""
+        assert auto_backup(loc, "restore") is None and "not saved first" in capsys.readouterr().out
+        config.Config._instance._config = {"backup": {"automatic": True, "keep": 2, "sounds": False}}
+        assert backup.auto_settings() == (True, 2, False)
+        names = open_backup(auto_backup(loc, "update")).names
+        assert any(n.startswith("config/") for n in names) and not any(n.startswith("sounds/") for n in names)
+        config.Config._instance._config = {"backup": {"automatic": "yes", "keep": 0}}
+        assert backup.auto_settings() == (False, 5, True)             # only a real true turns it on
+    finally:
+        config.Config._instance = None

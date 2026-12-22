@@ -211,7 +211,7 @@ def perform_update(version=None, previous=False, yes=False, list_only=False):
     from backup import Locations, auto_backup
     saved = auto_backup(Locations.current(), "update")
     if saved:
-        typer.echo(f"Saved the config and play log first: {saved}")
+        typer.echo(f"Saved a backup first: {saved}")
     typer.secho(f"Starting update process ({target or channel + ' releases'})...", fg=typer.colors.CYAN)
 
     # Use the installer that came with the installed package. A machine from before that falls back to

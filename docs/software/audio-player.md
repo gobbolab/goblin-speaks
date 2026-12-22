@@ -52,72 +52,53 @@ Each sound bank has an independent playback mode which is used when a specific f
 
 ## Playing Sounds
 
-Sound playback is controlled through the `audio` component in your [sequences](configuration.md#sequences). The built-in `audio` component is always available — you don't need to declare it in `components`.
+The audio player is part of the machine itself, not one of its [components](configuration.md#components): there is nothing to declare for it, and it has its own `sound:` step in your [sequences](configuration.md#sequences). A `sound` step plays a bank, one sound in a bank, or a list of them. It takes the optional fields `block`, `output` and `delay`, and no `component`, `action` or `args`.
 
 ### By Bank (Next Sound)
 
-The `play` action selects the next sound from a bank based on its playback mode.
+`sound: <bank>` plays the next sound from the bank, chosen by the bank's playback mode.
 
 ```yaml
-- component: audio
-  action: play
-  args:
-    bank_name: fortune
+- sound: fortune
 ```
 
 ### By Filename
 
-You can play a specific sound by name. The `file_name` can be the full filename (e.g. `greeting.wav`) or just the stem (e.g. `greeting`).
+`sound: <bank>/<file>` plays a specific sound. The file can be written as the full filename (`activation/greeting.wav`) or just the stem (`activation/greeting`).
 
 ```yaml
-- component: audio
-  action: play
-  args:
-    bank_name: activation
-    file_name: greeting
+- sound: activation/greeting
 ```
 
 ### Sound Sequences
 
-The `play_sequence` action plays one sound from each of the specified banks in order.
+A list plays one sound from each item in order; an item is a bank or a `bank/file`.
 This is useful for chaining sounds from different banks together to make full phrases or effects.
 
 ```yaml
-- component: audio
-  action: play_sequence
-  args:
-    sound_types: [pre_fortune, fortune, post_fortune]
+- sound: [pre_fortune, fortune, post_fortune]
 ```
 
 Unknown bank names in the sequence are skipped with a warning. Banks with no loaded sounds are also skipped silently.
 
 ### Blocking Playback
 
-Both `play` and `play_sequence` are **non-blocking by default** — they return immediately while audio plays in the background. Set `block: true` to wait for playback to finish before returning.
+A `sound` step is **non-blocking by default** — they return immediately while audio plays in the background. Set `block: true` to wait for playback to finish before returning.
 
 ```yaml
-- component: audio
-  action: play
-  args:
-    bank_name: activation
-    block: true
+- sound: activation
+  block: true
 
-- component: audio
-  action: play_sequence
-  args:
-    sound_types: [pre_fortune, fortune, post_fortune]
-    block: true
+- sound: [pre_fortune, fortune, post_fortune]
+  block: true
 ```
 
 ### Capturing the Audio Data
 
-Both actions return the total duration of the played audio in seconds, and `play_sequence` returns more than that (see the next section). Use `output` to capture the result for later steps — for example, to run an animation for exactly as long as the audio plays:
+A sound step returns the total duration of the audio in seconds, and a list returns more than that (see the next section). Use `output` to capture the result for later steps — for example, to run an animation for exactly as long as the audio plays:
 
 ```yaml
-- component: audio
-  action: play_sequence
-  args:
-    sound_types: [pre_fortune, fortune, post_fortune]
+- sound: [pre_fortune, fortune, post_fortune]
   output: audio_data
 - component: goblin_body
   action: animate
@@ -127,13 +108,10 @@ Both actions return the total duration of the played audio in seconds, and `play
 
 ### Knowing When Each Sound Starts
 
-`play_sequence` also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$audio_data.starts.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
+A list also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$audio_data.starts.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
 
 ```yaml
-- component: audio
-  action: play_sequence
-  args:
-    sound_types: [pre_fortune, fortune, post_fortune]
+- sound: [pre_fortune, fortune, post_fortune]
   output: audio_data
 - parallel:
     - component: goblin_body

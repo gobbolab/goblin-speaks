@@ -41,15 +41,31 @@ function ask(title, text, ok, danger) {
     $("#modal").className = "on";
   });
 }
+function form(title, text, ok, fields, danger) {
+  return new Promise((resolve) => {
+    const done = (v) => { $("#modal").className = ""; $("#modal").replaceChildren(); resolve(v); };
+    const inputs = fields.map((f) => f.type === "select" ? h("select", {}, f.options.map((o) => h("option", { value: o, selected: o === f.value }, o)))
+      : f.type === "check" ? h("input", { type: "checkbox", checked: !!f.value }) : h("input", { type: "text", value: f.value || "", maxlength: 40 }));
+    const submit = () => done(Object.fromEntries(fields.map((f, i) => [f.name, f.type === "check" ? inputs[i].checked : inputs[i].value])));
+    inputs.forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); }));
+    $("#modal").replaceChildren(h("div", { class: "box" }, h("h2", {}, title), text ? h("p", {}, text) : null,
+      h("div", { class: "stack" }, fields.map((f, i) => f.type === "check" ? h("label", { class: "row" }, inputs[i], f.label) : h("label", { class: "stack" }, h("span", { class: "muted small" }, f.label), inputs[i]))),
+      h("div", { class: "row", style: "justify-content:flex-end;margin-top:12px" },
+        h("button", { on: { click: () => done(null) } }, "Cancel"),
+        h("button", { class: danger ? "danger" : "primary", on: { click: submit } }, ok || "OK"))));
+    $("#modal").className = "on";
+    try { inputs[0].focus(); } catch (e) {}
+  });
+}
 function when(iso) { try { return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } }
 
 let session = {}, S = { entries: [] }, renderId = 0, onState = null;
-const TOOLS = [["sounds", "Sounds"], ["config", "Config file"], ["backups", "Backups"], ["updates", "Updates"]];
+const TOOLS = [["backups", "Backups"], ["config", "Config file"], ["sounds", "Sounds"], ["updates", "Updates"]];
 
 // ---------- routing and chrome ----------
 function route() { const p = (location.hash || "#/").slice(2).split("/"); return { page: p[0] || "dashboard", arg: decodeURIComponent(p.slice(1).join("/")) }; }
 function go(path) { if (location.hash === "#/" + path) render(); else location.hash = "#/" + path; }
-function components() { return (S.entries || []).filter((e) => e.name !== "Sequences"); }
+function components() { return (S.entries || []).filter((e) => e.name !== "Sequences" && e.name !== "sounds"); }
 
 function drawNav() {
   const r = route(), nav = $("#nav"); nav.replaceChildren();
@@ -120,8 +136,8 @@ async function loadStats(box) {
     box.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Plays"), h("div", { class: "row" },
       h("button", { class: "sm", on: { click: () => guard(async () => { if (await ask("Mark refill", "Record that the cards were refilled now? Plays are then counted from this moment.", "Mark refill")) { await api("POST", "mark", { label: "refill" }); loadStats(box); toast("Marked.", "good"); } }) } }, "Mark refill"),
       h("a", { href: "/api/plays.csv" }, h("button", { class: "sm ghost" }, "CSV")))),
-      h("div", { class: "body strip" }, t(s.today, "today"), t(s.last_7_days, "7 days"), t(s.total, "total"), s.refill_at ? t(s.since_refill, "since refill") : h("span", { class: "muted" }, "no refill marked"),
-        h("span", { class: "muted small" }, s.last_play ? "last play " + when(s.last_play.at) + " · " + s.last_play.sequence : "no plays yet", s.clock_unsynced ? " · some times logged with an unsynchronised clock" : "")));
+      h("div", { class: "body strip" }, t(s.today, "today"), t(s.last_7_days, "7 days"), t(s.total, "total"), s.refill_at ? t(s.since_refill, "since refill") : null,
+        h("span", { class: "muted small" }, s.last_play ? "last play " + when(s.last_play.at) + " · " + s.last_play.sequence : "", s.clock_unsynced ? " · some times logged with an unsynchronised clock" : "")));
   } catch (e) {}
 }
 
@@ -215,7 +231,14 @@ let soundBank = null;
 async function soundsView() {
   const data = await api("GET", "sounds");
   const mouth = h("div", {});
-  if (!data.banks.length) return h("div", { class: "card body muted" }, "No sound banks are configured.");
+  const newBank = () => guard(async () => {
+    const r = await form("New sound bank", "A bank is a folder of sounds the machine plays from. Sequences refer to it by this name.", "Create",
+      [{ name: "name", label: "Name", value: "" }, { name: "mode", label: "Play order", type: "select", options: ["sequential", "random"], value: "sequential" }]);
+    if (!r) return;
+    toast("Creating the bank and reloading…"); const res = await api("POST", "sounds/bank", r); soundBank = r.name.trim(); toast(res.message, "good"); await poll(); render(); });
+  const addBtn = h("button", { class: "sm", on: { click: newBank } }, "+ New bank");
+  if (!data.banks.length) return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds")),
+    h("div", { class: "card body" }, h("p", { class: "muted" }, "There are no sound banks yet."), addBtn));
   if (!data.banks.some((b) => b.name === soundBank)) soundBank = data.banks[0].name;
   const bank = data.banks.find((b) => b.name === soundBank), file = h("input", { type: "file", accept: ".mp3,.wav,.flac", multiple: true, style: "display:none" });
   const upload = () => guard(async () => {
@@ -230,15 +253,27 @@ async function soundsView() {
     toast(added + (added === 1 ? " sound" : " sounds") + " added" + (skipped ? ", " + skipped + " skipped" : "") + ".", "good"); render(); });
   file.addEventListener("change", upload);
   const pick = h("button", { class: "sm", on: { click: () => file.click() } }, "Upload sounds…");
+  const settings = h("div", { class: "card", style: "display:none;flex:none" }); let settingsLoaded = false;
+  const cfg = h("button", { class: "sm ghost", on: { click: () => { const open = settings.style.display === "none"; settings.style.display = open ? "" : "none"; if (open && !settingsLoaded) { settingsLoaded = true; loadSettings(settings, "sounds", "Sounds"); } } } }, "Settings");
+  const rename = h("button", { class: "sm ghost", on: { click: () => guard(async () => {
+    const r = await form("Rename bank", "Its folder is renamed too, and sequences that play it are updated.", "Rename", [{ name: "new_name", label: "New name", value: bank.name }]);
+    if (!r || r.new_name.trim() === bank.name) return;
+    toast("Renaming and reloading…"); const res = await api("POST", "sounds/bank/rename", { name: bank.name, new_name: r.new_name }); soundBank = r.new_name.trim(); toast(res.message, "good"); await poll(); render(); }) } }, "Rename");
+  const remove = h("button", { class: "sm ghost", on: { click: () => guard(async () => {
+    const n = bank.sounds.length;
+    const r = await form("Remove bank '" + bank.name + "'?", "It is taken out of the config. Sequences that still play it must be changed first.", "Remove",
+      n ? [{ name: "delete_files", type: "check", label: "Also delete its " + n + (n === 1 ? " sound" : " sounds") + " from the machine (cannot be undone)", value: false }] : [], true);
+    if (!r) return;
+    toast("Removing and reloading…"); const res = await api("POST", "sounds/bank/delete", { name: bank.name, delete_files: !!r.delete_files }); soundBank = null; toast(res.message, "good"); await poll(); render(); }) } }, "Remove");
 const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item" }, h("span", { class: "name" }, h("span", {}, s.file), h("span", { class: "muted small" }, s.seconds + " s"), s.mouth ? h("span", { class: "badge ok" }, "mouth track") : null),
     h("span", { class: "row", style: "gap:6px;flex-wrap:nowrap" },
       h("button", { class: "sm primary", on: { click: () => guard(() => api("POST", "sounds/play", { bank: bank.name, file: s.file })) } }, "▶ Play"),
       data.lip_sync.map((l) => h("button", { class: "sm", on: { click: () => guard(() => api("POST", "sounds/lipsync", { entry: l.entry, index: l.index, bank: bank.name, file: s.file })) } }, "Lip-sync")),
       s.mouth ? h("button", { class: "sm", on: { click: () => guard(() => openMouth(mouth, bank.name, s.file)) } }, "Edit mouth") : null,
       h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "sm ghost" }, "Download"))))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
-  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds"), h("p", {}, "play, lip-sync, upload, download, edit mouth movements")), mouth,
-    h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length)))),
-      h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), file, pick)),
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds")), mouth, settings,
+    h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length))), addBtn),
+      h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), rename, remove, cfg, file, pick)),
     h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
 }
 async function openMouth(box, bank, file) {

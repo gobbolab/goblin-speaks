@@ -59,7 +59,7 @@ class MyDispenser(Dispenser):
 
 Actions run in a background thread. Anything they print appears in the log pane. A stoppable action receives a `threading.Event` and must return soon after it is set. Take care to release your hardware when an action ends. Without `test_actions()`, the screen falls back to `test()`.
 
-A component that needs to work with another one in its tests can declare `def test_actions(self, components=None)`. The screen then passes a dictionary of every component by name, including the `audio` player. The `gs_body` uses this to offer a lip-sync test for each sound bank. Components that do not declare the argument are called as before.
+A component can ask for more in its tests by declaring arguments: `def test_actions(self, components=None, audio=None)`. The screen then passes a dictionary of every component by name, and the sound player. The `gs_body` takes `audio` to offer a lip-sync test for each sound bank. Components that do not declare the arguments are called as before.
 
 ## Configuration
 

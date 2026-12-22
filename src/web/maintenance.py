@@ -152,7 +152,7 @@ class Maintenance:
                 self.c.shutdown_wait()
                 saved = backup_module.auto_backup(loc, "restore")
                 if saved:
-                    print(f"Saved the current config, plugins and play log first: {saved}")
+                    print(f"Saved the current config, sounds, plugins and play log first: {saved}")
                 try:
                     for note in backup_module.restore(found, loc, only=parts):
                         print(note)

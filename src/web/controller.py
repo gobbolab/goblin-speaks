@@ -10,7 +10,7 @@ import config as config_module
 from config_check import check_data, errors_in
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError, check_type, fingerprint, save_text, show_value
 from settings import bad_limit
-from test_actions import (CONFIG_ENTRY, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
+from test_actions import (SOUNDS, config_prefix, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
                           MouthEditorAction, SequenceAction, build_entries, status_of)
 from tui.servo_screen import ServoJog
 
@@ -29,8 +29,8 @@ def tidy_name(name):
 
 
 def display_name(name):
-    """The component's display_name setting, else its tidied name. The audio player's settings are under audio_player."""
-    prefix = CONFIG_ENTRY.get(name, f"components.{name}")
+    """The component's display_name setting, else its tidied name."""
+    prefix = config_prefix(name)
     try:
         shown = config_module.Config().get(f"{prefix}.display_name")
     except Exception:
@@ -77,7 +77,7 @@ class Controller:
             "playing": player.running,
             "reloading": self.reloading,
             "status": player.status() if hasattr(player, "status") else "",
-            "entries": [{"name": label, "title": label if label == "Sequences" else display_name(label), "status": status_of(component) if component is not None else "",
+            "entries": [{"name": label, "title": label if label == "Sequences" else "Sounds" if label == SOUNDS else display_name(label), "status": status_of(component) if component is not None else "",
                          "actions": [{"label": a.label, "kind": kind_of(a), "stoppable": a.stoppable}
                                      for a in actions]}
                         for label, component, actions in self.entries],
@@ -163,7 +163,7 @@ class Controller:
         current = self._current
         if current is not None:
             current[1].set()
-        audio = self.player.components.get("audio")
+        audio = getattr(self.player, "audio", None)
         if audio is not None and hasattr(audio, "stop"):
             audio.stop()
         return {"ok": True}
@@ -191,12 +191,13 @@ class Controller:
             current = ConfigFile(self.config_path).values(action.prefix)
         except Exception as error:
             raise WebError(f"The config file cannot be read: {error}", 500)
-        rows = [{"key": "display_name", "default": tidy_name(name), "text": "Name shown in the menu and web page",
-                 "value": current.get("display_name"), "set": "display_name" in current, "limit": None}]
+        rows = [] if name == SOUNDS else [{"key": "display_name", "default": tidy_name(name),
+                 "text": "Name shown in the menu and web page", "value": current.get("display_name"),
+                 "set": "display_name" in current, "limit": None}]
         rows += [{"key": key, "default": default, "text": text, "value": current.get(key),
                   "set": key in current, "limit": action.limits.get(key)}
                  for key, default, text in action.fields]
-        known = {key for key, _, _ in action.fields} | {"display_name"}
+        known = {key for key, _, _ in action.fields} | ({"display_name"} if name != SOUNDS else set())
         rows += [{"key": key, "default": None, "text": "(not a known setting for this component)", "value": value,
                   "set": True, "limit": None} for key, value in current.items() if key not in known | HIDDEN]
         return {"name": name, "prefix": action.prefix, "settings": rows}
@@ -210,7 +211,11 @@ class Controller:
         self._guard()
         action = self._component_settings(name)
         defaults = {key: default for key, default, _ in action.fields}
-        defaults["display_name"] = ""
+        if name == SOUNDS:
+            if "display_name" in values:
+                raise WebError("The sounds have no display_name.")
+        else:
+            defaults["display_name"] = ""
         reset = list(reset)
         if isinstance(values.get("display_name"), str) and not values["display_name"].strip():
             values = {k: v for k, v in values.items() if k != "display_name"}
@@ -309,7 +314,7 @@ class Controller:
             if isinstance(angle, bool) or not isinstance(angle, (int, float)) or not 0 <= angle <= 270:
                 raise WebError(f"{key}: the angle must be a number from 0 to 270.")
             values[key] = int(round(angle))
-        prefix = CONFIG_ENTRY.get(name, f"components.{name}")
+        prefix = config_prefix(name)
         try:
             file = ConfigFile(self.config_path)
             for key, value in values.items():

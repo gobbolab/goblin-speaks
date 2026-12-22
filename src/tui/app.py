@@ -13,7 +13,7 @@ from textual.widgets import Footer, Header, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
 import config as config_module
-from test_actions import (CONFIG_ENTRY, SEQUENCES, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
+from test_actions import (config_prefix, SEQUENCES, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
                           MouthEditorAction, SequenceAction, build_entries, status_of)
 from .config_editor import ConfigEditor
 from .lip_sync_screen import LipSyncPicker
@@ -283,7 +283,7 @@ class TestApp(App):
             for line in lines:
                 self._write(line)
             return
-        prefix = CONFIG_ENTRY.get(component, f"components.{component}")
+        prefix = config_prefix(component)
         try:
             file = ConfigFile(self.config_path)
             for key, value in marked.items():
@@ -390,7 +390,7 @@ class TestApp(App):
 
     def _silence(self):
         """Esc also stops the sound that is playing."""
-        stop = getattr(self.player.components.get('audio'), 'stop', None)
+        stop = getattr(getattr(self.player, 'audio', None), 'stop', None)
         if stop is not None:
             stop()
 

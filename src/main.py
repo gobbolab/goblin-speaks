@@ -444,7 +444,7 @@ def restore(archive: Path = typer.Argument(..., help="A backup made by 'goblin-s
         raise typer.Exit(code=1)
     saved = auto_backup(loc, "restore")
     if saved:
-        typer.echo(f"Saved the current config and play log first: {saved}")
+        typer.echo(f"Saved a backup of the current state first: {saved}")
     was_running = service.service_running()
     if service.running_elsewhere():
         service.stop()
@@ -518,15 +518,15 @@ def load_player():
     from activator import ActivatorFactory
     from plugin.factory import shut_down_quietly
     from plays import PlayLog
-    activators, components = [], {}
+    activators, components, audio = [], {}, None
     try:
         activators = ActivatorFactory.create_all()
         components = ComponentFactory.create_all()
-        components['audio'] = AudioPlayer()
-        player = SequencePlayer(components, activators, plays=PlayLog())
+        audio = AudioPlayer()
+        player = SequencePlayer(components, activators, plays=PlayLog(), audio=audio)
     except BaseException:
         # what was built before the failure still holds its pins; let go, so that a retry can have them
-        shut_down_quietly([activator for activator, _ in activators] + list(components.values()))
+        shut_down_quietly([activator for activator, _ in activators] + list(components.values()) + [audio])
         raise
     _players[:] = [player]      # only the newest is ever shut down
     return player

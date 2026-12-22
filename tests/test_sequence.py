@@ -226,3 +226,66 @@ def test_references_inside_a_nested_map_are_checked_and_resolved():
     assert seen == [{"inner": [0.9]}]
     with pytest.raises(ValueError, match="no earlier step"):
         make_player([step("animate", args={"duration": {"inner": "$nope"}})])[0].play("s")
+
+
+# ---------------------------------------------------------------------------------------------- sound steps
+
+class FakeAudio:
+    def __init__(self):
+        self.calls = []
+
+    def play(self, bank, file_name=None, block=False):
+        self.calls.append(("play", bank, file_name, block))
+        return PlayedSequence(1.0, {bank: 0.0})
+
+    def play_sequence(self, sounds, block=False):
+        self.calls.append(("sequence", list(sounds), block))
+        return PlayedSequence(2.0, {"post": 1.2})
+
+
+def sound_player(steps):
+    player, part = make_player(steps)
+    player.audio = FakeAudio()
+    return player, part
+
+
+def test_a_sound_step_plays_a_bank_a_file_or_a_list():
+    player, _ = sound_player([{"sound": "fortune"}, {"sound": "activation/greeting", "block": True},
+                              {"sound": ["pre", "fortune/hello"]}])
+    player.play("s")
+    assert player.audio.calls == [("play", "fortune", None, False), ("play", "activation", "greeting", True),
+                                  ("sequence", ["pre", "fortune/hello"], False)]
+
+
+def test_a_sound_step_gives_its_output_and_delay_like_any_other_step():
+    player, part = sound_player([{"sound": ["pre", "post"], "output": "a"},
+                                 {"component": "c", "action": "dispense", "delay": "$a.starts.post"}])
+    player.play("s")
+    assert part.log == [("dispense", pytest.approx(1.2, abs=0.2))]
+
+
+@pytest.mark.parametrize("step, message", [
+    ({"sound": ""}, "must be a sound bank"),
+    ({"sound": []}, "must be a sound bank"),
+    ({"sound": 5}, "must be a sound bank"),
+    ({"sound": "x", "block": "yes"}, "true or false"),
+    ({"sound": "x", "action": "play"}, "takes sound, block, output and delay, not 'action'"),
+    ({"sound": "$nope"}, r"'\$nope'"),
+])
+def test_a_bad_sound_step_is_refused_before_anything_runs(step, message):
+    player, part = sound_player([{"component": "c", "action": "quick"}, step])
+    with pytest.raises(ValueError, match=message):
+        player.play("s")
+    assert part.log == [] and player.audio.calls == []
+
+
+def test_a_sound_step_without_an_audio_player_says_so():
+    player, _ = make_player([{"sound": "x"}])
+    with pytest.raises(ValueError, match="no audio player"):
+        player.play("s")
+
+
+def test_the_old_audio_component_form_points_to_the_new_one():
+    player, _ = sound_player([{"component": "audio", "action": "play", "args": {"bank_name": "x"}}])
+    with pytest.raises(ValueError, match="no longer a component.*sound: <bank>"):
+        player.play("s")

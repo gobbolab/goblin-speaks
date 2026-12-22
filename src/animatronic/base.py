@@ -5,7 +5,7 @@ class Animatronic(ABC):
     def animate(self, audio_data):
         """
         Abstract method to animate the animatronic along with some audio.
-        audio_data is what audio.play_sequence returned, or just a number of seconds.
+        audio_data is what a sound step returned, or just a number of seconds.
         Use seconds_of(audio_data) for how long to animate.
         """
         pass

@@ -73,7 +73,7 @@ class Player:
 def machine(tmp_path):
     plays = PlayLog(tmp_path / "plays.db")
     path = tmp_path / "config.yml"
-    path.write_text("config_version: 1\ncomponents:\n  thing:\n    speed: 5  # comment\n")
+    path.write_text("config_version: 2\ncomponents:\n  thing:\n    speed: 5  # comment\n")
     holder = {"player": Player(plays), "reloads": 0, "fail": False}
 
     def reloader(old):
@@ -302,13 +302,13 @@ def test_failed_reload_puts_the_old_config_back(server, machine):
 
 def test_config_text_check_and_save(server, machine):
     assert call(server, "GET", "/api/config/text")[1]["text"] == machine["path"].read_text()
-    bad = call(server, "POST", "/api/config/check", {"text": "config_version: 1\nsequences: 5\n"})[1]
+    bad = call(server, "POST", "/api/config/check", {"text": "config_version: 2\nsequences: 5\n"})[1]
     assert not bad["ok"] and bad["findings"]
     assert not call(server, "POST", "/api/config/check", {"text": "a: [unclosed"})[1]["ok"]
     before = machine["path"].read_text()
-    assert call(server, "PUT", "/api/config/text", {"text": "config_version: 1\nsequences: 5\n"})[0] == 400
+    assert call(server, "PUT", "/api/config/text", {"text": "config_version: 2\nsequences: 5\n"})[0] == 400
     assert machine["path"].read_text() == before
-    good = "config_version: 1\n# my note\nsequences: {}\n"
+    good = "config_version: 2\n# my note\nsequences: {}\n"
     assert call(server, "PUT", "/api/config/text", {"text": good})[0] == 200
     assert machine["path"].read_text() == good and machine["reloads"] == 1
 
@@ -355,7 +355,7 @@ class Audio:
 def audio(machine, tmp_path):
     folder = tmp_path / "sounds" / "greetings"
     audio = Audio(str(folder))
-    machine["player"].components["audio"] = audio
+    machine["player"].audio = audio
     machine["controller"]._entries_for = None
     return audio
 
@@ -403,6 +403,7 @@ def loc(machine, tmp_path, monkeypatch):
                                 data=tmp_path / "d", backups=tmp_path / "auto")
     monkeypatch.setattr(backup.Locations, "current", classmethod(lambda cls: location))
     monkeypatch.setattr("backup._config_problems", lambda path: [])
+    monkeypatch.setattr("backup.auto_settings", lambda: (True, 5, True))
     return location
 
 
@@ -412,7 +413,7 @@ def test_backup_download_and_restore_upload(server, machine, loc):
     assert [b["name"] for b in listing] == [made["name"]]
     status, archive, _ = call(server, "GET", f"/api/backups/download?kind=saved&name={made['name']}")
     assert status == 200 and archive[:2] == b"PK"
-    machine["path"].write_text("config_version: 1\nchanged: true\n")
+    machine["path"].write_text("config_version: 2\nchanged: true\n")
     staged = call(server, "POST", "/api/restore/upload", raw=archive)[1]
     assert {p["part"] for p in staged["parts"]} >= {"config", "sounds"}
     result = call(server, "POST", "/api/restore/apply", {"token": staged["token"], "only": ["config"]})
@@ -508,7 +509,7 @@ def test_web_password_command(tmp_path, monkeypatch):
     import main
     from typer.testing import CliRunner
     path = tmp_path / "c.yml"
-    path.write_text("config_version: 1\n")
+    path.write_text("config_version: 2\n")
     monkeypatch.setattr(config, "CONFIG_PATH", path)
     result = CliRunner().invoke(main.app, ["web-password"], input="longenough1\nlongenough1\n")
     assert result.exit_code == 0, result.output
@@ -621,7 +622,7 @@ def test_editing_the_raw_config_after_another_change_is_refused(server, machine)
     first = call(server, "GET", "/api/config/text")[1]
     machine["path"].write_text(first["text"] + "# edited by hand meanwhile\n")
     status, data, _ = call(server, "PUT", "/api/config/text",
-                           {"text": "config_version: 1\nsequences: {}\n", "stamp": first["stamp"]})
+                           {"text": "config_version: 2\nsequences: {}\n", "stamp": first["stamp"]})
     assert status == 409 and "changed by someone else" in data["error"]
     assert "edited by hand" in machine["path"].read_text()
 
@@ -648,3 +649,91 @@ def test_display_name_passes_the_config_check():
     findings = check_data({"config_version": 1, "components": {"d": {**dispenser, "display_name": "Left"}}})
     assert not [f for f in findings if "display_name" in f.path]
     assert any("display_name" in f.path for f in check_data({"config_version": 1, "components": {"d": {**dispenser, "display_name": 5}}}))
+
+
+# ---------------------------------------------------------------------------------------------- bank management
+
+BANK_CONFIG = """config_version: 2
+audio_player:
+  sounds_dir: SOUNDS
+  sound_banks:
+    greetings: {mode: random}   # hello
+    fortunes: {mode: sequential}
+components:
+  thing:
+    speed: 5
+sequences:
+  greet:
+    - {sound: greetings/hello}
+    - parallel:
+        - {sound: [fortunes, greetings]}
+"""
+
+
+@pytest.fixture
+def banks(machine, audio, tmp_path):
+    machine["path"].write_text(BANK_CONFIG.replace("SOUNDS", str(tmp_path / "sounds")))
+    (tmp_path / "sounds" / "greetings").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "sounds" / "greetings" / "hello.wav").write_bytes(b"x")
+    return tmp_path / "sounds"
+
+
+def test_create_bank(server, machine, banks):
+    assert call(server, "POST", "/api/sounds/bank", {"name": "goodbyes", "mode": "random"})[0] == 200
+    text = machine["path"].read_text()
+    assert "goodbyes" in text and "# hello" in text and machine["reloads"] == 1
+    assert call(server, "POST", "/api/sounds/bank", {"name": "GOODBYES"})[0] == 409
+    assert call(server, "POST", "/api/sounds/bank", {"name": "../x"})[0] == 400
+    assert call(server, "POST", "/api/sounds/bank", {"name": "ok", "mode": "loud"})[0] == 400
+    assert machine["reloads"] == 1
+
+
+def test_rename_bank_moves_folder_and_updates_sequences(server, machine, banks):
+    assert call(server, "POST", "/api/sounds/bank/rename", {"name": "greetings", "new_name": "hellos"})[0] == 200
+    text = machine["path"].read_text()
+    assert "hellos" in text and "greetings" not in text
+    assert text.index("hellos") < text.index("fortunes")            # keeps its place
+    assert "sound: hellos/hello" in text and "[fortunes, hellos]" in text
+    assert (banks / "hellos" / "hello.wav").exists() and not (banks / "greetings").exists()
+
+
+def test_rename_bank_refusals_and_failed_reload_put_things_back(server, machine, banks):
+    assert call(server, "POST", "/api/sounds/bank/rename", {"name": "greetings", "new_name": "fortunes"})[0] == 409
+    (banks / "taken").mkdir()
+    assert call(server, "POST", "/api/sounds/bank/rename", {"name": "greetings", "new_name": "taken"})[0] == 409
+    assert call(server, "POST", "/api/sounds/bank/rename", {"name": "nope", "new_name": "x"})[0] == 404
+    before = machine["path"].read_text()
+    machine["fail"] = True
+    assert call(server, "POST", "/api/sounds/bank/rename", {"name": "greetings", "new_name": "hellos"})[0] == 400
+    assert (banks / "greetings" / "hello.wav").exists() and not (banks / "hellos").exists()
+    assert machine["path"].read_text() == before
+
+
+def test_remove_bank(server, machine, banks):
+    status, body, _ = call(server, "POST", "/api/sounds/bank/delete", {"name": "greetings"})
+    assert status == 409 and "greet" in body["error"]               # a sequence still plays it
+    assert call(server, "POST", "/api/sounds/bank/delete", {"name": "nope"})[0] == 404
+    machine["path"].write_text(BANK_CONFIG.replace("SOUNDS", str(banks)).split("sequences:")[0])
+    assert call(server, "POST", "/api/sounds/bank/delete", {"name": "greetings"})[0] == 200
+    assert "greetings" not in machine["path"].read_text() and "fortunes" in machine["path"].read_text()
+    assert (banks / "greetings" / "hello.wav").exists()             # the sounds stay unless asked for
+
+
+def test_remove_bank_and_its_sounds(server, machine, banks):
+    machine["path"].write_text(BANK_CONFIG.replace("SOUNDS", str(banks)).split("sequences:")[0])
+    assert call(server, "POST", "/api/sounds/bank/delete", {"name": "greetings", "delete_files": True})[0] == 200
+    assert not (banks / "greetings").exists()
+
+
+# ---------------------------------------------------------------------------------------------- the sound player is not a component
+
+def test_the_sound_player_is_its_own_entry_with_its_own_settings(server, machine, audio, tmp_path):
+    audio.config_fields = lambda: [("sounds_dir", "~/sounds", "Folder of banks"), ("mouth_tracks", True, "Make tracks")]
+    machine["controller"]._entries_for = None
+    entries = {e["name"]: e for e in call(server, "GET", "/api/state")[1]["entries"]}
+    assert entries["sounds"]["title"] == "Sounds" and "audio" not in entries
+    data = call(server, "GET", "/api/config/component/sounds")[1]
+    assert data["prefix"] == "audio_player" and [r["key"] for r in data["settings"]] == ["sounds_dir", "mouth_tracks"]
+    assert call(server, "PUT", "/api/config/component/sounds", {"values": {"display_name": "Mine"}})[0] == 400
+    assert call(server, "PUT", "/api/config/component/sounds", {"values": {"mouth_tracks": False}})[0] == 200
+    assert "mouth_tracks: false" in machine["path"].read_text()

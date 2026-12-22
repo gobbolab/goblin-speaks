@@ -93,7 +93,7 @@ Everything the page draws: what is running and every component with its actions.
 | `busy` | Label of the test action running now, or `null`. Only one at a time. |
 | `playing` | Name of the sequence playing now, or `null`. Sequences can overlap other sequences' triggers but not test actions that use the same hardware. |
 | `reloading` | `true` while a saved config is being applied. Most calls answer `409` meanwhile. |
-| `entries[].name` | The component's name in the config (`Sequences` is the first, special entry). **Use this in other calls.** |
+| `entries[].name` | The component's name in the config. **Use this in other calls.** Two entries are not components: `Sequences` (first) and `sounds`, the sound player (last; it has the Browse Sounds and mouth editor actions). |
 | `entries[].title` | The friendly name (`display_name`, or the tidied name). For display only. |
 | `entries[].status` | One line of live state, or `""`. |
 | `actions[].label` | The action's full name, as the machine's menu shows it. |
@@ -119,7 +119,7 @@ Stops the running test action (if stoppable) and any sound. `{"ok": true}`, also
 ## Settings
 
 ### `GET /api/config/component/<name>`
-The component's settings, as the page's form shows them. `<name>` is `entries[].name` (the audio player is `audio`).
+The component's settings, as the page's form shows them. `<name>` is `entries[].name` (the sound player's settings, `sounds_dir` and `mouth_tracks`, are `sounds`; it has no `display_name`).
 
 ```json
 {"name": "card_dispenser", "prefix": "components.card_dispenser",
@@ -184,6 +184,15 @@ Play a sound. Body `{"bank": "greetings", "file": "hello_01.wav"}` → `{"ok": t
 
 ### `POST /api/sounds/lipsync`
 Body `{"entry": "…", "index": n, "bank": "…", "file": "…"}` → `{"ok": true}`.
+
+### Banks: create, rename, remove
+These edit `audio_player.sound_banks` in the config (comments kept, old file saved as `config.yml.bak`) and reload the machine, so each answers like a settings save: `{"ok": true, "message": "Saved. The new settings are in use."}`. They answer `409` while an action or sequence is running. A bank name is 1 to 40 letters, digits, spaces, `_` or `-`, starting with a letter or digit; names are compared ignoring case.
+
+| Call | Body | Notes |
+| --- | --- | --- |
+| `POST /api/sounds/bank` | `{"name": "goodbyes", "mode": "random"}` | `mode` is `sequential` (default) or `random`. Its folder is created when the machine reloads. `409` if the name is taken. |
+| `POST /api/sounds/bank/rename` | `{"name": "goodbyes", "new_name": "farewells"}` | Renames the folder, keeps the bank's place in the file, and updates `bank_name` and `sound_types` in every sequence that plays it. `409` if the new name or its folder already exists. If the reload fails, the config and the folder are put back. |
+| `POST /api/sounds/bank/delete` | `{"name": "goodbyes", "delete_files": false}` | `409` while any sequence still plays the bank (the message names them). The sound files stay on disk unless `delete_files` is true. |
 
 ### `GET /api/sounds/file?bank=…&file=…`
 Downloads the sound (`application/octet-stream`).

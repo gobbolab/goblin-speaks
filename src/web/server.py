@@ -324,6 +324,18 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 data = body()
                 return self._json(200, s.lip_sync(data.get("entry"), data.get("index"), data.get("bank"),
                                                   data.get("file")))
+            if route == "sounds/bank":
+                data = body()
+                self._note(f"created sound bank '{data.get('name')}'")
+                return self._json(200, s.create_bank(data.get("name"), data.get("mode")))
+            if route == "sounds/bank/rename":
+                data = body()
+                self._note(f"renamed sound bank '{data.get('name')}' to '{data.get('new_name')}'")
+                return self._json(200, s.rename_bank(data.get("name"), data.get("new_name")))
+            if route == "sounds/bank/delete":
+                data = body()
+                self._note(f"removed sound bank '{data.get('name')}'")
+                return self._json(200, s.delete_bank(data.get("name"), bool(data.get("delete_files"))))
             if route == "backups":
                 self._note("made a backup")
                 return self._json(200, m.create_backup(body().get("sounds", True)))

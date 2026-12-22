@@ -2,15 +2,20 @@
 import math
 import os
 import re
+import shutil
 import tempfile
 
 from audio import envelope
+from config_check import _walk_steps, sound_banks_of
+from config_file import ConfigChangedError, ConfigFile, ConfigWriteError
 from .controller import WebError
 
 EXTENSIONS = ('.mp3', '.wav', '.flac')
 MAX_UPLOAD = 60 * 1024 * 1024
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,100}")
 MAX_LEVELS = 20000
+BANK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,39}")
+BANKS = "audio_player.sound_banks"
 
 
 class Sounds:
@@ -18,7 +23,7 @@ class Sounds:
         self.c = controller
 
     def _audio(self):
-        audio = self.c.player.components.get("audio")
+        audio = getattr(self.c.player, "audio", None)
         if audio is None:
             raise WebError("There is no audio player loaded.", 404)
         return audio
@@ -124,3 +129,123 @@ class Sounds:
             raise WebError(f"Could not save the mouth track: {error}", 500)
         bank.set_mouth_levels(sound, track)
         return {"ok": True}
+
+    # -- banks: create, rename, remove -----------------------------------------------------------------
+    def _bank_name(self, name, what="The bank name"):
+        name = str(name or "").strip()
+        if not BANK_NAME.fullmatch(name):
+            raise WebError(f"{what} must be 1 to 40 letters, digits, spaces, _ or -, starting with a letter or digit.")
+        return name
+
+    def _banks_file(self):
+        try:
+            return ConfigFile(self.c.config_path)
+        except Exception as error:
+            raise WebError(f"The config file cannot be read: {error}", 500)
+
+    @staticmethod
+    def _taken(banks, name, ignore=None):
+        return any(k.lower() == name.lower() for k in banks if k != ignore)
+
+    @staticmethod
+    def _uses(file, bank):
+        """[(sequence name, step)] for every step that plays the bank."""
+        found = []
+        sequences = file.data.get("sequences")
+        for seq, steps in (sequences.items() if isinstance(sequences, dict) else []):
+            for step in _walk_steps(steps):
+                if "sound" in step and bank in sound_banks_of(step):
+                    found.append((seq, step))
+        return found
+
+    def _save_banks(self, file):
+        try:
+            return file.save()
+        except ConfigChangedError as error:
+            raise WebError(str(error), 409)
+        except ConfigWriteError as error:
+            raise WebError(str(error), 500)
+
+    def create_bank(self, name, mode):
+        from audio.sound_bank import VALID_MODES
+        name = self._bank_name(name)
+        mode = mode or "sequential"
+        if mode not in VALID_MODES:
+            raise WebError(f"The mode must be one of: {', '.join(VALID_MODES)}.")
+        with self.c.exclusive():
+            self.c._guard()
+            self.c._hardware_free("changing the sound banks")
+            file = self._banks_file()
+            if self._taken(file.values(BANKS), name):
+                raise WebError(f"There is already a bank called '{name}'.", 409)
+            file.set(BANKS, name, {"mode": mode})
+            print(f"Sound bank '{name}' created from the web page.")
+            return self.c.reload(self._save_banks(file))
+
+    def rename_bank(self, name, new_name):
+        new_name = self._bank_name(new_name, "The new name")
+        audio, bank = self._bank(name)
+        with self.c.exclusive():
+            self.c._guard()
+            self.c._hardware_free("changing the sound banks")
+            file = self._banks_file()
+            section = file._section(BANKS)
+            if name not in section:
+                raise WebError(f"'{name}' is not in the config.", 404)
+            if new_name == name:
+                raise WebError("That is already its name.")
+            if self._taken(section, new_name, ignore=name):
+                raise WebError(f"There is already a bank called '{new_name}'.", 409)
+            old_dir = bank.directory
+            new_dir = os.path.join(os.path.dirname(old_dir), new_name)
+            if os.path.exists(new_dir) and os.path.normcase(new_dir).lower() != os.path.normcase(old_dir).lower():
+                raise WebError(f"A folder called '{new_name}' already exists in the sounds folder. "
+                               "Move or remove it first.", 409)
+            position = list(section.keys()).index(name)       # the bank keeps its place in the file
+            value = section[name]
+            section.insert(position, new_name, value)
+            del section[name]
+            def renamed(ref):
+                bank, slash, rest = str(ref).partition("/")
+                return new_name + slash + rest if bank == name else ref
+
+            for _, step in self._uses(file, name):
+                if isinstance(step["sound"], list):
+                    step["sound"][:] = [renamed(ref) for ref in step["sound"]]
+                else:
+                    step["sound"] = renamed(step["sound"])
+            file.dirty = True
+            audio.stop()
+            moved = os.path.isdir(old_dir)
+            try:
+                if moved:
+                    os.rename(old_dir, new_dir)
+                result = self.c.reload(self._save_banks(file))
+            except BaseException:
+                if moved and os.path.isdir(new_dir) and not os.path.exists(old_dir):
+                    os.rename(new_dir, old_dir)         # the config did not change, so the folder must not either
+                raise
+            print(f"Sound bank '{name}' renamed to '{new_name}' from the web page.")
+            return result
+
+    def delete_bank(self, name, delete_files=False):
+        audio, bank = self._bank(name)
+        with self.c.exclusive():
+            self.c._guard()
+            self.c._hardware_free("changing the sound banks")
+            file = self._banks_file()
+            if name not in file.values(BANKS):
+                raise WebError(f"'{name}' is not in the config.", 404)
+            users = sorted({seq for seq, _ in self._uses(file, name)})
+            if users:
+                raise WebError(f"The sequence{'s' if len(users) > 1 else ''} {', '.join(users)} still "
+                               f"{'play' if len(users) > 1 else 'plays'} '{name}'. Change that first.", 409)
+            file.unset(BANKS, name)
+            audio.stop()
+            directory = bank.directory
+            result = self.c.reload(self._save_banks(file))
+            print(f"Sound bank '{name}' removed from the web page.")
+            if delete_files and os.path.basename(directory.rstrip(os.sep)) == name and os.path.isdir(directory):
+                shutil.rmtree(directory, ignore_errors=True)
+                print(f"Deleted its sounds ({directory}).")
+            return result

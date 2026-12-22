@@ -29,7 +29,7 @@ Activators under `activators` stay live while the menu is open, so a coin or but
 ┌ Components ───────┐┌ Actions ───────────────────────────────┐
 │ Sequences         ││ Beam Check (until stopped)             │
 │ card_dispenser    ││ Pick Motor: Coil Check                 │
-│ audio             ││ ...                                    │
+│ sounds            ││ ...                                    │
 └───────────────────┘├ Status ────────────────────────────────┤
                      │ beam clear   pick idle   exit idle     │
 ┌ Log ─────────────────────────────────────────────────────────┐
@@ -39,7 +39,7 @@ Activators under `activators` stay live while the menu is open, so a coin or but
 
 | Area | Shows |
 |---|---|
-| **Components** (left) | **Sequences**, if any are configured, then each component that offers tests, including the built-in `audio`. |
+| **Components** (left) | **Sequences**, if any are configured, then each component that offers tests, then **Sounds**. |
 | **Actions** (right) | The actions of the highlighted component. The last one is always **Edit Config**. |
 | **Status** | One line of live state, refreshed twice a second, for components that report one. The card dispenser shows the beam, both motors and the last result; the animatronic body shows each servo's channel and last angle. Components with nothing to report show `-`. |
 | **Log** | Everything the machine prints, including sequences started by an activator while you test, and what each action started and finished. Holds the last 2000 lines. |
@@ -83,7 +83,7 @@ Selecting an action runs it in the background, writes `> name` to the log and `<
 
 One **Play *name*** action per sequence in the config.
 
-### audio
+### sounds
 
 | Action | What it does |
 |---|---|
@@ -173,7 +173,7 @@ Set Mouth Angles and Set Arm Angles open a screen that names the servo and the c
 
 ## Browse Sounds
 
-Under **audio**. Opens the same picker as Lip-Sync, with every bank (not only those that make mouth tracks) and, for each sound, its length in seconds. Enter on a bank opens it; Enter on a sound plays it, as an action named **Play: *bank* / *sound*** in the log. The picker stays open above the log, so you can listen to the sounds one after another. The keys are the same as in [Lip-Sync](#lip-sync): Esc stops the sound that is playing, then goes back from a bank to the bank list, then closes; `q` closes. The mouth does not move.
+Under **sounds**. Opens the same picker as Lip-Sync, with every bank (not only those that make mouth tracks) and, for each sound, its length in seconds. Enter on a bank opens it; Enter on a sound plays it, as an action named **Play: *bank* / *sound*** in the log. The picker stays open above the log, so you can listen to the sounds one after another. The keys are the same as in [Lip-Sync](#lip-sync): Esc stops the sound that is playing, then goes back from a bank to the bank list, then closes; `q` closes. The mouth does not move.
 
 ## Lip-Sync
 
@@ -190,7 +190,7 @@ The picker stays open after a sound, and the log underneath stays visible, so yo
 
 ## Edit Mouth Movements
 
-Under **audio**. Opens a list of every bank, each with whether it is making mouth tracks, and the sounds under it, each marked **track** or **no track**.
+Under **sounds**. Opens a list of every bank, each with whether it is making mouth tracks, and the sounds under it, each marked **track** or **no track**.
 
 | Key | Does |
 |---|---|

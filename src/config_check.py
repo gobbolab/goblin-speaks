@@ -17,8 +17,10 @@ from settings import bad_limit
 
 ERROR, WARNING = "error", "warning"
 
-TOP_LEVEL = ("config_version", "components", "activators", "sequences", "audio_player", "update", "plugins", "web")
-AUDIO_PLAYER_KEYS = ("sounds_dir", "sound_banks", "mouth_tracks", "display_name")
+TOP_LEVEL = ("config_version", "components", "activators", "sequences", "audio_player", "update", "plugins", "web",
+             "backup")
+AUDIO_PLAYER_KEYS = ("sounds_dir", "sound_banks", "mouth_tracks")
+RESERVED_NAMES = ("audio", "sounds")        # the sound player is part of the machine; these would only confuse
 BANK_KEYS = ("mode", "mouth_tracks")
 SOUND_SUFFIXES = ('.mp3', '.wav', '.flac')
 KINDS = ("animatronic", "dispenser", "activator")
@@ -190,6 +192,10 @@ def _check_components(data, registry, findings, pins):
         return classes
     for name, entry in components.items():
         path = f"components.{name}"
+        if name in RESERVED_NAMES:
+            findings.append(Finding(ERROR, path, f"'{name}' is a name the machine keeps for its sound player",
+                                    "give the component another name"))
+            continue
         if not isinstance(entry, dict):
             findings.append(Finding(ERROR, path, "needs settings with at least a 'type' and a 'class'"))
             continue
@@ -303,18 +309,22 @@ def _check_audio(data, findings):
     return counts
 
 
+def sound_banks_of(step):
+    """The banks a `sound:` step plays: 'fortune', 'fortune/greeting' or a list of them give the bank names."""
+    value = step.get('sound')
+    items = value if isinstance(value, list) else [value]
+    return [item.partition('/')[0] for item in items if isinstance(item, str)]
+
+
 def _check_bank_use(data, sequences, counts, findings):
     """Every bank a sequence plays exists, and has sounds."""
     known = set(_banks_and_sounds(data)[0])
     for name, steps in sequences.items():
         for step in _walk_steps(steps):
-            if step.get('component') != 'audio' or not isinstance(step.get('args'), dict):
+            if 'sound' not in step:
                 continue
-            args = step['args']
-            used = list(args['sound_types']) if isinstance(args.get('sound_types'), list) else []
-            used += [args['bank_name']] if isinstance(args.get('bank_name'), str) else []
-            for bank in used:
-                if not isinstance(bank, str) or bank.startswith('$'):
+            for bank in sound_banks_of(step):
+                if bank.startswith('$'):
                     continue
                 path = f"sequences.{name}"
                 if bank not in known:
@@ -328,7 +338,6 @@ def _check_bank_use(data, sequences, counts, findings):
 
 
 def _check_sequences(data, classes, findings):
-    from audio import AudioPlayer
     from sequence.player import SequencePlayer
     sequences = data.get('sequences') or {}
     if not isinstance(sequences, dict):
@@ -336,7 +345,7 @@ def _check_sequences(data, classes, findings):
         return {}
     player = object.__new__(SequencePlayer)
     player.components = {name: _ClassView(cls) for name, cls in classes.items()}
-    player.components['audio'] = _ClassView(AudioPlayer)
+    player.audio = object()         # the check needs to know that there is a sound player, not what it does
     for name, steps in sequences.items():
         if not isinstance(steps, list):
             findings.append(Finding(ERROR, f"sequences.{name}", "must be a list of steps"))
@@ -348,6 +357,7 @@ def _check_sequences(data, classes, findings):
     return sequences
 
 
+BACKUP_KEYS = ("automatic", "keep", "sounds")
 WEB_KEYS = ("enabled", "auth", "bind", "port", "password_hash", "hosts")
 
 
@@ -379,6 +389,23 @@ def _check_web(web, findings):
         findings.append(Finding(ERROR, "web.hosts", "must be a list of names"))
 
 
+def _check_backup(backup, findings):
+    if backup is None:
+        return
+    if not isinstance(backup, dict):
+        findings.append(Finding(ERROR, "backup", "must be a map of settings"))
+        return
+    for key in backup:
+        if key not in BACKUP_KEYS:
+            findings.append(Finding(WARNING, f"backup.{key}", "is not a setting, and is ignored", _suggest(key, BACKUP_KEYS)))
+    for key in ("automatic", "sounds"):
+        if key in backup and not isinstance(backup[key], bool):
+            findings.append(Finding(ERROR, f"backup.{key}", "must be true or false"))
+    keep = backup.get("keep", 5)
+    if isinstance(keep, bool) or not isinstance(keep, int) or not 1 <= keep <= 50:
+        findings.append(Finding(ERROR, "backup.keep", "must be a whole number from 1 to 50"))
+
+
 def _check_other(data, findings):
     update = data.get('update')
     if update is not None:
@@ -398,6 +425,7 @@ def _check_other(data, findings):
                 findings.append(Finding(ERROR, "update.channel", f"'{update['channel']}' is not a channel",
                                         "stable or prerelease"))
     _check_web(data.get('web'), findings)
+    _check_backup(data.get('backup'), findings)
     plugins = data.get('plugins')
     if plugins is not None:
         if not isinstance(plugins, dict):

@@ -8,8 +8,9 @@ STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the en
 
 
 class SequencePlayer:
-    def __init__(self, components: dict, activators: list = None, plays=None):
+    def __init__(self, components: dict, activators: list = None, plays=None, audio=None):
         self.components = components
+        self.audio = audio              # the sound player: a core part of the machine, used by `sound:` steps
         self.plays = plays              # a PlayLog, or None to count nothing
         config = Config()
         self._sequences = config.get('sequences', {})
@@ -107,6 +108,10 @@ class SequencePlayer:
             for i, branch in enumerate(branches):       # the steps of a group cannot use each other's outputs
                 produced |= self._check_step(branch, f"{label}.{i + 1}", available)
             return produced
+        if 'sound' in step:
+            self._check_sound(step, label, available)
+            output = step.get('output')
+            return {output} if output else set()
         component_name = step.get('component')
         component = self._get_component(label, component_name)
         self._validate_action(label, component, component_name, step.get('action'))
@@ -117,6 +122,25 @@ class SequencePlayer:
         self._check_references(args, label, available)
         output = step.get('output')
         return {output} if output else set()
+
+    SOUND_KEYS = {'sound', 'block', 'output', 'delay'}
+
+    def _check_sound(self, step, label, available):
+        """A `sound:` step: a bank, 'bank/file', or a list of them to play one after another."""
+        extra = [key for key in step if key not in self.SOUND_KEYS]
+        if extra:
+            raise ValueError(f"Sequence step {label}: a sound step takes sound, block, output and delay, not "
+                             f"'{extra[0]}'")
+        if self.audio is None:
+            raise ValueError(f"Sequence step {label}: there is no audio player, so it cannot play a sound")
+        value = step['sound']
+        items = value if isinstance(value, list) else [value]
+        if not items or not all(isinstance(item, str) and item.strip() for item in items):
+            raise ValueError(f"Sequence step {label}: 'sound' must be a sound bank like fortune, one sound like "
+                             "fortune/greeting, or a list of them")
+        if not isinstance(step.get('block', False), bool):
+            raise ValueError(f"Sequence step {label}: 'block' must be true or false")
+        self._check_references(value, label, available)
 
     @staticmethod
     def _check_arguments(label, component_name, action_name, method, args):
@@ -159,6 +183,9 @@ class SequencePlayer:
             self._run_parallel(step['parallel'], outputs, label)
             return
 
+        if 'sound' in step:
+            self._play_sound(step, outputs, label)
+            return
         component_name = step.get('component')
         action_name = step.get('action')
         component = self._get_component(label, component_name)
@@ -170,6 +197,19 @@ class SequencePlayer:
         output_name = step.get('output')
         if output_name:
             outputs[output_name] = result
+
+    def _play_sound(self, step, outputs, label):
+        value = self._resolve_value(step['sound'], outputs)
+        block = bool(step.get('block', False))
+        print(f"  Step {label}: sound {value}")
+        if isinstance(value, list):
+            result = self.audio.play_sequence(value, block=block)
+        else:
+            from audio.audio_player import split_ref
+            bank, file_name = split_ref(value)
+            result = self.audio.play(bank, file_name, block=block)
+        if step.get('output'):
+            outputs[step['output']] = result
 
     def _wait(self, step, outputs, label):
         """Hold the step back for its 'delay' seconds (a number or a $reference). False if shutdown came first."""
@@ -213,6 +253,10 @@ class SequencePlayer:
         return self._sequences[sequence_name]
 
     def _get_component(self, label, component_name):
+        if component_name == 'audio' and 'audio' not in self.components:
+            raise ValueError(f"Sequence step {label}: sounds are no longer a component. Write the step as "
+                             "'sound: <bank>' (or 'sound: <bank>/<file>', or a list of banks); "
+                             "'goblin-speaks migrate' converts a config.")
         if component_name not in self.components:
             raise ValueError(
                 f"Sequence step {label} references unknown component '{component_name}'. "
@@ -281,3 +325,6 @@ class SequencePlayer:
             if hasattr(component, 'shutdown'):
                 print(f"Shutting down '{name}'...")
                 component.shutdown()
+        if self.audio is not None and hasattr(self.audio, 'shutdown'):
+            print("Shutting down the audio player...")
+            self.audio.shutdown()

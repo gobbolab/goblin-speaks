@@ -3,7 +3,7 @@
 def summary_lines(player):
     """A short account of what was loaded, from the player itself."""
     components = dict(player.components)
-    audio = components.pop('audio', None)
+    audio = getattr(player, 'audio', None)
     lines = [f"Components ({len(components)})"]
     lines += [f"    {name}   {type(component).__name__}" for name, component in components.items()]
     if audio is not None:

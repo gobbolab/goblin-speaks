@@ -147,14 +147,14 @@ def test_lip_sync_is_one_entry_that_plays_the_chosen_sound(real_body):
             return PlayedSequence(0.0 if bank == "empty" else 0.1, {bank: 0.0},
                                   envelope.MouthTrack([1.0, 1.0]) if bank != "empty" else None)
 
-    actions = actions_for(real_body, {"audio": Audio(), "goblin_body": real_body})
+    actions = actions_for(real_body, {"goblin_body": real_body}, Audio())
     assert actions[-1].label == "Lip-Sync" and len(actions) == 11
     actions[-1].play("pre_fortune", "hello.mp3")
     assert played == [("pre_fortune", "hello.mp3")]
     assert real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
     actions[-1].play("empty", "x.mp3")                 # a sound with nothing to play does nothing
     assert len(real_body.mouth.moves) == 2
-    assert [a.label for a in actions_for(real_body, {})] == [a.label for a in actions[:-1]]    # no audio, no entry
+    assert [a.label for a in actions_for(real_body, {}, None)] == [a.label for a in actions[:-1]]    # no audio, no entry
 
 
 def test_i2c_check_prints_the_lines_and_reports_a_bus_that_cannot_be_read(real_body, monkeypatch, capsys):

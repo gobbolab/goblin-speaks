@@ -69,7 +69,8 @@ class ConfigAction(Action):
 
 
 SEQUENCES = "Sequences"
-CONFIG_ENTRY = {'audio': 'audio_player'}      # components whose settings are not under components.<name>
+SOUNDS = "sounds"            # the audio player's entry: it is part of the machine, not one of its components
+SOUNDS_PREFIX = "audio_player"
 
 
 def build_entries(player, source=None):
@@ -80,26 +81,41 @@ def build_entries(player, source=None):
         plays = [SequenceAction(f"Play {name}", (lambda n=name: player.play(n, source)) if source else (lambda n=name: player.play(n)))
                  for name in player.sequence_names]
         entries.append((SEQUENCES, player, plays))      # the player's status() is the play count
+    audio = getattr(player, 'audio', None)
     for name, component in player.components.items():
-        actions = actions_for(component, player.components)
+        actions = actions_for(component, player.components, audio)
         fields = getattr(component, 'config_fields', lambda: [])()
-        prefix = CONFIG_ENTRY.get(name, f"components.{name}")
         limits = getattr(component, 'config_limits', lambda: {})()
-        actions.append(ConfigAction(name, prefix, fields, limits))
+        actions.append(ConfigAction(name, f"components.{name}", fields, limits))
         entries.append((name, component, actions))
+    if audio is not None:
+        actions = actions_for(audio)
+        fields = getattr(audio, 'config_fields', lambda: [])()
+        actions.append(ConfigAction(SOUNDS, SOUNDS_PREFIX, fields, getattr(audio, 'config_limits', lambda: {})()))
+        entries.append((SOUNDS, audio, actions))
     return entries
 
 
-def actions_for(component, components=None):
+def config_prefix(name):
+    """Where an entry's settings are in the config."""
+    return SOUNDS_PREFIX if name == SOUNDS else f"components.{name}"
+
+
+def actions_for(component, components=None, audio=None):
     """The component's own test_actions(), or its plain test() as one interactive entry.
 
-    A component whose test_actions takes a `components` argument is given all the machine's
-    components (name -> component), for tests that involve another one, such as the audio player."""
+    A component whose test_actions takes a `components` argument is given all the machine's components
+    (name -> component), and one that takes `audio` is given the audio player, for tests that involve
+    another part of the machine, such as lip-sync."""
     own = getattr(component, 'test_actions', None)
     if own is not None:
-        if components is not None and 'components' in inspect.signature(own).parameters:
-            return list(own(components=components))
-        return list(own())
+        wanted = inspect.signature(own).parameters
+        given = {}
+        if components is not None and 'components' in wanted:
+            given['components'] = components
+        if audio is not None and 'audio' in wanted:
+            given['audio'] = audio
+        return list(own(**given))
     if callable(getattr(component, 'test', None)):
         return [Action("Run test", component.test, interactive=True)]
     return []

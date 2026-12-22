@@ -1,5 +1,5 @@
 # The format of this file. 'goblin-speaks migrate' brings an older file up to date; 'goblin-speaks check' finds mistakes.
-config_version: 1
+config_version: 2
 
 # Optional: custom plugins directory (default: ~/.goblin-speaks/plugins)
 # plugins:
@@ -8,6 +8,12 @@ config_version: 1
 # Which releases `goblin-speaks update` installs: stable (default) or prerelease (every build)
 # update:
 #   channel: prerelease
+
+# Save a backup (config, sounds, plugins, play log) before an update, migrate or restore. Off by default.
+# backup:
+#   automatic: true
+#   keep: 5          # how many of these to keep
+#   sounds: true     # false leaves the sounds out, for a small SD card
 
 activators:
   fortune_button:
@@ -59,10 +65,7 @@ components:
 
 sequences:
   fortune:
-    - component: audio
-      action: play_sequence
-      args:
-        sound_types: [pre_fortune, fortune, post_fortune]
+    - sound: [pre_fortune, fortune, post_fortune]
       output: audio_data
     - component: goblin_body
       action: animate
@@ -71,17 +74,11 @@ sequences:
     - component: card_dispenser
       action: dispense
   greeting:
-    - component: audio
-      action: play
-      args:
-        bank_name: activation
+    - sound: activation
 
 # Deal the card while the post_fortune sound plays, with the body moving throughout:
 #  fortune:
-#    - component: audio
-#      action: play_sequence
-#      args:
-#        sound_types: [pre_fortune, fortune, post_fortune]
+#    - sound: [pre_fortune, fortune, post_fortune]
 #      output: audio_data
 #    - parallel:
 #        - component: goblin_body
@@ -93,16 +90,9 @@ sequences:
 #          delay: $audio_data.starts.post_fortune
 
 # Play a specific sound file and block until it finishes:
-#  - component: audio
-#    action: play
-#    args:
-#      bank_name: activation
-#      file_name: greeting
-#      block: true
+#  - sound: activation/greeting
+#    block: true
 #
 # Block until an entire sound sequence finishes:
-#  - component: audio
-#    action: play_sequence
-#    args:
-#      sound_types: [pre_fortune, fortune, post_fortune]
-#      block: true
+#  - sound: [pre_fortune, fortune, post_fortune]
+#    block: true

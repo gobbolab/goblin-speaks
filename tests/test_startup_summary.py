@@ -27,7 +27,8 @@ class GPIOZeroButton: pass
 
 class Player:
     sequence_names = ["deal"]
-    components = {"dispenser": TwoMotorCard(), "body": GSBody(), "audio": Audio()}
+    components = {"dispenser": TwoMotorCard(), "body": GSBody()}
+    audio = Audio()
     activators = [GPIOZeroButton()]
 
 

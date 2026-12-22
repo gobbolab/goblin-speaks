@@ -32,6 +32,12 @@ class PlayedSequence(float):
         return played
 
 
+def split_ref(ref):
+    """'fortune' -> ('fortune', None); 'fortune/greeting' -> ('fortune', 'greeting'): a bank, and optionally one sound in it."""
+    bank, _, file_name = str(ref).partition('/')
+    return bank, (file_name or None)
+
+
 class AudioPlayer:
     def __init__(self):
         config = Config()
@@ -128,21 +134,25 @@ class AudioPlayer:
         return [BrowseSoundsAction("Browse Sounds", self, lambda bank, file: self.play(bank, file, block=True)),
                 MouthEditorAction(self)]
 
-    def play_sequence(self, sound_types: list[str], block: bool = False) -> float:
+    def play_sequence(self, sounds: list[str], block: bool = False) -> float:
         """
-        Plays a sequence of sound banks in order.
+        Plays one sound from each of the banks in order. An item is a bank ('fortune') or one sound in a bank
+        ('fortune/greeting').
         If block is True, plays on the current thread (blocking).
         Otherwise plays on a background thread and returns immediately.
         Returns the total duration in seconds, with a `starts` map of bank name to start time
         that a sequence can use as, for example, $audio_data.starts.post_fortune.
         """
         selected = []
-        for bank_name in sound_types:
+        for item in sounds:
+            bank_name, file_name = split_ref(item)
             bank = self._banks.get(bank_name)
             if bank is None:
                 print(f"Warning: Unknown sound bank '{bank_name}', skipping.")
                 continue
-            sound = bank.get_sound()
+            sound = bank.get_sound_by_name(file_name) if file_name else bank.get_sound()
+            if sound is None and file_name:
+                print(f"Warning: Sound '{file_name}' not found in bank '{bank_name}', skipping.")
             if sound is not None:
                 selected.append((bank_name, sound))
 

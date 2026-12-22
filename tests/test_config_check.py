@@ -7,7 +7,7 @@ import config_check
 from config_check import ERROR, WARNING, check_data, check_file
 
 GOOD = {
-    "config_version": 1,
+    "config_version": 2,
     "components": {
         "body": {"type": "animatronic", "class": "gs_body"},
         "dealer": {"type": "dispenser", "class": "two_motor_card"},
@@ -15,7 +15,7 @@ GOOD = {
     "activators": {"coin": {"type": "gpiozero_button", "sequence": "fortune", "trigger_pin": 21}},
     "audio_player": {"sound_banks": {"fortune": {"mode": "random"}}},
     "sequences": {"fortune": [
-        {"component": "audio", "action": "play_sequence", "args": {"sound_types": ["fortune"]}, "output": "a"},
+        {"sound": ["fortune"], "output": "a"},
         {"parallel": [
             {"component": "body", "action": "animate", "args": {"audio_data": "$a"}},
             {"component": "dealer", "action": "dispense", "delay": "$a.starts.fortune"},
@@ -118,7 +118,7 @@ def test_sequences_are_checked_without_building_anything():
     bad["sequences"] = {
         "typo": [{"component": "bdy", "action": "animate"}],
         "action": [{"component": "body", "action": "dance"}],
-        "arg": [{"component": "audio", "action": "play", "args": {"bank_nam": "fortune"}}],
+        "arg": [{"component": "body", "action": "animate", "args": {"audio_dat": 1}}],
         "ref": [{"component": "body", "action": "animate", "args": {"audio_data": "$nope"}}],
     }
     bad["activators"] = {}
@@ -136,7 +136,7 @@ def test_activators_must_name_a_sequence_that_exists():
 
 def test_sound_banks_a_sequence_plays_must_exist_and_have_sounds(sounds):
     bad = data()
-    bad["sequences"]["fortune"][0]["args"]["sound_types"] = ["fortune", "fortunes", "empty", "gone"]
+    bad["sequences"]["fortune"][0]["sound"] = ["fortune", "fortunes", "empty/x", "gone"]
     bad["audio_player"]["sound_banks"].update({"empty": {}, "gone": {}})
     (sounds / "empty").mkdir()
     found = check_data(bad)
@@ -220,11 +220,11 @@ def test_migrate_adds_the_version_keeps_comments_and_a_backup(tmp_path):
     path = _write(tmp_path, "# my machine\ncomponents:\n  body:  # the arm\n    type: animatronic\n    class: gs_body\n")
     run = typer.testing.CliRunner().invoke
     result = run(main.app, ["migrate", "--config", str(path)])
-    assert result.exit_code == 0 and "from version 0 to 1" in result.output
+    assert result.exit_code == 0 and "from version 0 to 2" in result.output
     text = path.read_text()
-    assert text.startswith("# my machine\nconfig_version: 1\n") and "# the arm" in text
+    assert text.startswith("# my machine\nconfig_version: 2\n") and "# the arm" in text
     assert (tmp_path / "f.yml.bak").exists()
-    assert "already at version 1" in run(main.app, ["migrate", "--config", str(path)]).output
+    assert "already at version 2" in run(main.app, ["migrate", "--config", str(path)]).output
     newer = _write(tmp_path, "config_version: 5\n", "n.yml")
     result = run(main.app, ["migrate", "--config", str(newer)])
     assert result.exit_code == 1 and "newer" in result.output
@@ -255,7 +255,68 @@ def test_the_sample_config_has_no_errors():
 
 def test_update_pin_must_be_a_release_name():
     from config_check import check_data, errors_in
-    assert not [f for f in errors_in(check_data({"config_version": 1, "update": {"pin": "v1.2.3"}}))
+    assert not [f for f in errors_in(check_data({"config_version": 2, "update": {"pin": "v1.2.3"}}))
                 if f.path == "update.pin"]
-    bad = errors_in(check_data({"config_version": 1, "update": {"pin": "newest"}}))
+    bad = errors_in(check_data({"config_version": 2, "update": {"pin": "newest"}}))
     assert any(f.path == "update.pin" for f in bad)
+
+
+def test_sound_steps_and_the_old_audio_form(tmp_path):
+    bad = data()
+    bad["sequences"]["fortune"].insert(0, {"component": "audio", "action": "play", "args": {"bank_name": "fortune"}})
+    assert "no longer a component" in str(only(check_data(bad), "sequences.fortune"))
+    odd = data()
+    odd["sequences"]["fortune"][0]["sound"] = "fortune/greeting"          # a sound in a bank is fine
+    assert not [f for f in check_data(odd) if f.level == ERROR]
+    odd["sequences"]["fortune"][0]["sound"] = "fortunes/greeting"
+    assert "did you mean 'fortune'" in str(only(check_data(odd), "'fortunes'"))
+
+
+def test_the_names_audio_and_sounds_are_kept_for_the_machine():
+    bad = data()
+    bad["components"]["audio"] = {"type": "dispenser", "class": "two_motor_card"}
+    assert "keeps for its sound player" in str(only(check_data(bad), "components.audio"))
+
+
+def test_migrate_turns_audio_steps_into_sound_steps(tmp_path):
+    import main
+    path = _write(tmp_path, """# my machine
+config_version: 1
+sequences:
+  fortune:   # the main one
+    - component: audio
+      action: play_sequence
+      args:
+        sound_types: [pre, fortune]
+      output: a
+    - parallel:
+        - component: audio
+          action: play
+          args: {bank_name: greet, file_name: hello, block: true}
+          delay: 1
+        - {component: body, action: animate, args: {audio_data: $a}}
+    - component: audio
+      action: play
+      args: {bank_name: greet, volume: 3}
+""")
+    result = typer.testing.CliRunner().invoke(main.app, ["migrate", "--config", str(path)])
+    assert result.exit_code == 0 and "from version 1 to 2" in result.output
+    assert "has no new form" in result.output or "no new form" in result.output       # the odd step is listed
+    text = path.read_text()
+    assert "# my machine" in text and "# the main one" in text and "config_version: 2" in text
+    steps = yaml.safe_load(text)["sequences"]["fortune"]
+    assert steps[0] == {"sound": ["pre", "fortune"], "output": "a"}
+    assert steps[1]["parallel"][0] == {"sound": "greet/hello", "block": True, "delay": 1}
+    assert steps[1]["parallel"][1]["component"] == "body"
+    assert steps[2]["component"] == "audio"                         # left for a person to rewrite
+
+
+def test_backup_settings_are_checked():
+    ok = data()
+    ok["backup"] = {"automatic": True, "keep": 3, "sounds": False}
+    assert not [f for f in check_data(ok) if f.level == ERROR]
+    bad = data()
+    bad["backup"] = {"automatic": "yes", "keep": 0, "sound": True}
+    found = check_data(bad)
+    assert only(found, "backup.automatic").level == ERROR and only(found, "backup.keep").level == ERROR
+    assert "did you mean 'sounds'" in str(only(found, "backup.sound"))

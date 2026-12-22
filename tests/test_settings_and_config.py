@@ -118,7 +118,7 @@ def test_a_save_refuses_to_overwrite_a_file_changed_since_it_was_read(tmp_path):
     from pathlib import Path
     from config_file import ConfigFile, ConfigWriteError, fingerprint, save_text
     path = Path(tmp_path / "c.yml")
-    path.write_text("config_version: 1\ncomponents:\n  a:\n    x: 1\n")
+    path.write_text("config_version: 2\ncomponents:\n  a:\n    x: 1\n")
     menu, web = ConfigFile(path), ConfigFile(path)
     web.set("components.a", "x", 2)
     web.save()
@@ -129,7 +129,7 @@ def test_a_save_refuses_to_overwrite_a_file_changed_since_it_was_read(tmp_path):
     web.set("components.a", "x", 5)
     web.save()                              # its own earlier save does not count as someone else's
     stamp = fingerprint(path)
-    save_text(path, "config_version: 1\n", expected=stamp)
+    save_text(path, "config_version: 2\n", expected=stamp)
     with pytest.raises(ConfigWriteError):
-        save_text(path, "config_version: 1\nz: 1\n", expected=stamp)     # the file moved on since `stamp`
-    save_text(path, "config_version: 1\nz: 1\n")                          # no expectation: always allowed
+        save_text(path, "config_version: 2\nz: 1\n", expected=stamp)     # the file moved on since `stamp`
+    save_text(path, "config_version: 2\nz: 1\n")                          # no expectation: always allowed

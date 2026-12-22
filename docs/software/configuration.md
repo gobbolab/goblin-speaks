@@ -32,9 +32,7 @@ See [`check`](cli.md#check) and [`migrate`](cli.md#migrate).
 
 ## Audio Player
 
-The `audio` component is always available and does not need to be declared anywhere in the config. It provides access to the [Audio Player](audio-player.md) and its sound banks, and can be referenced directly from any sequence step as `component: audio`.
-
-Sound banks are configured in a top-level `audio_player` section, described in full on the [Audio Player](audio-player.md#configuration-reference) page.
+The sound player is part of the machine rather than a component, so there is nothing to declare for it. Its settings and sound banks are in a top-level `audio_player` section, described on the [Audio Player](audio-player.md#configuration-reference) page, and sequences play sounds with `sound:` steps (see [Sound steps](#sound-steps)). The names `audio` and `sounds` can't be used for components.
 
 ## Activators
 
@@ -95,7 +93,7 @@ components:
 
 ### Component Display Name
 
-Every component, and `audio_player`, accepts an optional `display_name` (text). It is the name shown in the menu and web page. Without it the name is tidied: `card_dispenser` is shown as `Card Dispenser`.
+Every component accepts an optional `display_name` (text). It is the name shown in the menu and web page. Without it the name is tidied: `card_dispenser` is shown as `Card Dispenser`.
 
 ```yaml
 components:
@@ -132,6 +130,17 @@ update:
 
 The update downloads the installer in full before it runs it, and stops if the download fails. The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
 
+## Automatic backups
+
+Off by default. Turn them on to have the machine save a [backup](backup-and-updates.md#automatic-backups) before an `update`, `migrate` or `restore`:
+
+```yaml
+backup:
+  automatic: true     # false (the default) saves nothing first
+  keep: 5             # how many automatic backups to keep (1 to 50)
+  sounds: true        # false leaves the sounds out, for a small SD card
+```
+
 ## Web page
 
 The [web page](web-ui.md) is on by default, on port 8080, with no password. Its settings are all optional:
@@ -154,10 +163,7 @@ The `sequences` section defines named sequences of steps that the machine can ex
 ```yaml
 sequences:
   fortune:
-    - component: audio
-      action: play_sequence
-      args:
-        sound_types: [pre_fortune, fortune, post_fortune]
+    - sound: [pre_fortune, fortune, post_fortune]
       output: audio_data
     - component: goblin_body
       action: animate
@@ -175,13 +181,29 @@ Only one sequence runs at a time, because they share the motors, servos and spea
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `component` | Yes | The name of a component declared in `components` (or the built-in `audio` component). |
+| `component` | Yes | The name of a component declared in `components`. |
 | `action` | Yes | The method to call on the component. |
 | `args` | No | A map of keyword arguments to pass to the action method. |
 | `output` | No | A variable name to capture the action's return value for use by later steps. |
 | `delay` | No | Seconds to wait before the step starts. A number, or a reference such as `$audio_data.starts.post_fortune`. |
 
-A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time).
+A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time), or a sound step:
+
+### Sound steps
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `sound` | Yes | A sound bank (`fortune`), one sound in a bank (`fortune/greeting`), or a list of these to play one after another. |
+| `block` | No | `true` to wait for the sound to finish before the next step. Default `false`. |
+| `output` | No | A variable name for the result: the total length in seconds, with `.starts.<bank>` (when each bank's sound begins) and `.mouth`. |
+| `delay` | No | Seconds to wait before the step starts. |
+
+```yaml
+- sound: [pre_fortune, fortune, post_fortune]
+  output: audio_data
+```
+
+See [Playing sounds](audio-player.md#playing-sounds).
 
 ### Variable References
 
@@ -189,12 +211,12 @@ Steps can pass data to later steps using the `output` field and `$variable` refe
 
 In the example above:
 
-1. The `audio.play_sequence` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
+1. The `sound` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
 2. The `goblin_body.animate` step receives `$audio_data` as its `audio_data` argument, so the animatronic runs for exactly as long as the audio plays.
 
 Variable references work inside lists as well. Every step is checked before a sequence starts anything moving: a `$reference` to an output no earlier step makes is an error, so is a step with no `action`, an argument name the action does not take, or a required argument that is missing, and the steps of a `parallel` group cannot use each other's outputs (they run at the same time, so the order is not fixed). Outputs made inside a group are available to the steps after it.
 
-An output can hold more than one value. `audio.play` and `audio.play_sequence` return a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
+An output can hold more than one value. A `sound` step returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
 
 ### Running steps at the same time
 
@@ -203,10 +225,7 @@ Steps normally run one after another. A `parallel` step starts all of the steps 
 ```yaml
 sequences:
   fortune:
-    - component: audio
-      action: play_sequence
-      args:
-        sound_types: [pre_fortune, fortune, post_fortune]
+    - sound: [pre_fortune, fortune, post_fortune]
       output: audio_data
     - parallel:
         - component: goblin_body            # moves for as long as the sounds play
@@ -228,13 +247,6 @@ sequences:
 ### Available Actions
 
 Each component type exposes different actions you can call from a sequence:
-
-**Audio** (`audio`)
-
-| Action | Args | Returns | Description |
-|--------|------|---------|-------------|
-| `play` | `bank_name`, `file_name` (optional), `block` (optional) | the audio data (duration, `.starts`, `.mouth`) | Play a sound from a sound bank. If `file_name` is given, plays that specific file; otherwise plays the next sound. If `block` is `true`, waits for the sound to finish. |
-| `play_sequence` | `sound_types` (list), `block` (optional) | the audio data: total duration (a number), with `.starts` and `.mouth` | Queue and play sounds from multiple banks in order. If `block` is `true`, waits for all sounds to finish. |
 
 **Animatronic**
 
@@ -271,10 +283,7 @@ activators:
 
 sequences:
   fortune:
-    - component: audio
-      action: play_sequence
-      args:
-        sound_types: [pre_fortune, fortune, post_fortune]
+    - sound: [pre_fortune, fortune, post_fortune]
       output: audio_data
     - component: goblin_body
       action: animate

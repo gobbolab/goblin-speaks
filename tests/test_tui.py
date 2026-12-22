@@ -11,6 +11,7 @@ class FakePlayer:
 
     def __init__(self, components):
         self.components = components
+        self.audio = components.pop("audio", None)
         self.played = []
 
     def play(self, name):

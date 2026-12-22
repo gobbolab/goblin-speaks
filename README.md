@@ -19,9 +19,7 @@ One YAML file declares the components and the sequences they run when an activat
 ```yaml
 sequences:
   fortune:
-    - component: audio
-      action: play_sequence
-      args: {sound_types: [pre_fortune, fortune, post_fortune]}
+    - sound: [pre_fortune, fortune, post_fortune]
       output: audio_data
     - parallel:
         - component: goblin_body

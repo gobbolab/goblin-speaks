@@ -76,7 +76,7 @@ class GSBody(Animatronic):
 
     def animate(self, audio_data=None, duration=None):
         """
-        Moves the body for as long as the audio lasts. audio_data is the result of audio.play_sequence,
+        Moves the body for as long as the audio lasts. audio_data is the result of a sound step,
         or a number of seconds. `duration` is the old name for the same thing and still works.
         """
         if audio_data is None:
@@ -84,7 +84,7 @@ class GSBody(Animatronic):
         if audio_data is None:
             raise ValueError("animate needs audio_data: the audio result, or a number of seconds")
         duration = self.seconds_of(audio_data)
-        mouth = getattr(audio_data, 'mouth', None)      # audio.play_sequence's lip-sync track, if it has one
+        mouth = getattr(audio_data, 'mouth', None)      # the sound step's lip-sync track, if it has one
         mode = "lip-syncing" if mouth else "flapping the mouth"
         print(f"Animating GS body for {duration:.1f} seconds, {mode}...")
 
@@ -110,8 +110,8 @@ class GSBody(Animatronic):
 
     # ----- test screen -----
 
-    def test_actions(self, components=None):
-        """What the test screen offers. Lip-sync entries need the audio player, so they come from `components`."""
+    def test_actions(self, audio=None):
+        """What the test screen offers. Lip-sync entries need the audio player."""
         from test_actions import Action, AdjustAction, LipSyncAction
         actions = [
             Action("Arm Sweep", self._arm_sweep),
@@ -131,7 +131,6 @@ class GSBody(Animatronic):
                           ("e", "end", "arm_end", self.arm_end)],
                          channel=self.arm_pin, channel_key="arm_pin"),
         ]
-        audio = (components or {}).get('audio')
         if getattr(audio, 'bank_names', []):
             actions.append(LipSyncAction("Lip-Sync", audio, lambda bank, file: self._lip_sync_sound(audio, bank, file)))
         return actions

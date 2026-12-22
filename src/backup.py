@@ -152,7 +152,9 @@ def create_backup(loc, dest=None, sounds=True, parts=("config", "sounds", "plugi
             with os.fdopen(fd, "wb") as handle, zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
                 archive.writestr("manifest.json", json.dumps(manifest, indent=2))
                 for name, path in entries.items():
-                    archive.write(path, name)
+                    # sounds are already compressed; squeezing them again only makes a Pi slow
+                    stored = path.suffix.lower() in (".mp3", ".flac")
+                    archive.write(path, name, compress_type=zipfile.ZIP_STORED if stored else None)
             os.replace(partial, dest)
         finally:
             if partial.exists():
@@ -160,14 +162,41 @@ def create_backup(loc, dest=None, sounds=True, parts=("config", "sounds", "plugi
     return dest
 
 
+def auto_settings():
+    """(on, how many to keep, include the sounds) from the `backup` section of the config. Off unless asked for."""
+    try:
+        from config import Config
+        config = Config()
+        on = config.get("backup.automatic", False) is True
+        keep = config.get("backup.keep", KEEP_AUTOMATIC)
+        sounds = config.get("backup.sounds", True) is not False
+    except Exception:
+        return False, KEEP_AUTOMATIC, True
+    keep = keep if isinstance(keep, int) and not isinstance(keep, bool) and keep >= 1 else KEEP_AUTOMATIC
+    return on, keep, sounds
+
+
 def auto_backup(loc, reason):
-    """Config, plugins and play log (not the sounds), before something that changes the machine. Never raises: a backup that cannot
-    be made must not stop the update, but the caller is told."""
+    """Before something that changes the machine, if backup.automatic is on: config, sounds (unless backup.sounds is
+    false), plugins and play log. Returns the file, or None when it is off or could not be made. The sounds are left
+    out, with a note, when the backup folder has no room for them. Never raises: a backup that cannot be made must
+    not stop the update, but the caller is told."""
+    on, keep, with_sounds = auto_settings()
+    if not on:
+        if reason == "restore":
+            print("Automatic backups are off (backup.automatic), so the current state was not saved first.")
+        return None
     try:
         loc.backups.mkdir(parents=True, exist_ok=True)
-        path = create_backup(loc, loc.backups, parts=("config", "plugins", "data"), name=f"{AUTO_PREFIX}{reason}-{_stamp()}.zip")
+        parts = ("config", "sounds", "plugins", "data") if with_sounds else ("config", "plugins", "data")
+        need = sum(p.stat().st_size for p in _files_of(loc.sounds)) if with_sounds else 0
+        if need and shutil.disk_usage(loc.backups).free < need * 1.2 + (50 << 20):
+            parts = ("config", "plugins", "data")
+            print(f"Not enough free space in {loc.backups} for the sounds ({need / 1e6:.0f} MB); "
+                  "this automatic backup leaves them out.", file=sys.stderr)
+        path = create_backup(loc, loc.backups, parts=parts, name=f"{AUTO_PREFIX}{reason}-{_stamp()}.zip")
         old = sorted(loc.backups.glob(f"{AUTO_PREFIX}*.zip"), key=lambda p: p.stat().st_mtime, reverse=True)
-        for stale in old[KEEP_AUTOMATIC:]:
+        for stale in old[keep:]:
             stale.unlink(missing_ok=True)
         return path
     except (OSError, BackupError, sqlite3.Error) as error:
