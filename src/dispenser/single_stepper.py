@@ -28,6 +28,8 @@ CONFIG_FIELDS = [
     ("step_delay", 0.002, "Seconds between steps; lower is faster"),
 ]
 
+GPIO_PIN_KEYS = ("pin_1", "pin_2", "pin_3", "pin_4")       # BCM pins; the config check looks for clashes
+
 LIMITS = {
     "pin_1": (0, 27, True), "pin_2": (0, 27, True), "pin_3": (0, 27, True), "pin_4": (0, 27, True),
     "dispense_steps": (0, 1_000_000, True), "retract_steps": (0, 1_000_000, True), "step_delay": (0, 10),

@@ -182,7 +182,7 @@ audio_player:
 
 This controls only whether new tracks are **made**. A track already saved next to a sound, including one you made in the editor, is still used; delete the file to stop using it. Where a sound has no track, the mouth stays shut if other sounds in the same `play_sequence` have one. If none of them has one, the body flaps.
 
-You can also switch this from the test menu: **audio**, **Edit Mouth Movements**, highlight a bank or one of its sounds and press `g`. That saves the setting to the config file (without its comments, keeping a `.bak` copy, the same as Edit Config) and makes any missing tracks straight away.
+You can also switch this from the test menu: **audio**, **Edit Mouth Movements**, highlight a bank or one of its sounds and press `g`. That saves the setting to the config file (keeping its comments and a `.bak` copy, the same as Edit Config) and makes any missing tracks straight away.
 
 ### Editing Mouth Movements
 

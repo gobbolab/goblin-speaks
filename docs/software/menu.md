@@ -145,7 +145,7 @@ Every component ends with an **Edit Config** action. It opens a table of that co
 - A value is rejected at the prompt if its type does not match the default (a number where a list belongs, for example), or if it is outside the built-in component's range (servo channels, pins, angles, pulse widths and distances). The same checks run when a component loads, so a hand-edited file with, say, `arm_pin: zero` is refused at start-up with the setting named, not later in the middle of a sequence.
 - Saving **reloads the components** in the menu straight away (plugins are read from disk again too): a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. If even that fails, the log says nothing is loaded; quit with `q`, fix the file and start the menu again. While it reloads, actions answer "Reloading the configuration; try again in a moment."
 - The background service is a separate process: run `goblin-speaks stop` then `goblin-speaks start` to apply a change there.
-- Saving rewrites the whole file **without its comments** and keeps the previous copy as `config.yml.bak`. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.
+- Saving keeps your **comments and layout** and keeps the previous copy as `config.yml.bak`. After a save the log lists anything the config check finds; an error stops the reload, and the previous file is put back. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.
 - The package gives the `goblin` account the `/etc/goblin-speaks` folder and its `config.yml`, so the menu can save and keep a backup beside it. On a machine set up before that, a save is refused with a hint: run `sudo chown goblin /etc/goblin-speaks /etc/goblin-speaks/config.yml` once (installing an update does it too), or open the menu with `sudo`.
 - All built-in components list every setting with its default. A plugin shows the keys already in your file unless it defines `config_fields()`; add others with `a`. `type` and `class` are not editable here.
 - If the config file is not valid YAML, or is not a set of `name: value` settings, the editor does not open and the log says why. A section left blank in the file (`audio_player:` with nothing under it) is filled in when you save.
@@ -166,7 +166,7 @@ Set Mouth Angles and Set Arm Angles open a screen that names the servo and the c
 | Esc | Close without saving. If angles are marked, it asks first; Esc again throws them away. |
 
 - The servo is not told an angle until the first move, so it does not jump when you open the screen; the screen says so until then. If the servo cannot be reached, the screen does not open and the log says so.
-- Enter writes the marked values under the component in the config the same way Edit Config does (file rewritten without comments, previous copy kept as `config.yml.bak`), then reloads the components so the new angles are in use at once. The servo stays where you left it. The log lists what was saved next to the old values.
+- Enter writes the marked values under the component in the config the same way Edit Config does (comments kept, previous copy kept as `config.yml.bak`), then reloads the components so the new angles are in use at once. The servo stays where you left it. The log lists what was saved next to the old values.
 - Without saving, the log lists the angles you marked ("Not saved"). If the file cannot be written, the log says why and lists the values so you can enter them by hand.
 - Take care not to push a servo against its stop, which can strain it; approach each limit in single degrees.
 
@@ -195,7 +195,7 @@ Under **audio**. Opens a list of every bank, each with whether it is making mout
 |---|---|
 | Up, Down | Move |
 | Enter | On a sound: open the mouth editor for it |
-| g | On a bank or one of its sounds: turn making tracks on or off for that bank. Saves `mouth_tracks` for the bank to the config (comments dropped, `.bak` kept) and makes any missing tracks straight away; the list is busy until that is done |
+| g | On a bank or one of its sounds: turn making tracks on or off for that bank. Saves `mouth_tracks` for the bank to the config (comments kept, `.bak` kept) and makes any missing tracks straight away; the list is busy until that is done |
 | Esc, q | Close |
 
 The mouth editor itself, with its keys, is described under [Editing Mouth Movements](audio-player.md#editing-mouth-movements) in the audio player page. Saving a track there takes effect in the menu at once; the background service needs a restart.

@@ -57,7 +57,7 @@ class ConfigEditor(ModalScreen):
         self._fill()
         table.focus()
         self._say("Enter edits the highlighted setting. Saving reloads the components here. "
-                  "Saving rewrites the file without its comments and keeps a .bak copy.")
+                  "Saving keeps your comments and a .bak copy of the old file.")
 
     # ----- table -----
 

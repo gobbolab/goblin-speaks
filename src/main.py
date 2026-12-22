@@ -6,8 +6,9 @@ import signal
 import threading
 import typer
 import sys
+from pathlib import Path
 import service
-from config import ConfigError
+from config import CONFIG_VERSION, ConfigError
 from version import __version__
 from update import perform_update
 from terminal_helper import print_logo
@@ -193,6 +194,67 @@ def _run_menu(menu_app, player, mouse=False, startup_output=None):
     screen.run(mouse=mouse)
 
 
+def _config_path(path):
+    import config
+    return Path(path) if path else config.CONFIG_PATH
+
+
+@app.command()
+def check(config: Path = typer.Option(None, "--config", help="Check this file instead of the machine's config."),
+          strict: bool = typer.Option(False, "--strict", help="Treat warnings as errors.")):
+    """Check the config file for mistakes, without touching any hardware."""
+    import config_check
+    path = _config_path(config)
+    findings = config_check.check_file(path)
+    errors, warnings = config_check.errors_in(findings), config_check.warnings_in(findings)
+    for finding in findings:
+        typer.secho(str(finding), fg=typer.colors.RED if finding.level == config_check.ERROR
+                    else typer.colors.YELLOW)
+    if not findings:
+        typer.secho(f"{path}: no problems found.", fg=typer.colors.GREEN)
+    else:
+        typer.echo(f"\n{path}: {len(errors)} error{'s' * (len(errors) != 1)}, "
+                   f"{len(warnings)} warning{'s' * (len(warnings) != 1)}.")
+    if errors or (strict and warnings):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def migrate(config: Path = typer.Option(None, "--config", help="Migrate this file instead of the machine's config.")):
+    """Bring the config file up to the current format, keeping a .bak copy and the file's comments."""
+    from config_file import ConfigFile, ConfigWriteError
+    from config_migrations import migrate as run_migrations
+    path = _config_path(config)
+    try:
+        file = ConfigFile(path)
+    except Exception as error:
+        typer.secho(f"Could not read {path}: {error}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if not path.exists():
+        typer.secho(f"{path} does not exist.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if file.version > CONFIG_VERSION:
+        typer.secho(f"{path} is version {file.version}, newer than this release reads ({CONFIG_VERSION}). "
+                    "Update Goblin Speaks instead.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if file.version == CONFIG_VERSION:
+        typer.echo(f"{path} is already at version {CONFIG_VERSION}. Nothing to do.")
+        return
+    before = file.version
+    notes = run_migrations(file)
+    try:
+        backup = file.save()
+    except ConfigWriteError as error:
+        typer.secho(str(error), fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    typer.echo(f"Migrated {path} from version {before} to {CONFIG_VERSION}.")
+    for note in notes:
+        typer.echo(f"  {note}")
+    if backup:
+        typer.echo(f"The previous file is kept as {backup}.")
+    typer.echo("The background service needs 'goblin-speaks stop' then 'goblin-speaks start' to read it.")
+
+
 @app.command()
 def start():
     """
@@ -242,7 +304,22 @@ def reload_player(old):
     return load_player()
 
 
+def check_config_or_stop():
+    """The startup check: warnings are printed and the machine goes on; any error stops it, naming each."""
+    import config_check
+    from config import Config
+    findings = config_check.check_data(Config()._config)
+    for finding in findings:
+        print(finding)
+    problems = config_check.errors_in(findings)
+    if problems:
+        raise ConfigError(f"The config has {len(problems)} error{'s' if len(problems) > 1 else ''} "
+                          "(listed above). Fix them in /etc/goblin-speaks/config.yml; "
+                          "'goblin-speaks check' lists them again.")
+
+
 def load_player():
+    check_config_or_stop()
     from audio import AudioPlayer
     from sequence import SequencePlayer
     from component_factory import ComponentFactory

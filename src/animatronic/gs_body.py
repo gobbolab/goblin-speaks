@@ -26,6 +26,8 @@ CONFIG_FIELDS = [
     ("mouth_test_duration", 3, "Seconds the mouth test runs"),
 ]
 
+CHANNEL_KEYS = ("arm_pin", "mouth_pin")       # servo board channels; the config check makes sure they differ
+
 # what each setting may be, checked when the body loads: (low, high) or (low, high, True) for whole numbers
 LIMITS = {
     "arm_pin": (0, 15, True), "mouth_pin": (0, 15, True),

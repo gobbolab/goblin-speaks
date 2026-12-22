@@ -7,6 +7,7 @@ CONFIG_FIELDS = [
     ("trigger_pin", 21, "BCM GPIO number to listen on; the input is pulled up, so the sensor connects it to ground"),
     ("bounce_time", 0.05, "Seconds after a trigger in which further changes are ignored (0 to turn off)"),
 ]
+GPIO_PIN_KEYS = ("trigger_pin",)
 LIMITS = {"trigger_pin": (0, 27, True), "bounce_time": (0, 5)}
 
 

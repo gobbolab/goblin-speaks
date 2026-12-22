@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Any, Dict
 
 CONFIG_PATH = Path("/etc/goblin-speaks/config.yml")
+CONFIG_VERSION = 1      # the newest config format this release reads; see config_migrations.py
+
 
 
 class ConfigError(ValueError):
@@ -35,6 +37,13 @@ class Config:
             if not isinstance(self._config, dict):
                 raise ConfigError(f"{config_path} must hold settings as name: value lines, "
                                   f"not {type(self._config).__name__}.")
+            version = self._config.get('config_version', 0)
+            if isinstance(version, bool) or not isinstance(version, int) or version < 0:
+                raise ConfigError(f"{config_path}: config_version must be a whole number, not {version!r}.")
+            if version > CONFIG_VERSION:
+                raise ConfigError(f"{config_path} is for a newer Goblin Speaks (config_version {version}; this "
+                                  f"one reads up to {CONFIG_VERSION}). Update with 'goblin-speaks update', or "
+                                  "restore an older config.")
         else:
             print("No config file found. Using default values.")
             self._config = {}

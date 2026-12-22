@@ -40,6 +40,25 @@ goblin-speaks stop
 
 Both work as the `goblin` user. From another account they use `sudo`, which may ask for your password.
 
+### `check`
+
+Checks the config file for mistakes without touching any hardware. Run it after editing the file, or on a copy before putting it on a machine.
+
+```bash
+goblin-speaks check
+goblin-speaks check --config my-config.yml --strict
+```
+
+Each finding is an error or a warning, with its place in the file and often a suggestion. The exit code is 1 if there are errors, or any warnings with `--strict`. The same check runs when the machine starts, where an error stops the start; see [Config version and checking](configuration.md#config-version-and-checking) for what it covers.
+
+### `migrate`
+
+Brings the config file up to the current format version, keeping its comments and the old file as `config.yml.bak`. It does nothing if the file is already current, and refuses a file from a newer release.
+
+```bash
+goblin-speaks migrate
+```
+
 ### `menu`
 
 Opens the test screen, a full-screen console built from your config: run your sequences, test each component, tune servo angles and mouth movements, and edit settings.

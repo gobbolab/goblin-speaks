@@ -8,6 +8,28 @@ description: How to configure components and play sequences for a Goblin Speaks 
 
 The Goblin Speaks machine is configured through a single YAML file located at `/etc/goblin-speaks/config.yml`. If the file exists but is not valid YAML, the machine and the menu refuse to start and name the file and the problem, rather than starting with nothing configured. The config file wires together an audio player, hardware components, activators that trigger sequences, and the sequences themselves.
 
+## Config version and checking
+
+The first line of the file is its format version:
+
+```yaml
+config_version: 1
+```
+
+A file without it is read as version 0, the format before the number existed, and works unchanged. When a release changes the format, it raises the number and `goblin-speaks migrate` brings your file up to date. It keeps your comments, keeps the old file as `config.yml.bak`, and never runs by itself. A file from a newer release than the one installed is refused, with a message to update.
+
+`goblin-speaks check` looks for mistakes without touching any hardware, and the machine runs the same check every time it starts. Any error stops the start, and each error is listed with its place in the file; warnings are printed and the machine goes on. It checks:
+
+- the file is valid YAML, and its `config_version` is one this release reads;
+- sections and settings are known. A mistyped name such as `trigger_pn` is reported with a suggestion, where it would otherwise be ignored and the default used;
+- values have the right type and are within the limits each built-in component loads with;
+- every component's `type` and `class` exist, as built-ins or plugins;
+- sequences: each step's component, action and argument names, `$references` and `delay`, and activators naming a sequence that exists;
+- no two things use the same GPIO pin, and the arm and mouth do not share a servo channel;
+- every sound bank a sequence plays is defined, its folder exists and it has sounds.
+
+See [`check`](cli.md#check) and [`migrate`](cli.md#migrate).
+
 ## Audio Player
 
 The `audio` component is always available and does not need to be declared anywhere in the config. It provides access to the [Audio Player](audio-player.md) and its sound banks, and can be referenced directly from any sequence step as `component: audio`.

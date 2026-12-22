@@ -49,6 +49,8 @@ CONFIG_FIELDS = [
 ]
 
 # what each setting may be, checked when the dispenser loads: (low, high) or (low, high, True) for whole numbers
+GPIO_PIN_KEYS = ("pick_pins", "exit_pins", "beam_pin")       # BCM pins; the config check looks for clashes
+
 LIMITS = {
     "dispense_delay": (0, 600),
     "pick_pins": (0, 27, True), "exit_pins": (0, 27, True), "beam_pin": (0, 27, True),

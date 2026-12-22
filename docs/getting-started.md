@@ -26,6 +26,8 @@ sudo nano /etc/goblin-speaks/config.yml
 ```
 
 ```yaml
+config_version: 1
+
 activators:
   coin_reader:
     type: gpiozero_button
@@ -50,6 +52,12 @@ The coin reader uses the `gpiozero_button` activator, which turns on the Pi's pu
 The audio player always loads, so the Pi needs a working audio output.
 
 ## 3. Test it
+
+First have the config checked for mistakes, which needs no hardware:
+
+```bash
+goblin-speaks check
+```
 
 ```bash
 sudo systemctl stop goblin.service

@@ -81,6 +81,7 @@ jobs:
             --hidden-import=typer \
             --hidden-import=pygame \
             --hidden-import=yaml \
+            --collect-submodules=ruamel.yaml \
             --collect-all=textual \
             --collect-submodules=rich \
             src/main.py
@@ -114,6 +115,11 @@ jobs:
           (sleep 15; printf q) | timeout 120 script -qec \
             "stty cols 100 rows 30; dist/goblin-speaks/goblin-speaks menu" screen.txt
           grep -q "Components" screen.txt
+          # the config tools from the built binary; migrate saves a file, which needs ruamel.yaml in the build
+          dist/goblin-speaks/goblin-speaks check --config /etc/goblin-speaks/config.yml
+          cp /etc/goblin-speaks/config.yml migrated.yml
+          dist/goblin-speaks/goblin-speaks migrate --config migrated.yml
+          grep -q "config_version: 1" migrated.yml
 
       - name: Package as .deb
         run: |

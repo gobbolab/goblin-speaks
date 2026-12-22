@@ -1,3 +1,6 @@
+# The format of this file. 'goblin-speaks migrate' brings an older file up to date; 'goblin-speaks check' finds mistakes.
+config_version: 1
+
 # Optional: custom plugins directory (default: ~/.goblin-speaks/plugins)
 # plugins:
 #   directory: ~/.goblin-speaks/plugins
