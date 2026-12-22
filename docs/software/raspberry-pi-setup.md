@@ -40,7 +40,7 @@ The service runs [`launcher.sh`](https://github.com/gobbolab/goblin-speaks/blob/
 
 ### Crash recovery
 
-If the application crashes, the launcher starts it again, waiting 2, 5, 10 and then 30 seconds between tries. A run that lasts five minutes counts as healthy and resets the count. After five crashes in a row it gives up and leaves the reason on the screen of the tmux session (`tmux a` as `goblin`).
+If the application crashes, the launcher starts it again, waiting 2, 5, 10 and then 30 seconds between tries. A run that lasts five minutes counts as healthy and resets the count. After five crashes in a row it gives up and leaves the reason on the screen of the tmux session (`tmux a` as `goblin`). Everything it prints is also written to a log file that outlives the session: read it with [`goblin-speaks logs`](cli.md#logs).
 
 The launcher decides from the exit code of `goblin-speaks run`:
 

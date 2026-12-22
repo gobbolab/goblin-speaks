@@ -30,6 +30,21 @@ if [ "$1" = "configure" ]; then
         chown "$USERNAME:$USERNAME" "$DIR"
     done
     chmod 750 /var/backups/goblin-speaks
+    # The log of the launcher and the application (`goblin-speaks logs`), kept to a few weeks by logrotate
+    mkdir -p /var/log/goblin-speaks
+    chown "$USERNAME:$USERNAME" /var/log/goblin-speaks
+    cat > /etc/logrotate.d/goblin-speaks <<'ROTATE'
+/var/log/goblin-speaks/goblin.log {
+    weekly
+    rotate 4
+    size 5M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+ROTATE
     mkdir -p /var/cache/goblin-speaks      # the saved packages: root's, so the goblin account cannot swap one
     # Every install leaves a line here, so 'goblin-speaks update --previous' knows what was there before
     echo "$(date -u +%FT%TZ) $(dpkg-query -W -f='${Version}' goblin-speaks 2>/dev/null || echo unknown)" \

@@ -308,3 +308,41 @@ def test_waiting_survives_signals_that_are_handled_and_return():
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, old)
+
+
+def test_the_logs_command_shows_the_latest_lines_and_the_path(tmp_path, monkeypatch):
+    import typer.testing
+    import main
+    log = tmp_path / "goblin.log"
+    monkeypatch.setenv("GOBLIN_LOG_FILE", str(log))
+    run = typer.testing.CliRunner().invoke
+    missing = run(main.app, ["logs"])
+    assert missing.exit_code == 1 and "no log file" in missing.output
+    (tmp_path / "goblin.log.1").write_text("old 1\nold 2\n")
+    log.write_text("".join(f"line {i}\n" for i in range(1, 6)))
+    assert run(main.app, ["logs", "-n", "2"]).output == "line 4\nline 5\n"
+    assert run(main.app, ["logs", "-n", "7"]).output.splitlines() == ["old 1", "old 2"] + [f"line {i}" for i in range(1, 6)]
+    assert run(main.app, ["logs", "--path"]).output.strip() == str(log)
+
+
+def test_following_the_log_shows_new_lines_and_survives_rotation(tmp_path):
+    import threading
+    import logs
+    log = tmp_path / "goblin.log"
+    log.write_text("before\n")
+    seen, done = [], threading.Event()
+    thread = threading.Thread(target=logs.follow, args=(log, seen.append, done.is_set, 0.02))
+    thread.start()
+    try:
+        import time
+        time.sleep(0.2)
+        with open(log, "a") as handle:
+            handle.write("one\n")
+        time.sleep(0.2)
+        log.rename(tmp_path / "goblin.log.1")
+        log.write_text("two\n")                 # a rotated, new file is read from its start
+        time.sleep(0.3)
+    finally:
+        done.set()
+        thread.join(5)
+    assert seen == ["one", "two"]

@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -66,3 +67,26 @@ def test_terminate_stops_child_and_launcher(tmp_path):
     time.sleep(0.5)
     process.terminate()
     assert process.wait(timeout=15) == 0
+
+
+def test_the_log_file_has_every_line_with_a_time_and_survives_a_crash(tmp_path):
+    log = tmp_path / "logs" / "goblin.log"
+    script = COUNTING + 'echo "app says hi"; echo "oops" >&2\n[ "$(cat "$COUNT")" -ge 2 ] && exit 0\nexit 70\n'
+    result, runs = run_launcher(tmp_path, script, GOBLIN_LOG_FILE=str(log))
+    assert result.returncode == 0 and runs == 2
+    lines = log.read_text().splitlines()
+    assert all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ", line) for line in lines)
+    text = log.read_text()
+    assert text.count("app says hi") == 2 and "oops" in text and "crashed (exit code 70)" in text and "Stopped." in text
+    assert "app says hi" in result.stdout           # the screen still shows it
+
+
+def test_a_big_log_is_rotated_at_start_and_an_unwritable_one_is_not_fatal(tmp_path):
+    log = tmp_path / "goblin.log"
+    log.write_text("x" * 100)
+    result, _ = run_launcher(tmp_path, COUNTING + "exit 0\n", GOBLIN_LOG_FILE=str(log), GOBLIN_LOG_MAX_BYTES="50")
+    assert (tmp_path / "goblin.log.1").read_text() == "x" * 100 and "Starting application" in log.read_text()
+    blocked = tmp_path / "file"
+    blocked.write_text("")
+    result, runs = run_launcher(tmp_path, COUNTING + "exit 0\n", GOBLIN_LOG_FILE=str(blocked / "sub" / "g.log"))
+    assert result.returncode == 0 and "not being logged" in result.stdout

@@ -11,6 +11,36 @@ MAX_QUICK="${GOBLIN_MAX_QUICK_CRASHES:-5}"     # give up after this many crashes
 
 cd "$DATA_DIR" || exit 1
 
+# Everything below, this script's own lines and the application's output, also goes to a log file
+# (read it with `goblin-speaks logs`), so that a crash is still explained after the tmux session is gone.
+LOG="${GOBLIN_LOG_FILE:-/var/log/goblin-speaks/goblin.log}"
+LOG_MAX="${GOBLIN_LOG_MAX_BYTES:-5000000}"      # rotated at start-up past this size; logrotate handles a long run
+export PYTHONUNBUFFERED=1                       # lines reach the log as they happen, not in blocks
+
+rotate_log() {
+    [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt "$LOG_MAX" ] || return 0
+    rm -f "$LOG.3"; [ -f "$LOG.2" ] && mv "$LOG.2" "$LOG.3"; [ -f "$LOG.1" ] && mv "$LOG.1" "$LOG.2"
+    mv "$LOG" "$LOG.1"
+}
+
+stamp_lines() {
+    local now
+    while IFS= read -r line || [ -n "$line" ]; do
+        printf -v now '%(%F %T)T' -1 2>/dev/null || now=$(date '+%F %T')     # the builtin needs bash 4.2
+        printf '%s %s\n' "$now" "$line"
+    done | tee -a "$LOG"
+}
+
+LOGGER_PID=0
+if mkdir -p "$(dirname "$LOG")" 2>/dev/null && rotate_log && touch "$LOG" 2>/dev/null; then
+    exec > >(stamp_lines) 2>&1
+    LOGGER_PID=$!
+    # let the last lines be written before the script ends
+    trap 'exec >&- 2>&-; [ "$LOGGER_PID" -ne 0 ] && wait "$LOGGER_PID" 2>/dev/null' EXIT
+else
+    echo "Note: cannot write the log file $LOG, so this run is not being logged."
+fi
+
 if [ ! -x "$EXEC" ]; then
     echo "Error: Executable not found at $EXEC."
     exit 1

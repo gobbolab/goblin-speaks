@@ -372,6 +372,30 @@ def stop():
     """
     service.stop()
 
+@app.command()
+def logs(lines: int = typer.Option(100, "--lines", "-n", help="How many of the latest lines to show."),
+         follow: bool = typer.Option(False, "--follow", "-f", help="Keep showing new lines (Ctrl+C to stop)."),
+         path: bool = typer.Option(False, "--path", help="Print where the log file is, and nothing else.")):
+    """Show the latest lines of the machine's log: the launcher's and the application's output, with times."""
+    import logs as log_file
+    where = log_file.log_path()
+    if path:
+        typer.echo(where)
+        return
+    if not where.is_file():
+        typer.secho(f"There is no log file at {where}. The machine writes one when it is started by its service "
+                    "(goblin.service or 'goblin-speaks start'); a run from a terminal only prints to the screen.",
+                    fg=typer.colors.YELLOW)
+        raise typer.Exit(code=1)
+    for line in log_file.last_lines(where, lines):
+        typer.echo(line)
+    if follow:
+        try:
+            log_file.follow(where, typer.echo)
+        except KeyboardInterrupt:
+            pass
+
+
 def _safety_backup(reason):
     """Config and play log, kept in the backup folder before something changes the machine."""
     from backup import Locations, auto_backup
