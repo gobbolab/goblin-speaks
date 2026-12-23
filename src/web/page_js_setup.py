@@ -99,7 +99,7 @@ async function setupView() {
 }
 
 // ---------- the sequence editor ----------
-const SEQ = { name: null, isNew: false, steps: [], saved: "[]", findings: [], raw: null, timer: 0, checkId: 0, stamp: null, setup: null, sounds: { banks: [] }, slots: {}, ui: {} };
+const SEQ = { name: null, isNew: false, steps: [], saved: "[]", findings: [], raw: null, timer: 0, checkId: 0, stamp: null, setup: null, sounds: { banks: [] }, slots: {}, ui: {}, view: "timeline", model: null, sync: null };
 const seqDirty = () => SEQ.isNew || JSON.stringify(SEQ.steps) !== SEQ.saved;
 const stepKind = (s) => s && typeof s === "object" ? ("parallel" in s ? "parallel" : "sound" in s ? "sound" : "action") : "action";
 const labelOf = (path) => path.map((i) => i + 1).join(".");
@@ -131,7 +131,7 @@ function newStep(kind) {
   return { component: c ? c.name : "", action: a ? a.name : "" };
 }
 function redraw() { SEQ.ui.draw && SEQ.ui.draw(); }
-function changed() { clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 350); SEQ.ui.buttons && SEQ.ui.buttons(); }
+function changed() { if (SEQ.sync) SEQ.sync(); clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 350); SEQ.ui.buttons && SEQ.ui.buttons(); }
 async function runCheck() {
   const id = ++SEQ.checkId, snapshot = JSON.stringify(SEQ.steps);
   try {
@@ -158,18 +158,18 @@ function numberOrText(text, type) {
   return text;
 }
 function argRow(step, arg, avail) {
-  step.args = step.args || {};
-  const val = step.args[arg.name], isRef = typeof val === "string" && val[0] === "$";
+  const A = () => (step.args = step.args || {});          // only made once something is set
+  const val = (step.args || {})[arg.name], isRef = typeof val === "string" && val[0] === "$";
   const mode = h("select", { class: "mini" }, h("option", { value: "value" }, "a value"), h("option", { value: "ref", disabled: !avail.length && !isRef }, "a result"));
   mode.value = isRef ? "ref" : "value";
   let input;
-  if (isRef) { input = h("select", {}, avail.map((a) => h("option", { value: a.ref }, a.text))); if (!avail.some((a) => a.ref === val)) input.prepend(h("option", { value: val }, val)); input.value = val; input.addEventListener("change", () => { step.args[arg.name] = input.value; changed(); }); }
-  else if (arg.type === "bool") { input = h("input", { type: "checkbox", checked: val === undefined ? !!arg.default : !!val }); input.addEventListener("change", () => { step.args[arg.name] = input.checked; changed(); }); }
+  if (isRef) { input = h("select", {}, avail.map((a) => h("option", { value: a.ref }, a.text))); if (!avail.some((a) => a.ref === val)) input.prepend(h("option", { value: val }, val)); input.value = val; input.addEventListener("change", () => { A()[arg.name] = input.value; changed(); }); }
+  else if (arg.type === "bool") { input = h("input", { type: "checkbox", checked: val === undefined ? !!arg.default : !!val }); input.addEventListener("change", () => { A()[arg.name] = input.checked; changed(); }); }
   else {
     input = h("input", { type: arg.type === "int" || arg.type === "float" ? "number" : "text", step: arg.type === "int" ? "1" : "any", value: val === undefined ? "" : (typeof val === "object" ? JSON.stringify(val) : val), placeholder: arg.default == null ? (arg.required ? "required" : "") : "default " + arg.default });
-    input.addEventListener("input", () => { if (input.value === "") delete step.args[arg.name]; else step.args[arg.name] = numberOrText(input.value, arg.type); changed(); });
+    input.addEventListener("input", () => { if (input.value === "") delete A()[arg.name]; else A()[arg.name] = numberOrText(input.value, arg.type); changed(); });
   }
-  mode.addEventListener("change", () => { if (mode.value === "ref") step.args[arg.name] = avail[0].ref; else delete step.args[arg.name]; changed(); redraw(); });
+  mode.addEventListener("change", () => { if (mode.value === "ref") A()[arg.name] = avail[0].ref; else delete A()[arg.name]; changed(); redraw(); });
   return h("div", { class: "field" }, h("span", { class: "k" }, arg.name, arg.required ? h("span", { class: "bad" }, " *") : null, h("span", { class: "muted small" }, " " + arg.type)), mode, input);
 }
 function delayControl(step, avail) {
@@ -276,7 +276,7 @@ async function sequencesView(arg) {
     const r = await form("New sequence", "", "Create", [{ name: "name", label: "Name", value: "" }]); if (!r) return;
     const n = r.name.trim(); if (!n) return;
     if (names.includes(n)) throw new Error("There is already a sequence called " + n + ".");
-    SEQ.name = n; SEQ.isNew = true; SEQ.steps = [newStep("sound")]; SEQ.saved = "[]"; SEQ.findings = []; SEQ.raw = null; changed(); go("sequences/" + enc(n)); render(); });
+    SEQ.name = n; SEQ.isNew = true; SEQ.steps = []; SEQ.saved = "[]"; SEQ.findings = []; SEQ.raw = null; SEQ.model = null; SEQ.sync = null; SEQ.view = "timeline"; TL.sel = null; changed(); go("sequences/" + enc(n)); render(); });
   const buttons = h("div", { class: "row" }), loose = h("div", { class: "msgs" });
   SEQ.ui.loose = loose;
   const draw = () => {
@@ -288,9 +288,19 @@ async function sequencesView(arg) {
       const area = h("textarea", { class: "yaml", spellcheck: "false" }); area.value = SEQ.raw.text;
       area.addEventListener("input", () => { SEQ.raw.text = area.value; });
       body.append(...[h("p", { class: "muted small", style: "margin:0 0 8px" }, "The steps as YAML. Copy it to share a sequence, or paste one here to import it."), area, SEQ.raw.error ? h("div", { class: "bad" }, SEQ.raw.error) : null,
-        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", on: { click: () => guard(async () => { try { SEQ.steps = (await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).steps; SEQ.raw = null; changed(); draw(); } catch (e) { SEQ.raw.error = e.message; draw(); } }) } }, "Use this"),
+        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", on: { click: () => guard(async () => { try { SEQ.steps = (await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).steps; SEQ.raw = null; SEQ.model = null; SEQ.sync = null; TL.sel = null; changed(); draw(); } catch (e) { SEQ.raw.error = e.message; draw(); } }) } }, "Use this"),
           h("button", { on: { click: () => { SEQ.raw = null; draw(); } } }, "Back to the editor"))].filter(Boolean));
-    } else body.append(stepList(SEQ.steps, []));
+    } else {
+      let tl = null;
+      if (SEQ.view === "timeline") { if (SEQ.steps.length || SEQ.model) tl = timelineBox(); }
+      if (tl) body.append(tl);
+      else if (SEQ.view === "timeline" && !SEQ.steps.length) { SEQ.sync = null; body.append(timelineChooser()); }
+      else {
+        SEQ.sync = null;
+        if (SEQ.view === "timeline") body.append(h("p", { class: "muted small", style: "margin:0 0 8px" }, "This sequence uses something the timeline cannot draw (a hand-written delay, several sound steps…), so its steps are shown here."));
+        body.append(stepList(SEQ.steps, []));
+      }
+    }
     editor.replaceChildren(h("div", { class: "head" }, h("div", { class: "row" }, h("h2", {}, SEQ.name), SEQ.isNew ? h("span", { class: "badge run" }, "new") : null), buttons), loose, body);
     applyFindings(); drawButtons();
   };
@@ -301,11 +311,12 @@ async function sequencesView(arg) {
       errors ? h("span", { class: "bad small" }, errors + (errors === 1 ? " problem" : " problems")) : null,
       b("▶ Run", "", async () => { await api("POST", "sequences/run", { steps: SEQ.steps }); toast("Running (not saved)…"); setTimeout(poll, 300); }, errors || busy || !SEQ.steps.length, errors ? "Fix the problems first" : "Try these steps, saved or not"),
       b("■ Stop", "", async () => { await api("POST", "stop"); setTimeout(poll, 300); }),
+      b(SEQ.view === "timeline" ? "Steps" : "Timeline", "ghost", async () => { SEQ.view = SEQ.view === "timeline" ? "steps" : "timeline"; SEQ.model = null; SEQ.sync = null; TL.sel = null; draw(); }),
       b("YAML", "ghost", async () => { SEQ.raw = { text: (await api("POST", "sequences/to_yaml", { steps: SEQ.steps })).text }; draw(); }),
       SEQ.isNew ? null : b("Duplicate", "ghost", async () => {
         const r = await form("Duplicate sequence", "", "Create a copy", [{ name: "name", label: "Name of the copy", value: SEQ.name + " 2" }]); if (!r) return;
         const n = r.name.trim(); if (!n || names.includes(n)) throw new Error("Choose a name that is not used yet.");
-        const steps = clone(SEQ.steps); SEQ.name = n; SEQ.isNew = true; SEQ.steps = steps; SEQ.saved = "[]"; changed(); go("sequences/" + enc(n)); render(); }),
+        const steps = clone(SEQ.steps); SEQ.name = n; SEQ.isNew = true; SEQ.steps = steps; SEQ.saved = "[]"; SEQ.model = null; SEQ.sync = null; TL.sel = null; changed(); go("sequences/" + enc(n)); render(); }),
       SEQ.isNew ? null : b("Rename", "ghost", async () => {
         const r = await form("Rename sequence", "Activators that play it follow.", "Rename", [{ name: "new_name", label: "New name", value: SEQ.name }]);
         if (!r || r.new_name.trim() === SEQ.name) return;
@@ -328,7 +339,7 @@ async function sequencesView(arg) {
 }
 function loadSeq(name) {
   SEQ.name = name; SEQ.isNew = false;
-  SEQ.stamp = SEQ.setup.stamp; SEQ.steps = clone(SEQ.setup.sequences[name] || []); SEQ.saved = JSON.stringify(SEQ.steps); SEQ.findings = []; SEQ.raw = null;
+  SEQ.model = null; SEQ.sync = null; SEQ.view = "timeline"; TL.sel = null; SEQ.stamp = SEQ.setup.stamp; SEQ.steps = clone(SEQ.setup.sequences[name] || []); SEQ.saved = JSON.stringify(SEQ.steps); SEQ.findings = []; SEQ.raw = null;
   clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 50);
 }
 window.addEventListener("beforeunload", (e) => { if (SEQ.name && seqDirty()) { e.preventDefault(); e.returnValue = ""; } });

@@ -1,4 +1,5 @@
 from .page_js_setup import SETUP_JS
+from .page_js_timeline import TIMELINE_JS
 
 JS = r"""
 "use strict";
@@ -272,7 +273,10 @@ const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item
       h("button", { class: "sm primary", on: { click: () => guard(() => api("POST", "sounds/play", { bank: bank.name, file: s.file })) } }, "▶ Play"),
       data.lip_sync.map((l) => h("button", { class: "sm", on: { click: () => guard(() => api("POST", "sounds/lipsync", { entry: l.entry, index: l.index, bank: bank.name, file: s.file })) } }, "Lip-sync")),
       s.mouth ? h("button", { class: "sm", on: { click: () => guard(() => openMouth(mouth, bank.name, s.file)) } }, "Edit mouth") : null,
-      h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "sm ghost" }, "Download"))))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
+      h("a", { href: "/api/sounds/file?bank=" + enc(bank.name) + "&file=" + enc(s.file) }, h("button", { class: "sm ghost" }, "Download")),
+      h("button", { class: "sm ghost", on: { click: () => guard(async () => {
+        if (!(await ask("Delete " + s.file + "?", "It is removed from the machine, with its mouth track. This cannot be undone.", "Delete", true))) return;
+        await api("POST", "sounds/delete", { bank: bank.name, file: s.file }); toast("Deleted " + s.file + ".", "good"); render(); }) } }, "Delete")))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
   return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds")), mouth, settings,
     h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length))), addBtn),
       h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), rename, remove, cfg, file, pick)),
@@ -393,6 +397,6 @@ async function init() {
   setInterval(poll, 2000);
   render();
 }
-""" + SETUP_JS + """
+""" + SETUP_JS + TIMELINE_JS + """
 init();
 """

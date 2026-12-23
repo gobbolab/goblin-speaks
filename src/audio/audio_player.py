@@ -23,12 +23,14 @@ class PlayedSequence(float):
 
     starts  the second each bank's sound begins at (a bank named twice keeps its first)
     mouth   how open the mouth should be over the whole run, every 0.05 s, or None when no sound has one
+    spans   [(bank, start second, end second)] in play order, one for each sound that was played
     """
 
-    def __new__(cls, total, starts, mouth=None):
+    def __new__(cls, total, starts, mouth=None, spans=None):
         played = super().__new__(cls, total)
         played.starts = starts
         played.mouth = mouth
+        played.spans = list(spans or [])
         return played
 
 
@@ -156,10 +158,11 @@ class AudioPlayer:
             if sound is not None:
                 selected.append((bank_name, sound))
 
-        starts, parts, total_duration = {}, [], 0.0
+        starts, parts, spans, total_duration = {}, [], [], 0.0
         for bank_name, sound in selected:
             starts.setdefault(bank_name, total_duration)
             parts.append((total_duration, self._banks[bank_name].mouth_levels(sound)))
+            spans.append((bank_name, total_duration, total_duration + sound.get_length()))
             total_duration += sound.get_length()
         mouth = envelope.lay_out(parts, total_duration)
         selected = [sound for _, sound in selected]
@@ -183,4 +186,4 @@ class AudioPlayer:
                 thread = threading.Thread(target=_run, daemon=True)
                 thread.start()
 
-        return PlayedSequence(total_duration, starts, mouth)
+        return PlayedSequence(total_duration, starts, mouth, spans)

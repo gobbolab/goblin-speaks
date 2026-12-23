@@ -83,10 +83,10 @@ def real_body(monkeypatch):
 
 def test_the_body_offers_arm_mouth_and_full_tests(real_body):
     labels = [action.label for action in actions_for(real_body)]
-    assert labels == ["Arm Sweep", "Arm Start", "Arm End", "Mouth Open", "Mouth Close", "Mouth Flap", "Arm and Mouth Test",
+    assert labels == ["Arm Sweep", "Arm Start", "Arm End", "Arm Reset", "Mouth Open", "Mouth Close", "Mouth Flap", "Arm and Mouth Test",
                       "I2C Check", "Set Mouth Angles", "Set Arm Angles"]
-    assert [a.stoppable for a in actions_for(real_body)] == [False, False, False, False, False, True, False, False, False, False]
-    assert [a.interactive for a in actions_for(real_body)] == [False] * 10
+    assert [a.stoppable for a in actions_for(real_body)] == [False, False, False, False, False, False, True, False, False, False, False]
+    assert [a.interactive for a in actions_for(real_body)] == [False] * 11
     mouth, arm = actions_for(real_body)[-2:]
     assert (mouth.servo, mouth.title, mouth.base_angle) == (real_body.mouth, "Mouth servo", 10)
     assert (mouth.channel, mouth.channel_key) == (1, "mouth_pin")
@@ -148,7 +148,7 @@ def test_lip_sync_is_one_entry_that_plays_the_chosen_sound(real_body):
                                   envelope.MouthTrack([1.0, 1.0]) if bank != "empty" else None)
 
     actions = actions_for(real_body, {"goblin_body": real_body}, Audio())
-    assert actions[-1].label == "Lip-Sync" and len(actions) == 11
+    assert actions[-1].label == "Lip-Sync" and len(actions) == 12
     actions[-1].play("pre_fortune", "hello.mp3")
     assert played == [("pre_fortune", "hello.mp3")]
     assert real_body.mouth.moves[0] == 90 and real_body.mouth.moves[-1] == 10
@@ -251,3 +251,89 @@ def test_odd_body_settings_are_refused_when_it_loads(monkeypatch, values, messag
             gs_body.GSBody(config_prefix="components.x")
     finally:
         Config._instance = None
+
+
+# ----- lip-sync, move-arm and reset-arm as separate actions -----
+
+def test_lip_sync_moves_only_the_mouth_and_closes_it(real_body):
+    real_body.lip_sync(0.1)
+    assert real_body.mouth.moves[-1] == 10 and len(real_body.mouth.moves) > 1
+    assert real_body.arm.moves == [None] or real_body.arm.moves == []     # the arm was never told anything
+
+
+def test_lip_sync_follows_the_audio_mouth_track(real_body):
+    played = PlayedSequence(0.2, {"a": 0.0}, envelope.MouthTrack([1.0, 0.0, 1.0, 0.0]))
+    real_body.lip_sync(played)
+    assert 90 in real_body.mouth.moves and real_body.mouth.moves[-1] == 10
+
+
+def test_move_arm_moves_only_the_arm_and_leaves_it_where_it_stopped(real_body):
+    real_body.arm_duration, real_body.arm_steps, real_body.arm_delay = 0.4, 4, 0.4
+    began = time.monotonic()
+    real_body.move_arm(0.3)
+    assert time.monotonic() - began < 0.5
+    assert real_body.arm.moves[-1] not in (0, None)       # cut short mid-sweep, not snapped back
+    assert real_body.mouth.moves == [None] or real_body.mouth.moves == []
+
+
+def test_reset_arm_goes_back_to_its_start_from_part_way(real_body):
+    real_body.arm.angle = 15
+    real_body.arm.moves.clear()
+    real_body.reset_arm()
+    assert real_body.arm.moves[-1] == 0 and len(real_body.arm.moves) > 2     # smoothly, in steps
+    assert real_body.arm.moves == sorted(real_body.arm.moves, reverse=True)
+
+
+def test_reset_arm_when_already_home_or_released_just_sets_the_start(real_body):
+    real_body.arm.angle = 0
+    real_body.arm.moves.clear()
+    real_body.reset_arm()
+    assert real_body.arm.moves == [0]
+    real_body.arm.angle = None
+    real_body.arm.moves.clear()
+    real_body.reset_arm()
+    assert real_body.arm.moves == [0]
+
+
+@pytest.mark.parametrize("name", ["lip_sync", "move_arm"])
+def test_the_new_actions_need_something_to_go_on(real_body, name):
+    with pytest.raises(ValueError, match="audio_data"):
+        getattr(real_body, name)()
+
+
+# ----- during: only while some banks play -----
+
+def _played(real_body):
+    track = envelope.MouthTrack([1.0] * 8)           # 0.4 s of an open mouth
+    return PlayedSequence(0.4, {"a": 0.0, "b": 0.1, "c": 0.3}, track, [("a", 0.0, 0.1), ("b", 0.1, 0.3), ("c", 0.3, 0.4)])
+
+
+def test_windows_merge_neighbours_and_skip_the_rest(real_body):
+    played = _played(real_body)
+    assert real_body._windows(played, ["a", "b"]) == [(0.0, 0.3)]
+    assert real_body._windows(played, "c") == [(0.3, 0.4)]
+    assert real_body._windows(played, ["a", "c"]) == [(0.0, 0.1), (0.3, 0.4)]
+    assert real_body._windows(played, None) is None
+
+
+def test_windows_refuse_what_cannot_be_known(real_body):
+    with pytest.raises(ValueError, match="did not play"):
+        real_body._windows(_played(real_body), "zzz")
+    with pytest.raises(ValueError, match="result of a sound step"):
+        real_body._windows(0.4, "a")
+
+
+def test_lip_sync_during_keeps_the_mouth_shut_outside_the_banks(real_body):
+    real_body.lip_sync(_played(real_body), during="b")
+    opened = [m for m in real_body.mouth.moves if m == 90]
+    assert opened and real_body.mouth.moves[-1] == 10
+    first_open = real_body.mouth.moves.index(90)
+    assert all(m in (10, 90, None) for m in real_body.mouth.moves[first_open:])
+
+
+def test_move_arm_during_waits_for_its_bank_and_works_only_then(real_body):
+    real_body.arm_duration, real_body.arm_steps, real_body.arm_delay = 0.05, 4, 0.0
+    began = time.monotonic()
+    real_body.move_arm(_played(real_body), during="c")      # plays 0.3 s to 0.4 s of the run
+    took = time.monotonic() - began
+    assert 0.3 <= took < 0.7 and real_body.arm.moves

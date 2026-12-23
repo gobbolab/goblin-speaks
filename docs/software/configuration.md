@@ -252,7 +252,10 @@ Each component type exposes different actions you can call from a sequence:
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run the animation routine for as long as the audio lasts. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. `duration` is the old name for the argument and still works. |
+| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run `lip_sync` and `move_arm` together for as long as the audio lasts; the arm ends at its start angle. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. `duration` is the old name for the argument and still works. |
+| `lip_sync` | `audio_data` (the audio result, or a number of seconds); `during` (optional: a bank or list of banks) | — | Move only the mouth for as long as the audio lasts: with the words when the audio has a mouth track, flapping otherwise. The mouth ends closed. With `during`, it moves only while those banks of the sound step play, and rests between them. |
+| `move_arm` | `audio_data` (the audio result, or a number of seconds); `during` (optional: a bank or list of banks) | — | Move only the arm, sweeping back and forth for as long as the audio lasts. It stays wherever the sweep stopped; follow it with `reset_arm`. With `during`, it moves only while those banks play. |
+| `reset_arm` | — | — | Move the arm smoothly back to its start angle (`arm_start`), from wherever it is. |
 
 **Dispenser**
 

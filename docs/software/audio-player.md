@@ -127,7 +127,7 @@ A bank that was skipped (unknown, or with no sounds) has no start time and the r
 
 ### Lip-Sync
 
-Both actions also return a **mouth track**, `$audio_data.mouth`: how far open the mouth should be, from 0 to 1, every 0.05 seconds, for the whole run of sounds. Pass the result straight to an animatronic's `animate` and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
+Both actions also return `spans`: where each bank plays within the run, as `(bank, start, end)`. `lip_sync` and `move_arm` use it for `during: [bank, ...]`. They also return a **mouth track**, `$audio_data.mouth`: how far open the mouth should be, from 0 to 1, every 0.05 seconds, for the whole run of sounds. Pass the result straight to an animatronic's `animate` and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
 
 ```yaml
 - component: goblin_body

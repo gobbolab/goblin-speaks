@@ -110,6 +110,7 @@ def test_play_sequence_and_play_return_the_mouth_track():
     player._banks = {"pre": Bank(0.1, [1.0, 1.0]), "post": Bank(0.2, [0.5] * 4), "mute": Bank(1.0, None)}
     played = player.play_sequence(["pre", "post"])
     assert played.mouth == [1.0, 1.0, 0.5, 0.5, 0.5, 0.5]
+    assert played.spans == [("pre", 0.0, pytest.approx(0.1)), ("post", pytest.approx(0.1), pytest.approx(0.3))]
     assert player.play_sequence(["mute"]).mouth is None
     single = player.play("post")
     assert single == pytest.approx(0.2) and single.mouth == [0.5] * 4 and single.starts == {"post": 0.0}

@@ -394,6 +394,18 @@ def test_an_undecodable_upload_is_refused_and_removed(server, audio, tmp_path):
     assert [f[0] for f in audio.banks["greetings"].files] == ["good.wav"]
 
 
+def test_delete_a_sound(server, audio, tmp_path):
+    folder = tmp_path / "sounds" / "greetings"
+    call(server, "PUT", "/api/sounds/upload?bank=greetings&file=a.wav", raw=b"one")
+    call(server, "PUT", "/api/sounds/upload?bank=greetings&file=b.wav", raw=b"two")
+    (folder / "a.mouth.json").write_text("[0.5]")
+    assert call(server, "POST", "/api/sounds/delete", {"bank": "greetings", "file": "a.wav"})[0] == 200
+    assert not (folder / "a.wav").exists() and not (folder / "a.mouth.json").exists() and (folder / "b.wav").exists()
+    assert [f[0] for f in audio.banks["greetings"].files] == ["b.wav"]
+    assert call(server, "POST", "/api/sounds/delete", {"bank": "greetings", "file": "a.wav"})[0] == 404
+    assert call(server, "POST", "/api/sounds/delete", {"bank": "greetings", "file": "../x.wav"})[0] == 404
+
+
 @pytest.mark.parametrize("name", ["../evil.wav", "a/b.wav", "notes.txt", ".hidden.wav", "x" * 200 + ".wav", ""])
 def test_bad_upload_names_are_refused(server, audio, tmp_path, name):
     import urllib.parse

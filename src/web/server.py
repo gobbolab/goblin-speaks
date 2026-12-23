@@ -374,6 +374,10 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 data = body()
                 self._note(f"created sound bank '{data.get('name')}'")
                 return self._json(200, s.create_bank(data.get("name"), data.get("mode")))
+            if route == "sounds/delete":
+                data = body()
+                self._note(f"deleted sound {data.get('file')} from {data.get('bank')}")
+                return self._json(200, s.delete_sound(data.get("bank"), data.get("file")))
             if route == "sounds/bank/rename":
                 data = body()
                 self._note(f"renamed sound bank '{data.get('name')}' to '{data.get('new_name')}'")

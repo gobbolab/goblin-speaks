@@ -117,6 +117,29 @@ class Sounds:
         print(f"Sound '{file}' {'replaced in' if replaced else 'added to'} bank '{bank_name}' from the web page.")
         return {"ok": True, "replaced": replaced}
 
+    def delete_sound(self, bank_name, file):
+        """Remove one sound, and its saved mouth track. Refused while a sequence names that exact sound."""
+        self.c._guard()
+        audio, bank, path, _ = self._sound(bank_name, file)
+        stem = os.path.splitext(file)[0]
+        users = sorted({seq for seq, step in self._uses(self._banks_file(), bank_name)
+                        for item in (step["sound"] if isinstance(step["sound"], list) else [step["sound"]])
+                        if isinstance(item, str) and item.split("/", 1)[0] == bank_name and item in
+                        (f"{bank_name}/{file}", f"{bank_name}/{stem}")})
+        if users:
+            raise WebError(f"The sequence{'s' if len(users) > 1 else ''} {', '.join(users)} play{'' if len(users) > 1 else 's'} "
+                           f"'{file}' by name. Change that first.", 409)
+        self.c._hardware_free("deleting a sound")
+        audio.stop()
+        os.unlink(path)
+        for suffix in envelope.MOUTH_SUFFIXES[:1]:
+            for extra in (os.path.splitext(path)[0] + suffix, os.path.splitext(path)[0] + suffix + ".bak"):
+                if os.path.exists(extra):
+                    os.unlink(extra)
+        bank.rescan()
+        print(f"Sound '{file}' deleted from bank '{bank_name}' from the web page.")
+        return {"ok": True, "message": f"Deleted {file}."}
+
     # -- mouth track -----------------------------------------------------------------------------------
     def mouth(self, bank_name, file):
         import pygame

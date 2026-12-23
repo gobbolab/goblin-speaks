@@ -226,6 +226,9 @@ These edit `audio_player.sound_banks` in the config (comments kept, old file sav
 | `POST /api/sounds/bank/rename` | `{"name": "goodbyes", "new_name": "farewells"}` | Renames the folder, keeps the bank's place in the file, and updates `bank_name` and `sound_types` in every sequence that plays it. `409` if the new name or its folder already exists. If the reload fails, the config and the folder are put back. |
 | `POST /api/sounds/bank/delete` | `{"name": "goodbyes", "delete_files": false}` | `409` while any sequence still plays the bank (the message names them). The sound files stay on disk unless `delete_files` is true. |
 
+### `POST /api/sounds/delete`
+`{"bank", "file"}` deletes one sound and its saved mouth track. `409` if a sequence plays that exact sound by name (`bank/file`) or while something is running; `404` if it is not there. `{"ok": true, "message": ...}`.
+
 ### `GET /api/sounds/file?bank=…&file=…`
 Downloads the sound (`application/octet-stream`).
 
