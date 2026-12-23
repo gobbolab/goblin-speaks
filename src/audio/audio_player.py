@@ -23,6 +23,7 @@ class PlayedSequence(float):
 
     starts  the second each bank's sound begins at (a bank named twice keeps its first)
     mouth   how open the mouth should be over the whole run, every 0.05 s, or None when no sound has one
+    ends    the second each bank's sound is over at (a bank named twice keeps its first)
     spans   [(bank, start second, end second)] in play order, one for each sound that was played
     """
 
@@ -31,6 +32,9 @@ class PlayedSequence(float):
         played.starts = starts
         played.mouth = mouth
         played.spans = list(spans or [])
+        played.ends = {}
+        for bank, _start, end in played.spans:
+            played.ends.setdefault(bank, end)
         return played
 
 

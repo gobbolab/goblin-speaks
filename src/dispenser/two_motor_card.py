@@ -119,8 +119,30 @@ class _Motor:
             pin.close()
 
 
+def _travel_seconds(steps, rate, accel):
+    """Seconds to take `steps` from rest, speeding up at `accel` to the top `rate` (the same ramp the motors use)."""
+    ramp = rate * rate / (2.0 * accel)
+    if steps <= ramp:
+        return (2.0 * steps / accel) ** 0.5
+    return rate / accel + (steps - ramp) / rate
+
+
 class TwoMotorCardDispenser(Dispenser):
     """Pick roller plus geared exit rollers, with a beam that sees each card."""
+
+    @classmethod
+    def estimate(cls, action, settings):
+        """(shortest, longest, repeat) seconds for dispense, worked out from the settings: the exit rollers start,
+        the pick roller runs until the beam sees a card (nothing to 'pick_limit_mm' of travel), then the card
+        travels its length to clear the beam, and is ejected. Several cards add dispense_delay between them."""
+        if action != "dispense":
+            return None
+        rate, accel = settings["step_rate"], settings["acceleration"]
+        exit_mm = settings["card_length_mm"] + settings["length_offset_mm"] + settings["beam_clear_grace_mm"] + settings["eject_mm"]
+        head = _travel_seconds(2 * EXIT_STEPS_PER_MM, rate, accel)
+        tail = exit_mm * EXIT_STEPS_PER_MM / rate           # the exit rollers are up to speed by now
+        pick = _travel_seconds(settings["pick_limit_mm"] * PICK_STEPS_PER_MM, rate, accel)
+        return (head + tail, head + pick + tail, {"repeat": "count", "gap": settings["dispense_delay"]})
 
     def __init__(self, config_prefix=None):
         if config_prefix is None:

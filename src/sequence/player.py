@@ -241,10 +241,15 @@ class SequencePlayer:
             outputs[step['output']] = result
 
     def _wait(self, step, outputs, label):
-        """Hold the step back for its 'delay' seconds (a number or a $reference). False if shutdown came first."""
+        """Hold the step back for its 'delay' seconds: a number, a $reference, or a list of those added together
+        (for example ["$fortune.ends.pre", 0.5]). False if shutdown came first."""
         if 'delay' not in step:
             return True
         delay = self._resolve_value(step['delay'], outputs)
+        if isinstance(delay, list):
+            if not delay or any(isinstance(d, bool) or not isinstance(d, (int, float)) for d in delay):
+                raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
+            delay = sum(delay)
         if isinstance(delay, bool) or not isinstance(delay, (int, float)) or delay < 0:
             raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
         if delay:

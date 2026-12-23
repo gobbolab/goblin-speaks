@@ -1,13 +1,16 @@
 """The timeline editor for sequences: sounds on the top lane, one lane for each component below it.
 
-Two kinds of sequence, both saved as the ordinary list of steps:
-  sound  columns are the sound banks in order; blocks sit in a column (or span several) and start with it
-  timed  a seconds axis; blocks start at a number of seconds and sounds are blocks too
-A sequence the timeline cannot draw (hand-written delays, several sound steps...) is left to the step cards."""
+One kind of timeline, saved as the ordinary list of steps:
+  - the sounds that play one after another are ONE `sound:` step (a list of banks) drawn as one box per bank,
+    laid end to end using each bank's longest sound (solid = the shortest, hatched = up to the longest);
+  - every other block is a leaf of one `parallel` group. It starts at a number of seconds, or when a bank
+    starts / ends / when all the sounds end (a $reference delay), and it lasts a number of seconds, or the
+    same as a run of the banks (audio_data / during).
+The ruler is the latest possible time. A sequence the timeline cannot draw is left to the step cards."""
 TIMELINE_JS = r"""
 // ---------- timeline editor ----------
-const TL = { sel: null, pps: 50, colw: 120 };
-const TIMED_LEN = ["audio_data", "duration"];
+const TL = { sel: null, pps: 50, zoom: 1 };
+const ROW = 44, GUESS = 3, MINW = 10;
 function actionOf(component, action) { const i = compInfo(component); return i ? i.actions.find((a) => a.name === action) || null : null; }
 function hasArgOf(a, name) { return !!(a && a.args.some((x) => x.name === name)); }
 function noRefs(args) { return !Object.values(args || {}).some((v) => typeof v === "string" && v[0] === "$"); }
@@ -20,121 +23,145 @@ function soundLength(ref) {          // [shortest, longest] seconds this sound c
   if (!list.length) return null;
   const t = list.map((s) => s.seconds); return [Math.min(...t), Math.max(...t)];
 }
+const lenRange = (ref) => soundLength(ref) || [GUESS, GUESS];
+const outRef = (m) => "$" + (m.out || "audio");
 
 // ----- steps -> model -----
-function parseSound(steps) {
-  const s0 = steps[0];
-  if (!s0 || typeof s0 !== "object" || !("sound" in s0) || steps.length > 2) return null;
-  if (Object.keys(s0).some((k) => k !== "sound" && k !== "output")) return null;
-  const refs = Array.isArray(s0.sound) ? s0.sound : [s0.sound];
-  if (!refs.length || refs.some((r) => typeof r !== "string" || !r || r[0] === "$")) return null;
-  const banks = refs.map(bankOf);
-  if (new Set(banks).size !== banks.length) return null;
-  if (s0.output !== undefined && typeof s0.output !== "string") return null;
-  const out = s0.output || null, ref = "$" + (out || "audio");
-  let leaves = [];
-  if (steps.length === 2) { const g = steps[1]; leaves = g && Array.isArray(g.parallel) && Object.keys(g).length === 1 ? g.parallel : [g]; }
-  const blocks = [], n = banks.length;
-  for (const l of leaves) {
-    if (!l || typeof l !== "object" || typeof l.component !== "string" || typeof l.action !== "string") return null;
-    if (Object.keys(l).some((k) => !["component", "action", "args", "delay"].includes(k))) return null;
-    const info = actionOf(l.component, l.action); if (!info) return null;
-    const args = Object.assign({}, l.args || {});
-    const b = { component: l.component, action: l.action, args };
-    if (args.audio_data === ref) {
-      delete args.audio_data; if (l.delay !== undefined) return null;
-      b.run = !hasArgOf(info, "during");
-      const d = args.during; delete args.during;
-      if (d === undefined) { b.from = 0; b.to = n - 1; }
-      else {
-        const idx = (Array.isArray(d) ? d : [d]).map((x) => banks.indexOf(x));
-        if (!idx.length || idx.some((i) => i < 0)) return null;
-        const lo = Math.min(...idx), hi = Math.max(...idx);
-        if (new Set(idx).size !== idx.length || idx.length !== hi - lo + 1) return null;
-        b.from = lo; b.to = hi;
-      }
-    } else {
-      if ("during" in args || !noRefs(args)) return null;
-      const d = l.delay;
-      if (d === undefined) b.from = 0;
-      else if (d === ref) b.from = n;
-      else if (typeof d === "string" && d.startsWith(ref + ".starts.") && banks.includes(d.slice(ref.length + 8))) b.from = banks.indexOf(d.slice(ref.length + 8));
-      else return null;
-      b.to = b.from;
-    }
-    if (!noRefs(args)) return null;
-    blocks.push(b);
+// model: { out, refs: [bank refs played in order], items: [ {kind:"sound", ref, start} | block ] }
+// block: { kind:"block", component, action, args, start, len }
+//   start: {sec} | {bank, edge:"start"|"end", plus} | {all:true, plus}      len: null | {sec} | {from, to}
+function parseStart(d, ref, banks) {
+  if (d === undefined) return { sec: 0 };
+  if (typeof d === "number") return d >= 0 ? { sec: d } : null;
+  let base = d, plus = 0;
+  if (Array.isArray(d)) { if (d.length !== 2 || typeof d[0] !== "string" || typeof d[1] !== "number" || d[1] < 0) return null; base = d[0]; plus = d[1]; }
+  if (typeof base !== "string" || !banks) return null;
+  if (base === ref) return { all: true, plus };
+  for (const edge of ["start", "end"]) {
+    const pre = ref + "." + edge + "s."; if (base.startsWith(pre)) { const i = banks.indexOf(base.slice(pre.length)); return i < 0 ? null : { bank: i, edge, plus }; }
   }
-  return { mode: "sound", out, refs, blocks };
+  return null;
 }
-function parseTimed(steps) {
-  if (steps.length !== 1) return null;
-  const s = steps[0], leaves = s && Array.isArray(s.parallel) && Object.keys(s).length === 1 ? s.parallel : [s];
-  const items = [];
+function parseModel(steps) {
+  const m = { out: null, refs: [], items: [] };
+  let rest = steps;
+  const s0 = steps[0];
+  if (s0 && typeof s0 === "object" && "sound" in s0 && s0.delay === undefined) {
+    if (Object.keys(s0).some((k) => k !== "sound" && k !== "output")) return null;
+    const refs = Array.isArray(s0.sound) ? s0.sound : [s0.sound];
+    if (!refs.length || refs.some((r) => typeof r !== "string" || !r || r[0] === "$")) return null;
+    if (new Set(refs.map(bankOf)).size !== refs.length) return null;
+    if (s0.output !== undefined && typeof s0.output !== "string") return null;
+    m.refs = refs; m.out = s0.output || null; rest = steps.slice(1);
+  }
+  if (rest.length > 1) return null;
+  const banks = m.refs.map(bankOf), ref = outRef(m), n = banks.length;
+  let leaves = [];
+  if (rest.length) { const g = rest[0]; leaves = g && Array.isArray(g.parallel) && Object.keys(g).length === 1 ? g.parallel : [g]; }
   for (const l of leaves) {
     if (!l || typeof l !== "object") return null;
-    const d = l.delay === undefined ? 0 : l.delay;
-    if (typeof d !== "number" || d < 0) return null;
     if ("sound" in l) {
       if (Object.keys(l).some((k) => k !== "sound" && k !== "delay") || typeof l.sound !== "string" || !l.sound || l.sound[0] === "$") return null;
-      items.push({ kind: "sound", ref: l.sound, start: d }); continue;
+      const st = parseStart(l.delay, ref, null); if (!st) return null;
+      m.items.push({ kind: "sound", ref: l.sound, start: st.sec }); continue;
     }
     if (typeof l.component !== "string" || typeof l.action !== "string" || Object.keys(l).some((k) => !["component", "action", "args", "delay"].includes(k))) return null;
     const info = actionOf(l.component, l.action); if (!info) return null;
-    const args = Object.assign({}, l.args || {}); if (!noRefs(args)) return null;
-    const lenParam = TIMED_LEN.find((p) => hasArgOf(info, p)) || null;
-    let len = null;
-    if (lenParam) { if (typeof args[lenParam] !== "number") return null; len = args[lenParam]; delete args[lenParam]; }
-    items.push({ kind: "action", component: l.component, action: l.action, args, start: d, len, lenParam });
+    const args = Object.assign({}, l.args || {}), b = { kind: "block", component: l.component, action: l.action, args, start: { sec: 0 }, len: null };
+    if (args.audio_data === ref) {
+      if (!n || l.delay !== undefined) return null;
+      delete args.audio_data; const d = args.during; delete args.during;
+      if (d === undefined) b.len = { from: 0, to: n - 1 };
+      else {
+        const idx = (Array.isArray(d) ? d : [d]).map((x) => banks.indexOf(x)), lo = Math.min(...idx), hi = Math.max(...idx);
+        if (!idx.length || idx.some((i) => i < 0) || new Set(idx).size !== idx.length || idx.length !== hi - lo + 1) return null;
+        b.len = { from: lo, to: hi };
+      }
+      if (!hasArgOf(info, "during") && !(b.len.from === 0 && b.len.to === n - 1)) return null;
+    } else {
+      if ("during" in args || "audio_data" in args && typeof args.audio_data === "string" && args.audio_data[0] === "$") return null;
+      if (hasArgOf(info, "duration") && "duration" in args) { if (typeof args.duration !== "number") return null; b.len = { sec: args.duration }; delete args.duration; }
+      const st = parseStart(l.delay, ref, n ? banks : null); if (!st) return null; b.start = st;
+    }
+    if (!noRefs(args)) return null;
+    m.items.push(b);
   }
-  return { mode: "time", items };
-}
-function parseModel(steps) {
-  if (!steps.length) return null;
-  const first = steps[0];
-  if (first && typeof first === "object" && "sound" in first && first.delay === undefined) return parseSound(steps);
-  return parseTimed(steps);
+  return m;
 }
 
 // ----- model -> steps -----
-function compileSound(m) {
-  const n = m.refs.length, banks = m.refs.map(bankOf), out = m.out || "audio";
-  const head = { sound: n === 1 ? m.refs[0] : m.refs.slice() };
-  if (m.blocks.length) head.output = out; else if (m.out) head.output = m.out;
-  const leaves = m.blocks.map((b) => {
-    const info = actionOf(b.component, b.action), args = Object.assign({}, b.args), o = { component: b.component, action: b.action };
-    let delay;
-    if (b.from >= n) delay = "$" + out;
-    else if (hasArgOf(info, "audio_data") && (hasArgOf(info, "during") || b.run)) {
-      args.audio_data = "$" + out;
-      if (hasArgOf(info, "during") && !(b.from === 0 && b.to === n - 1)) args.during = banks.slice(b.from, b.to + 1);
-    } else if (b.from > 0) delay = "$" + out + ".starts." + banks[b.from];
-    if (Object.keys(args).length) o.args = args;
-    if (delay) o.delay = delay;
-    return o;
-  });
-  return leaves.length === 0 ? [head] : leaves.length === 1 ? [head, leaves[0]] : [head, { parallel: leaves }];
-}
-function compileTimed(m) {
+function compileModel(m) {
+  const banks = m.refs.map(bankOf), ref = outRef(m), n = banks.length;
   const leaves = m.items.map((it) => {
     if (it.kind === "sound") { const o = { sound: it.ref }; if (it.start) o.delay = it.start; return o; }
-    const args = Object.assign({}, it.args), o = { component: it.component, action: it.action };
-    if (it.lenParam && it.len != null) args[it.lenParam] = it.len;
+    const info = actionOf(it.component, it.action), args = Object.assign({}, it.args), o = { component: it.component, action: it.action };
+    let delay;
+    if (it.len && it.len.from !== undefined) {
+      args.audio_data = ref;
+      if (hasArgOf(info, "during") && !(it.len.from === 0 && it.len.to === n - 1)) args.during = banks.slice(it.len.from, it.len.to + 1);
+    } else {
+      if (it.len && hasArgOf(info, "duration")) args.duration = it.len.sec;
+      const s = it.start;
+      if (s.sec !== undefined) { if (s.sec) delay = s.sec; }
+      else { const base = s.all ? ref : ref + "." + s.edge + "s." + banks[s.bank]; delay = s.plus ? [base, s.plus] : base; }
+    }
     if (Object.keys(args).length) o.args = args;
-    if (it.start) o.delay = it.start;
+    if (delay !== undefined) o.delay = delay;
     return o;
   });
-  return leaves.length === 0 ? [] : leaves.length === 1 ? [leaves[0]] : [{ parallel: leaves }];
-}
-const compileModel = (m) => m.mode === "sound" ? compileSound(m) : compileTimed(m);
-function startModel(kind) {
-  const first = (SEQ.sounds.banks[0] || {}).name || "";
-  return kind === "sound" ? { mode: "sound", out: null, refs: [first], blocks: [] } : { mode: "time", items: [] };
+  const out = [];
+  if (n) {
+    const head = { sound: n === 1 ? m.refs[0] : m.refs.slice() };
+    if (m.out || m.items.some((it) => it.kind === "block" && (it.len && it.len.from !== undefined || it.start.sec === undefined))) head.output = m.out || "audio";
+    out.push(head);
+  }
+  if (leaves.length === 1) out.push(leaves[0]); else if (leaves.length) out.push({ parallel: leaves });
+  return out;
 }
 function modelChanged(redrawToo) { SEQ.steps = compileModel(SEQ.model); changed(); if (redrawToo) redraw(); }
 
-// ----- helpers shared by both views -----
-function lanes() { return (SEQ.setup.components || []).map((c) => ({ name: c.name, title: c.title })); }
+// ----- layout: the latest possible time of everything -----
+function layout(m) {
+  const pos = [];       // per bank: where it can start latest, its shortest and longest length
+  let t = 0;
+  m.refs.forEach((r) => { const [lo, hi] = lenRange(r); pos.push({ at: t, lo, hi }); t += hi; });
+  return { pos, total: t };
+}
+function estimateOf(it) {        // [shortest, longest] seconds a component says an action takes, from its settings
+  const c = (SEQ.setup.components || []).find((x) => x.name === it.component), e = c && c.estimates && c.estimates[it.action];
+  if (!e) return null;
+  let lo = e[0], hi = e[1]; const rep = e[2];
+  if (rep) { const n = Math.max(1, Math.round(Number((it.args || {})[rep.repeat]) || 1)); lo = lo * n + rep.gap * (n - 1); hi = hi * n + rep.gap * (n - 1); }
+  return [lo, hi];
+}
+function placeBlock(it, L, m) {      // { left, parts:[{solid, tail}] } in seconds
+  if (it.kind === "sound") { const [lo, hi] = lenRange(it.ref); return { left: it.start, parts: [{ solid: lo, tail: hi - lo }] }; }
+  if (it.len && it.len.from !== undefined) {
+    const a = L.pos[it.len.from], parts = [];
+    for (let i = it.len.from; i <= it.len.to; i++) parts.push({ solid: L.pos[i].lo, tail: L.pos[i].hi - L.pos[i].lo });
+    return { left: a ? a.at : 0, parts };
+  }
+  const s = it.start; let left = 0;
+  if (s.sec !== undefined) left = s.sec;
+  else if (s.all) left = L.total + s.plus;
+  else { const p = L.pos[s.bank]; left = (p ? (s.edge === "start" ? p.at : p.at + p.hi) : 0) + s.plus; }
+  return { left, parts: [it.len ? { solid: it.len.sec, tail: 0 } : (() => { const e = estimateOf(it); return e ? { solid: e[0], tail: e[1] - e[0] } : { solid: 0, tail: 0 }; })()] };
+}
+const extent = (pl) => pl.left + Math.max(pl.parts.reduce((x, p) => x + p.solid + p.tail, 0), (MINW + 2) / (TL.pps || 50));
+
+// ----- helpers -----
+function lanes() {       // one lane per thing a component can do at once: its class's LANES, else one lane for it
+  const out = [];
+  for (const c of (SEQ.setup.components || [])) {
+    const info = compInfo(c.name), declared = (info && info.lanes) || [];
+    if (!declared.length) { out.push({ name: c.name, key: c.name, title: c.title, sub: c.name, actions: null, listed: [] }); continue; }
+    const listed = declared.flatMap((l) => l.actions);
+    declared.forEach((l, i) => out.push({ name: c.name, key: c.name + "/" + l.name, title: l.name, sub: c.title, actions: l.actions, listed, first: i === 0 }));
+    out.push({ name: c.name, key: c.name + "/other", title: c.title, sub: c.name, actions: null, listed, other: true });
+  }
+  return out;
+}
+const inLane = (lane, it) => it.kind === "block" && it.component === lane.name && (lane.actions ? lane.actions.includes(it.action) : !lane.listed.includes(it.action));
 function packRows(list, a, b) {      // greedy rows so overlapping blocks do not share a row
   const rows = [], placed = [];
   list.forEach((it) => {
@@ -146,10 +173,12 @@ function packRows(list, a, b) {      // greedy rows so overlapping blocks do not
   return { placed, count: Math.max(1, rows.length) };
 }
 function labelFor(b) { return b.action.replace(/_/g, " "); }
-function pickAction(component, title, ok) {
-  const info = compInfo(component);
+function pickAction(lane, title, ok) {
+  const info = compInfo(lane.name);
   if (!info) { toast("That component has no actions to place.", "bad"); return Promise.resolve(null); }
-  return form(title, "", ok, [{ name: "action", label: "What should it do?", type: "select", options: info.actions.map((a) => a.name), value: info.actions[0].name }]);
+  let names = info.actions.map((a) => a.name);
+  if (lane.actions) names = lane.actions.concat(lane.first ? names.filter((n) => !lane.listed.includes(n)) : []);   // the first lane also offers what no lane lists
+  return form(title, "", ok, [{ name: "action", label: "What should it do?", type: "select", options: names, value: names[0] }]);
 }
 function argFields(holder, info, hide) {
   holder.args = holder.args || {};
@@ -159,175 +188,203 @@ function panelShell(kicker, title, doc, body) {
   return h("div", { class: "tlpanel" }, h("div", { class: "lbl" }, kicker), h("div", { class: "tltitle" }, title), doc ? h("div", { class: "muted small" }, doc) : null, ...body.filter(Boolean));
 }
 const field = (k, ...v) => h("div", { class: "tlfield" }, h("div", { class: "lbl" }, k), ...v);
+const pick = (sel) => { TL.sel = sel; redraw(); };
+function bankNames() { const names = (SEQ.sounds.banks || []).map((b) => b.name); if (!names.length) throw new Error("Make a sound bank first, on the Sounds page."); return names; }
+function defaultsFor(info, skip) { const args = {}; for (const a of (info ? info.args : [])) if (a.required && !skip.includes(a.name) && a.default != null) args[a.name] = a.default; return args; }
 
-// ----- sound view -----
-function soundView(m) {
-  const n = m.refs.length, banks = m.refs.map(bankOf), cols = n + 1;
-  const grid = h("div", { class: "tlg", style: "grid-template-columns:150px repeat(" + cols + ", " + TL.colw + "px)" });
-  const put = (el, row, col, span, rows) => { el.style.gridRow = rows ? row + " / span " + rows : String(row); el.style.gridColumn = span ? col + " / span " + span : String(col); grid.append(el); return el; };
-  put(h("div", { class: "tlh" }), 1, 1);
-  for (let c = 0; c < n; c++) put(h("div", { class: "tlh" }, String(c + 1)), 1, c + 2);
-  put(h("div", { class: "tlh" }, "After sounds"), 1, n + 2);
-  put(h("div", { class: "tlname" }, h("b", {}, "Play Sounds"), h("span", { class: "badge" }, "pinned")), 2, 1);
-  m.refs.forEach((ref, c) => {
-    const bank = bankInfo(bankOf(ref)), sel = TL.sel && TL.sel.kind === "bank" && TL.sel.i === c;
-    put(h("button", { class: "tlblk snd" + (sel ? " sel" : ""), on: { click: () => { TL.sel = { kind: "bank", i: c }; redraw(); } } },
-      h("b", {}, bankOf(ref)), h("span", { class: "muted small" }, ref.includes("/") ? ref.split("/").slice(1).join("/") : (bank ? bank.mode : ""))), 2, c + 2);
-  });
-  put(h("button", { class: "tlcell", title: "Add a bank", on: { click: () => guard(async () => {
-    const names = (SEQ.sounds.banks || []).map((b) => b.name); if (!names.length) throw new Error("Make a sound bank first, on the Sounds page.");
-    const r = await form("Add a bank", "It plays after the banks before it.", "Add", [{ name: "bank", label: "Bank", type: "select", options: names, value: names[0] }]); if (!r) return;
-    const n0 = m.refs.length; m.refs.push(r.bank);
-    m.blocks.forEach((b) => { if (b.from >= n0) b.from = b.to = n0 + 1; else if (b.run) b.to = n0; });
-    modelChanged(true); }) } }, "+ bank"), 2, n + 2);
-  let row = 3;
-  for (const lane of lanes()) {
-    const mine = m.blocks.filter((b) => b.component === lane.name);
-    const packed = packRows(mine, (b) => b.from, (b) => b.to + 1);
-    put(h("div", { class: "tlname" }, h("b", {}, lane.title), h("span", { class: "muted mono small" }, lane.name)), row, 1, 0, packed.count);
-    const used = {};
-    packed.placed.forEach(({ it: b, row: r }) => {
-      for (let c = b.from; c <= b.to; c++) used[r + ":" + c] = 1;
-      const sel = TL.sel && TL.sel.kind === "block" && TL.sel.b === b;
-      put(h("button", { class: "tlblk act" + (sel ? " sel" : ""), on: { click: () => { TL.sel = { kind: "block", b }; redraw(); } } }, labelFor(b)), row + r, b.from + 2, b.to - b.from + 1);
-    });
-    for (let r = 0; r < packed.count; r++) for (let c = 0; c < cols; c++) if (!used[r + ":" + c]) {
-      put(h("button", { class: "tlcell", title: "Add to " + lane.title, on: { click: () => guard(async () => {
-        const r2 = await pickAction(lane.name, "Add to " + lane.title, "Add"); if (!r2) return;
-        const info = actionOf(lane.name, r2.action), spans = hasArgOf(info, "during"), whole = !spans && hasArgOf(info, "audio_data");
-        if (whole && c >= n) throw new Error(labelFor({ action: r2.action }) + " runs along with the sounds, so it cannot go after them.");
-        const b = { component: lane.name, action: r2.action, args: {}, from: whole ? 0 : c, to: whole ? n - 1 : c };
-        if (whole) b.run = true;
-        for (const a of (info ? info.args : [])) if (a.required && !["audio_data", "during"].includes(a.name) && a.default != null) b.args[a.name] = a.default;
-        m.blocks.push(b); TL.sel = { kind: "block", b }; modelChanged(true); }) } }, "+"), row + r, c + 2);
-    }
-    row += packed.count;
-  }
-  return grid;
-}
-function soundPanel(m) {
-  const n = m.refs.length, s = TL.sel;
-  if (s && s.kind === "bank" && m.refs[s.i] !== undefined) {
-    const i = s.i, bank = bankInfo(bankOf(m.refs[i])), names = (SEQ.sounds.banks || []).map((b) => b.name);
-    const bsel = h("select", {}, names.map((x) => h("option", { value: x }, x))); bsel.value = bankOf(m.refs[i]);
-    const files = bank ? bank.sounds.map((x) => x.file) : [];
-    const fsel = h("select", {}, h("option", { value: "" }, "any, by the bank's order"), files.map((x) => h("option", { value: x }, x)));
-    fsel.value = m.refs[i].includes("/") ? m.refs[i].split("/").slice(1).join("/") : "";
-    const set = () => { m.refs[i] = bsel.value + (fsel.value && fsel.value !== "" && bankOf(m.refs[i]) === bsel.value ? "/" + fsel.value : ""); modelChanged(true); };
-    bsel.addEventListener("change", () => { m.refs[i] = bsel.value; if (new Set(m.refs.map(bankOf)).size !== m.refs.length) { toast("Each bank can appear once in a sound sequence.", "bad"); m.refs[i] = bankOf(m.refs[i]); } modelChanged(true); });
-    fsel.addEventListener("change", set);
-    return panelShell("Sound " + (i + 1), bankOf(m.refs[i]), "Plays one sound from this bank. Blocks in this column start when it starts.", [
-      field("Bank", bsel), field("Sound", fsel),
-      h("button", { class: "sm ghost bad", disabled: n < 2, on: { click: () => {
-        m.refs.splice(i, 1);
-        m.blocks = m.blocks.filter((b) => {
-          if (b.from >= n) { b.from = b.to = n - 1; return true; }
-          const from = b.from > i ? b.from - 1 : b.from, to = b.to >= i ? b.to - 1 : b.to;
-          if (to < from) return false;
-          b.from = from; b.to = to; return true; });
-        TL.sel = null; modelChanged(true); } } }, "Remove this bank")]);
-  }
-  if (s && s.kind === "block" && m.blocks.includes(s.b)) {
-    const b = s.b, info = actionOf(b.component, b.action), spans = hasArgOf(info, "during");
-    const names = m.refs.map((r, c) => (c + 1) + " · " + bankOf(r)), all = names.concat(["After sounds"]);
-    const from = h("select", {}, all.map((x, c) => h("option", { value: c, disabled: c >= n && (spans || b.run) }, x))); from.value = b.from;
-    const to = h("select", {}, names.map((x, c) => h("option", { value: c, disabled: c < b.from }, x))); to.value = b.to;
-    from.addEventListener("change", () => { b.from = Number(from.value); if (b.to < b.from || !spans) b.to = b.from; modelChanged(true); });
-    to.addEventListener("change", () => { b.to = Number(to.value); modelChanged(true); });
-    return panelShell("Block · " + b.component, labelFor(b), info && info.doc, [
-      b.run ? h("div", { class: "muted small" }, "Runs along with all the sounds.") : (spans ? field("From", from) : field("Starts", from)),
-      spans ? field("Until the end of", to) : null,
-      ...argFields(b, info, ["audio_data", "during", "duration"]),
-      h("div", { class: "row" }, h("button", { class: "sm", on: { click: () => { const c = JSON.parse(JSON.stringify(b)); m.blocks.push(c); TL.sel = { kind: "block", b: c }; modelChanged(true); } } }, "Duplicate"),
-        h("button", { class: "sm ghost bad", on: { click: () => { m.blocks.splice(m.blocks.indexOf(b), 1); TL.sel = null; modelChanged(true); } } }, "Delete block"))]);
-  }
-  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or a + to add one. Blocks start when their column's sound starts.", []);
-}
-
-// ----- timed view -----
-function itemLength(it) {
-  if (it.kind === "sound") { const r = soundLength(it.ref); return r ? { solid: r[0], tail: r[1] - r[0] } : { solid: 1, tail: 1 }; }
-  return it.len != null ? { solid: it.len, tail: 0 } : { solid: 1, tail: 1 };
-}
-function timedView(m) {
-  const pps = TL.pps, end = Math.max(12, ...m.items.map((it) => it.start + itemLength(it).solid + itemLength(it).tail + 2));
+// ----- drawing -----
+function timelineView(m) {
+  const L = layout(m);
+  const placed = m.items.map((it) => ({ it, pl: placeBlock(it, L, m) }));
+  const end = Math.max(12, L.total + (m.refs.length ? 5 : 2), ...placed.map((x) => extent(x.pl) + 2));
+  const room = Math.max(420, (window.innerWidth || 1200) - 176 - 210 - 250 - 150 - 90);     // squeeze to fit the screen when it can
+  const pps = TL.pps = Math.max(10, Math.min(160, Math.floor(Math.max(22, Math.min(50, room / Math.ceil(end))) * TL.zoom)));
   const width = Math.ceil(end) * pps;
   const root = h("div", { class: "tlt" }), labels = h("div", { class: "tllabels" }), area = h("div", { class: "tlarea", style: "width:" + width + "px" });
   const ruler = h("div", { class: "tlruler" }); for (let s = 0; s <= end; s += 2) ruler.append(h("span", { style: "left:" + s * pps + "px" }, s + " s"));
-  labels.append(h("div", { class: "tlh" })); area.append(ruler);
-  const addLane = (title, sub, items, pinned, onAdd) => {
-    const packed = packRows(items, (it) => it.start, (it) => it.start + itemLength(it).solid + itemLength(it).tail), rowH = 46, height = packed.count * rowH + 6;
+  labels.append(h("div", { class: "tlh", title: "The ruler shows the latest each thing could happen" }, "latest possible")); area.append(ruler);
+
+  const piece = (cls, solid, tail, text) => h("div", { class: "tlpart" },
+    h("div", { class: "tlsolid " + cls, style: "width:" + Math.max(MINW, solid * pps) + "px" }, solid * pps >= 44 ? text : ""),
+    tail > 0.01 ? h("div", { class: "tltail " + cls, style: "width:" + tail * pps + "px" }) : null);
+  const addLane = (title, sub, rowsOf, pinned, onAdd) => {
+    const packed = packRows(rowsOf, (x) => x.pl.left, (x) => extent(x.pl)), height = packed.count * ROW + 6;
     labels.append(h("div", { class: "tlname", style: "height:" + height + "px" }, h("b", {}, title), pinned ? h("span", { class: "badge" }, "pinned") : h("span", { class: "muted mono small" }, sub)));
     const lane = h("div", { class: "tllane", style: "height:" + height + "px" });
-    lane.addEventListener("click", (e) => { if (e.target !== lane) return; const rect = lane.getBoundingClientRect(); onAdd(Math.max(0, Math.round((e.clientX - rect.left) / pps * 2) / 2)); });
-    packed.placed.forEach(({ it, row }) => {
-      const len = itemLength(it), sel = TL.sel && TL.sel.kind === "item" && TL.sel.it === it;
-      const label = it.kind === "sound" ? it.ref : labelFor(it) + (it.len != null ? " · " + it.len + " s" : "");
-      const solid = h("div", { class: "tlsolid " + (it.kind === "sound" ? "snd" : "act"), style: "width:" + Math.max(24, len.solid * pps) + "px" }, label);
+    lane.addEventListener("click", (e) => { if (e.target === lane) onAdd(Math.max(0, Math.round((e.clientX - lane.getBoundingClientRect().left) / pps * 2) / 2)); });
+    packed.placed.forEach(({ it: x, row }) => {
+      const { it, pl } = x, sel = TL.sel && TL.sel.it === it;
+      const snd = false;
+      const parts = pl.parts.map((p, i) => piece(snd ? "snd" : "act", p.solid, p.tail, i === 0 ? (it.kind === "sound" ? it.ref : labelFor(it) + (it.len && it.len.sec != null ? " · " + it.len.sec + " s" : "")) : ""));
+      const blk = h("div", { class: "tlitem" + (sel ? " sel" : "") + (it.kind === "sound" || it.kind === "block" && it.start && it.start.sec !== undefined && !(it.len && it.len.from !== undefined) ? " movable" : ""), title: it.kind === "sound" ? it.ref : labelFor(it), style: "left:" + pl.left * pps + "px;top:" + (3 + row * ROW) + "px" }, ...parts);
       const grip = h("span", { class: "tlgrip", title: "Drag to change how long" });
-      const blk = h("div", { class: "tlitem" + (sel ? " sel" : ""), style: "left:" + it.start * pps + "px;top:" + (3 + row * rowH) + "px" }, solid,
-        len.tail ? h("div", { class: "tltail " + (it.kind === "sound" ? "snd" : "act"), style: "width:" + len.tail * pps + "px" }, it.kind === "sound" ? "or longer" : "") : null,
-        it.kind === "action" && it.lenParam ? grip : null);
-      drag(blk, grip, it); lane.append(blk);
+      if (it.kind === "block" && it.len && it.len.sec != null) blk.append(grip);
+      dragItem(blk, grip, it); lane.append(blk);
     });
     area.append(lane);
   };
-  addLane("Play Sounds", "", m.items.filter((i) => i.kind === "sound"), true, (t) => guard(async () => {
-    const names = (SEQ.sounds.banks || []).map((b) => b.name); if (!names.length) throw new Error("Make a sound bank first, on the Sounds page.");
-    const r = await form("Play a sound", "One sound from the bank, starting " + t + " s in.", "Add", [{ name: "bank", label: "Bank", type: "select", options: names, value: names[0] }]); if (!r) return;
-    const it = { kind: "sound", ref: r.bank, start: t }; m.items.push(it); TL.sel = { kind: "item", it }; modelChanged(true); }));
-  for (const lane of lanes()) addLane(lane.title, lane.name, m.items.filter((i) => i.kind === "action" && i.component === lane.name), false, (t) => guard(async () => {
-    const r = await pickAction(lane.name, "Add to " + lane.title, "Add"); if (!r) return;
-    const info = actionOf(lane.name, r.action), lenParam = TIMED_LEN.find((p) => hasArgOf(info, p)) || null;
-    const it = { kind: "action", component: lane.name, action: r.action, args: {}, start: t, len: lenParam ? 2 : null, lenParam };
-    for (const a of (info ? info.args : [])) if (a.required && a.name !== lenParam && a.default != null) it.args[a.name] = a.default;
-    m.items.push(it); TL.sel = { kind: "item", it }; modelChanged(true); }));
+  // the Sounds lane: one box per bank of the sound step, then any sounds started at a time
+  const sounds = [];
+  m.refs.forEach((r, i) => sounds.push({ it: { kind: "bank", i, ref: r }, pl: { left: L.pos[i].at, parts: [{ solid: L.pos[i].lo, tail: L.pos[i].hi - L.pos[i].lo }] } }));
+  m.items.filter((it) => it.kind === "sound").forEach((it) => sounds.push({ it, pl: placeBlock(it, L, m) }));
+  const soundLane = () => {
+    const packed = packRows(sounds, (x) => x.pl.left, (x) => extent(x.pl)), height = packed.count * ROW + 6;
+    labels.append(h("div", { class: "tlname", style: "height:" + height + "px" }, h("b", {}, "Play Sounds"), h("span", { class: "badge" }, "pinned")));
+    const lane = h("div", { class: "tllane", style: "height:" + height + "px" });
+    lane.addEventListener("click", (e) => { if (e.target === lane) addSound(m, Math.max(0, Math.round((e.clientX - lane.getBoundingClientRect().left) / pps * 2) / 2)); });
+    packed.placed.forEach(({ it: x, row }) => {
+      const { it, pl } = x, sel = TL.sel && (it.kind === "bank" ? TL.sel.bank === it.i : TL.sel.it === it);
+      const text = it.ref;
+      const blk = h("div", { class: "tlitem" + (sel ? " sel" : "") + (it.kind === "sound" ? " movable" : ""), style: "left:" + pl.left * pps + "px;top:" + (3 + row * ROW) + "px" },
+        piece("snd", pl.parts[0].solid, pl.parts[0].tail, text));
+      if (it.kind === "bank") blk.addEventListener("click", () => pick({ bank: it.i })); else dragItem(blk, h("span"), it);
+      lane.append(blk);
+    });
+    if (m.refs.length) lane.append(h("button", { class: "tlplus", style: "left:" + (L.total * pps + 6) + "px;top:" + (3 + 0 * ROW) + "px", title: "Add a sound after these", on: { click: () => addBank(m) } }, "+ sound"));
+    area.append(lane);
+  };
+  soundLane();
+  for (const lane of lanes()) {
+    const mine = placed.filter((x) => inLane(lane, x.it));
+    if (lane.other && !mine.length) continue;
+    addLane(lane.title, lane.sub, mine, false, (t) => addBlock(m, lane, t));
+  }
   root.append(labels, h("div", { class: "tlscroll" }, area));
   return root;
 }
-function drag(blk, grip, it) {            // move sideways to change the start; the grip changes the length
+function dragItem(blk, grip, it) {            // sideways: change the start; the grip: change the length
   const pps = TL.pps;
   const begin = (e, resize) => {
-    if (e.button) return; e.preventDefault(); e.stopPropagation();
-    const x0 = e.clientX, start0 = it.start, len0 = it.len; let moved = false;
+    if (e.button) return;
+    const sec = it.kind === "sound" || (it.start && it.start.sec !== undefined);
+    if (!resize && !sec) return;
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, start0 = it.kind === "sound" ? it.start : it.start && it.start.sec, len0 = it.len && it.len.sec; let moved = false;
     const move = (ev) => {
       const d = Math.round((ev.clientX - x0) / pps * 2) / 2; if (d) moved = true;
-      if (resize) it.len = Math.max(0.5, (len0 == null ? 1 : len0) + d); else it.start = Math.max(0, start0 + d);
-      blk.style.left = it.start * pps + "px";
-      if (resize) { const s = blk.children[0]; if (s) s.style.width = Math.max(24, it.len * pps) + "px"; }
+      if (resize) { it.len.sec = Math.max(0.5, len0 + d); const s = blk.children[0] && blk.children[0].children[0]; if (s) s.style.width = Math.max(22, it.len.sec * pps) + "px"; }
+      else { const v = Math.max(0, start0 + d); if (it.kind === "sound") it.start = v; else it.start.sec = v; blk.style.left = v * pps + "px"; }
     };
     const up = () => {
       window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up);
-      TL.sel = { kind: "item", it }; if (moved) modelChanged(true); else redraw();
+      TL.sel = { it }; if (moved) modelChanged(true); else redraw();
     };
     window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
   };
   blk.addEventListener("mousedown", (e) => begin(e, false));
   grip.addEventListener("mousedown", (e) => begin(e, true));
 }
-function timedPanel(m) {
-  const s = TL.sel;
-  if (!(s && s.kind === "item" && m.items.includes(s.it))) return panelShell("Nothing selected", "Select a block", "Click a block to change it, or an empty spot in a lane to add one. Drag a block sideways to start it earlier or later.", []);
-  const it = s.it, num = (v, f, min) => { const i = h("input", { type: "number", min: String(min), step: "0.5", value: v == null ? "" : v }); i.addEventListener("input", () => { const x = Number(i.value); if (i.value !== "" && x >= min) f(x); }); i.addEventListener("change", () => redraw()); return i; };
-  const remove = h("button", { class: "sm ghost bad", on: { click: () => { m.items.splice(m.items.indexOf(it), 1); TL.sel = null; modelChanged(true); } } }, "Delete block");
-  const dup = h("button", { class: "sm", on: { click: () => { const c = JSON.parse(JSON.stringify(it)); c.start += 0.5; m.items.push(c); TL.sel = { kind: "item", it: c }; modelChanged(true); } } }, "Duplicate");
-  const startField = field("Starts at (seconds)", num(it.start, (x) => { it.start = x; modelChanged(false); }, 0));
-  if (it.kind === "sound") {
-    const names = (SEQ.sounds.banks || []).map((b) => b.name), bank = bankInfo(bankOf(it.ref)), r = soundLength(it.ref);
-    const bsel = h("select", {}, names.map((x) => h("option", { value: x }, x))); bsel.value = bankOf(it.ref);
-    const fsel = h("select", {}, h("option", { value: "" }, "any, by the bank's order"), (bank ? bank.sounds : []).map((x) => h("option", { value: x.file }, x.file)));
-    fsel.value = it.ref.includes("/") ? it.ref.split("/").slice(1).join("/") : "";
-    bsel.addEventListener("change", () => { it.ref = bsel.value; modelChanged(true); });
-    fsel.addEventListener("change", () => { it.ref = bankOf(it.ref) + (fsel.value ? "/" + fsel.value : ""); modelChanged(true); });
-    return panelShell("Block · Sounds", "Play sound", "Plays one sound from a bank.", [field("Bank", bsel), field("Sound", fsel), startField,
-      field("Length", h("div", { class: "muted small" }, r ? (r[0] === r[1] ? r[0] + " s" : r[0] + " s to " + r[1] + " s") + (r[0] === r[1] ? "" : " (the shortest and longest sound; which one plays is picked each time)") : "unknown")),
-      h("div", { class: "row" }, dup, remove)]);
+
+// ----- adding things -----
+function addSound(m, t) {
+  return guard(async () => {
+    const names = bankNames();
+    const fields = [{ name: "bank", label: "Bank", type: "select", options: names, value: names[0] }];
+    if (!m.refs.length) fields.push({ name: "where", label: "Starts", type: "select", options: ["with the sequence", "at a number of seconds"], value: t > 0 ? "at a number of seconds" : "with the sequence" });
+    const r = await form("Play a sound", t > 0 ? "Clicked at " + t + " s." : "", "Add", fields); if (!r) return;
+    if (!m.refs.length && r.where === "with the sequence") { m.refs.push(r.bank); TL.sel = { bank: 0 }; }
+    else { const it = { kind: "sound", ref: r.bank, start: t }; m.items.push(it); TL.sel = { it }; }
+    modelChanged(true);
+  });
+}
+function addBank(m) {
+  return guard(async () => {
+    const names = bankNames(), free = names.filter((x) => !m.refs.map(bankOf).includes(x));
+    if (!free.length) throw new Error("Every bank is already here. A bank can play once in the sounds that run one after another.");
+    const r = await form("Add a sound", "It plays after the sounds before it.", "Add", [{ name: "bank", label: "Bank", type: "select", options: free, value: free[0] }]); if (!r) return;
+    m.refs.push(r.bank); TL.sel = { bank: m.refs.length - 1 }; modelChanged(true);
+  });
+}
+function addBlock(m, lane, t) {
+  return guard(async () => {
+    const r = await pickAction(lane, "Add to " + lane.title, "Add"); if (!r) return;
+    const info = actionOf(lane.name, r.action), it = { kind: "block", component: lane.name, action: r.action, args: {}, start: { sec: t }, len: null };
+    const n = m.refs.length, windows = hasArgOf(info, "during"), audio = hasArgOf(info, "audio_data"), secs = hasArgOf(info, "duration");
+    if (windows && !n) throw new Error(labelFor(it) + " follows the sounds, so add a sound first.");
+    if (windows || (audio && n && !secs)) it.len = { from: 0, to: n - 1 };
+    else if (secs) it.len = { sec: 2 };
+    it.args = defaultsFor(info, ["audio_data", "during", "duration"]);
+    m.items.push(it); TL.sel = { it }; modelChanged(true);
+  });
+}
+
+// ----- the panel -----
+function deleteBank(m, i) {
+  m.refs.splice(i, 1);
+  m.items = m.items.filter((it) => {
+    if (it.kind !== "block") return true;
+    if (it.len && it.len.from !== undefined) {
+      if (!m.refs.length) return false;
+      const from = it.len.from > i ? it.len.from - 1 : it.len.from, to = it.len.to >= i ? it.len.to - 1 : it.len.to;
+      if (to < from) return false; it.len = { from, to }; return true;
+    }
+    if (it.start.bank !== undefined) { if (!m.refs.length) return false; it.start.bank = Math.min(it.start.bank > i ? it.start.bank - 1 : it.start.bank, m.refs.length - 1); }
+    if (it.start.all && !m.refs.length) return false;
+    return true;
+  });
+  TL.sel = null; modelChanged(true);
+}
+const numInput = (v, min, f) => { const i = h("input", { type: "number", min: String(min), step: "0.5", value: v == null ? "" : v }); i.addEventListener("input", () => { const x = Number(i.value); if (i.value !== "" && x >= min) f(x); }); i.addEventListener("change", () => redraw()); return i; };
+function soundFields(get, set) {       // bank + file pickers for a sound ref
+  const names = bankNames(), ref = get(), bank = bankInfo(bankOf(ref));
+  const bsel = h("select", {}, names.map((x) => h("option", { value: x }, x))); bsel.value = bankOf(ref);
+  const fsel = h("select", {}, h("option", { value: "" }, "any, picked each time"), (bank ? bank.sounds : []).map((x) => h("option", { value: x.file }, x.file)));
+  fsel.value = ref.includes("/") ? ref.split("/").slice(1).join("/") : "";
+  bsel.addEventListener("change", () => set(bsel.value)); fsel.addEventListener("change", () => set(bankOf(get()) + (fsel.value ? "/" + fsel.value : "")));
+  const r = soundLength(ref);
+  return [field("Bank", bsel), field("Sound", fsel), field("Length", h("div", { class: "muted small" }, r ? (r[0] === r[1] ? r[0] + " s" : r[0] + " s to " + r[1] + " s (which one plays is picked each time)") : "unknown"))];
+}
+function timelinePanel(m) {
+  const s = TL.sel, n = m.refs.length;
+  if (s && s.bank !== undefined && m.refs[s.bank] !== undefined) {
+    const i = s.bank;
+    return panelShell("Sound " + (i + 1) + " of " + n, bankOf(m.refs[i]), "Plays one sound from this bank, right after the one before it. Blocks can start or end with it.", [
+      ...soundFields(() => m.refs[i], (v) => {
+        if (m.refs.some((r, k) => k !== i && bankOf(r) === bankOf(v))) { toast("A bank can play once in the sounds that run one after another.", "bad"); return redraw(); }
+        m.refs[i] = v; modelChanged(true); }),
+      h("button", { class: "sm ghost bad", on: { click: () => deleteBank(m, i) } }, "Remove this sound")]);
   }
-  const info = actionOf(it.component, it.action);
-  return panelShell("Block · " + it.component, labelFor(it), info && info.doc, [startField,
-    it.lenParam ? field("Runs for (seconds)", num(it.len, (x) => { it.len = x; modelChanged(false); }, 0.5)) : h("div", { class: "muted small" }, "Runs until it is done."),
-    ...argFields(it, info, TIMED_LEN.concat(["during"])),
-    h("div", { class: "row" }, h("button", { class: "sm", on: { click: () => guard(async () => { await api("POST", "sequences/run", { steps: [JSON.parse(JSON.stringify(compileTimed({ mode: "time", items: [Object.assign({}, it, { start: 0 })] })[0]))] }); toast("Running this block…"); setTimeout(poll, 300); }) } }, "▶ Run just this"), dup, remove)]);
+  if (s && s.it && m.items.includes(s.it)) {
+    const it = s.it, remove = h("button", { class: "sm ghost bad", on: { click: () => { m.items.splice(m.items.indexOf(it), 1); TL.sel = null; modelChanged(true); } } }, "Delete");
+    const dup = h("button", { class: "sm", on: { click: () => { const c = JSON.parse(JSON.stringify(it)); if (c.kind === "sound") c.start += 0.5; else if (c.start.sec !== undefined) c.start.sec += 0.5; m.items.push(c); TL.sel = { it: c }; modelChanged(true); } } }, "Duplicate");
+    if (it.kind === "sound") return panelShell("Sound at a time", bankOf(it.ref), "Plays at a number of seconds, on its own.", [
+      ...soundFields(() => it.ref, (v) => { it.ref = v; modelChanged(true); }),
+      field("Starts at (seconds)", numInput(it.start, 0, (x) => { it.start = x; modelChanged(false); })), h("div", { class: "row" }, dup, remove)]);
+    return blockPanel(m, it, dup, remove);
+  }
+  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or an empty spot in a lane to add one. Drag a block sideways to start it earlier or later.", []);
+}
+function blockPanel(m, it, dup, remove) {
+  const info = actionOf(it.component, it.action), n = m.refs.length, banks = m.refs.map(bankOf), follows = !!(it.len && it.len.from !== undefined);
+  const windows = hasArgOf(info, "during"), canSec = hasArgOf(info, "duration") && !windows, canFollow = hasArgOf(info, "audio_data") && n > 0;
+  const sel = (options, value, f) => { const e = h("select", {}, options.map(([v, t]) => h("option", { value: v }, t))); e.value = String(value); e.addEventListener("change", () => f(e.value)); return e; };
+  const bankSel = (value, f, min) => sel(banks.map((b, i) => [i, (i + 1) + " · " + b]).filter((x) => x[0] >= (min || 0)), value, (v) => f(Number(v)));
+  const body = [];
+  if (canFollow && (canSec || !windows)) {
+    const opts = [];
+    if (canSec) opts.push(["sec", "For a number of seconds"]);
+    opts.push(["follow", "Along with the sounds"], ["none", canSec ? "Its default length" : "Until it is done"]);
+    const kind = follows ? "follow" : it.len ? "sec" : "none";
+    body.push(field("Length", sel(opts, kind, (v) => { it.len = v === "follow" ? { from: 0, to: n - 1 } : v === "sec" ? { sec: 2 } : null; if (v === "follow") it.start = { sec: 0 }; modelChanged(true); })));
+  }
+  if (follows) {
+    if (windows) {
+      body.push(field("From the start of", bankSel(it.len.from, (v) => { it.len.from = v; if (it.len.to < v) it.len.to = v; modelChanged(true); })));
+      body.push(field("Until the end of", bankSel(it.len.to, (v) => { it.len.to = v; modelChanged(true); }, it.len.from)));
+    } else body.push(h("div", { class: "muted small" }, "Starts with the first sound and lasts as long as all of them."));
+  } else {
+    const st = it.start, kind = st.sec !== undefined ? "sec" : st.all ? "all" : st.edge;
+    const kinds = [["sec", "At a number of seconds"]].concat(n ? [["start", "When a sound starts"], ["end", "When a sound ends"], ["all", "When all the sounds end"]] : []);
+    body.push(field("Starts", sel(kinds, kind, (v) => { it.start = v === "sec" ? { sec: 0 } : v === "all" ? { all: true, plus: 0 } : { bank: 0, edge: v, plus: 0 }; modelChanged(true); })));
+    if (st.bank !== undefined) body.push(field("Which sound", bankSel(st.bank, (v) => { st.bank = v; modelChanged(true); })));
+    body.push(field(st.sec !== undefined ? "At (seconds)" : "Plus (seconds)", numInput(st.sec !== undefined ? st.sec : st.plus, 0, (x) => { if (st.sec !== undefined) st.sec = x; else st.plus = x; modelChanged(false); })));
+    if (canSec && it.len && it.len.sec !== undefined) body.push(field("Runs for (seconds)", numInput(it.len.sec, 0.5, (x) => { it.len.sec = x; modelChanged(false); })));
+  }
+  const est = !it.len && estimateOf(it);
+  if (est) body.push(h("div", { class: "muted small" }, "Takes " + (Math.abs(est[1] - est[0]) < 0.05 ? est[0].toFixed(1) : est[0].toFixed(1) + " to " + est[1].toFixed(1)) + " s, worked out from its settings."));
+  return panelShell("Block · " + it.component, labelFor(it), info && info.doc, [...body,
+    ...argFields(it, info, ["audio_data", "during", "duration"]),
+    h("div", { class: "row" }, h("button", { class: "sm", on: { click: () => guard(async () => { const steps = compileModel({ out: m.out, refs: m.refs, items: [Object.assign({}, it, { start: { sec: 0 } })] }); await api("POST", "sequences/run", { steps }); toast("Running…"); setTimeout(poll, 300); }) } }, "▶ Run"), dup, remove)]);
 }
 
 // ----- the editor body -----
@@ -336,16 +393,12 @@ function timelineBox() {
   const m = SEQ.model;
   if (!m) return null;
   SEQ.sync = () => { SEQ.steps = compileModel(m); };
-  const view = m.mode === "sound" ? soundView(m) : timedView(m), panel = m.mode === "sound" ? soundPanel(m) : timedPanel(m);
   return h("div", { class: "tlbox" }, h("div", { class: "tlmain" },
-    h("div", { class: "row", style: "margin-bottom:8px" }, h("span", { class: "badge run" }, m.mode === "sound" ? "Sound sequence" : "Timed sequence"),
-      h("span", { class: "muted small" }, m.mode === "sound" ? "Read it left to right: blocks start when their column's sound starts." : "Blocks start at a number of seconds. A sound that is picked at random can run longer than its solid part.")),
-    h("div", { class: "tlscrollx" }, view)), panel);
-}
-function timelineChooser() {
-  const pick = (kind) => () => { SEQ.model = startModel(kind); SEQ.steps = compileModel(SEQ.model); SEQ.view = "timeline"; changed(); redraw(); };
-  return h("div", { class: "tlchoose" }, h("p", { class: "muted" }, "This sequence is empty. What should set its pace?"),
-    h("div", { class: "row" }, h("button", { class: "lg primary", on: { click: pick("sound") } }, "Sounds"), h("button", { class: "lg", on: { click: pick("time") } }, "A timer")),
-    h("p", { class: "muted small" }, "Sounds: blocks line up with the sounds, in order. A timer: blocks start at a number of seconds. Either way you can still edit the plain steps."));
+    h("div", { class: "row", style: "margin-bottom:8px" },
+      h("button", { class: "sm", title: "Zoom out", on: { click: () => { TL.zoom = Math.max(0.4, TL.zoom / 1.5); redraw(); } } }, "−"),
+      h("button", { class: "sm", title: "Fit to the screen", on: { click: () => { TL.zoom = 1; redraw(); } } }, "Fit"),
+      h("button", { class: "sm", title: "Zoom in, to see short blocks", on: { click: () => { TL.zoom = Math.min(6, TL.zoom * 1.5); redraw(); } } }, "+"),
+      h("span", { class: "muted small" }, "Read left to right. A block\u2019s left edge is when it starts; its width is how long it lasts when that is known; click a block to see its name. Sounds picked at random can be shorter (solid) or longer (hatched), so the ruler shows the latest each thing could happen.")),
+    h("div", { class: "tlscrollx" }, timelineView(m))), timelinePanel(m));
 }
 """

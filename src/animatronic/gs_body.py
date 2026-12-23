@@ -43,6 +43,16 @@ LIMITS = {
 
 
 class GSBody(Animatronic):
+    # the lanes the web timeline draws for this body, and the actions in each; others share a lane named for the body
+    LANES = {"Mouth": ["lip_sync"], "Arm": ["move_arm", "reset_arm"]}
+
+    @classmethod
+    def estimate(cls, action, settings):
+        """(shortest, longest) seconds an action takes, for the timeline; None when it depends on the sound."""
+        if action == "reset_arm":
+            return (0.0, float(settings["arm_duration"]))      # already home, or a full sweep back
+        return None
+
     def __init__(self, config_prefix=None):
         prefix = config_prefix or 'animatronic.gs_body'
         # every setting becomes an attribute of the same name: arm_pin, mouth_closed_angle, arm_steps, ...

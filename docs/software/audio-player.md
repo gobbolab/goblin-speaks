@@ -108,7 +108,7 @@ A sound step returns the total duration of the audio in seconds, and a list retu
 
 ### Knowing When Each Sound Starts
 
-A list also records the second each bank's sound begins at, so another step can be timed to one of them. Reference it as `$audio_data.starts.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
+A list also records the second each bank's sound begins at, so another step can be timed to one of them. The second each one is over is `.ends.<bank>`. Reference them as `$audio_data.starts.<bank>` and `$audio_data.ends.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
 
 ```yaml
 - sound: [pre_fortune, fortune, post_fortune]

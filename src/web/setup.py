@@ -46,6 +46,7 @@ class Setup:
             "stamp": file.stamp,
             "components": [{"name": n, "title": display_name(n), "type": (c or {}).get("type"),
                             "class": (c or {}).get("class"), "settings": c or {},
+                            "estimates": catalog.estimates_for((c or {}).get("type"), (c or {}).get("class"), c or {}),
                             "used_by": self._used_by(sequences, n)} for n, c in components.items()],
             "activators": [{"name": n, "type": (a or {}).get("type") or "gpiozero_button",
                             "sequence": (a or {}).get("sequence"), "settings": a or {}} for n, a in activators.items()],

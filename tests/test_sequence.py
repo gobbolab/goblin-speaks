@@ -80,6 +80,17 @@ def test_delay_can_come_from_a_dotted_reference():
     assert times["dispense"] - times["animate"] == pytest.approx(0.6, abs=0.15)
 
 
+def test_delay_can_add_a_reference_and_seconds():
+    player, part = make_player([
+        step("sounds", output="sounds"),
+        {"parallel": [step("animate", args={"duration": 0.1}),
+                      step("dispense", delay=["$sounds.starts.post", 0.3])]},
+    ])
+    player.play("s")
+    times = dict(part.log)
+    assert times["dispense"] - times["animate"] == pytest.approx(0.9, abs=0.2)
+
+
 def test_a_failing_branch_does_not_stop_the_others_and_is_raised_afterwards(capsys):
     player, part = make_player([{"parallel": [step("fail"), step("animate", args={"duration": 0.3}), step("dispense")]}])
     with pytest.raises(RuntimeError, match="fail broke"):
@@ -102,6 +113,9 @@ def test_a_typo_inside_a_parallel_group_fails_before_anything_runs():
     (["quick"], "map of fields"),
     ([step("quick", delay="soon")], "delay must be a number"),
     ([step("quick", delay=-1)], "delay must be a number"),
+    ([step("quick", delay=[])], "delay must be a number"),
+    ([step("quick", delay=[0.1, "soon"])], "delay must be a number"),
+    ([step("quick", delay=["$nothing", 1])], "no earlier step makes"),
     ([step("sounds", output="x"), step("quick", delay="$x.starts.missing")], "no 'missing'"),
     ([step("quick", delay="$nothing")], "no earlier step makes"),
 ])
@@ -128,6 +142,7 @@ def test_play_sequence_reports_where_each_sound_starts():
     played = player.play_sequence(["pre", "missing", "fortune", "post"])
     assert played == pytest.approx(7.5)
     assert played.starts == {"pre": 0.0, "fortune": 1.5, "post": 5.5}
+    assert played.ends == {"pre": 1.5, "fortune": 5.5, "post": 7.5}
     assert isinstance(played, float)
 
 

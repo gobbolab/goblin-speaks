@@ -4,7 +4,7 @@ import inspect
 
 import config_check
 
-NOT_ACTIONS = {"test", "test_actions", "status", "config_fields", "config_limits", "shutdown", "start", "seconds_of"}
+NOT_ACTIONS = {"test", "test_actions", "status", "config_fields", "config_limits", "shutdown", "start", "seconds_of", "estimate"}
 TYPE_NAMES = {int: "int", float: "float", str: "str", bool: "bool", list: "list", dict: "dict"}
 
 
@@ -49,6 +49,22 @@ def actions_of(cls):
     return found
 
 
+def lanes_of(cls):
+    """The timeline lanes a component wants, from its LANES = {"Mouth": ["lip_sync"], "Arm": [...]}: a list of
+    {name, actions}. Only names of real actions are kept; actions in no lane share a lane named for the component."""
+    declared = getattr(cls, "LANES", None)
+    if not isinstance(declared, dict):
+        return []
+    have = {a["name"] for a in actions_of(cls)}
+    lanes = []
+    for name, actions in declared.items():
+        if isinstance(actions, (list, tuple)):
+            kept = [a for a in actions if a in have]
+            if kept:
+                lanes.append({"name": str(name), "actions": kept})
+    return lanes
+
+
 def _fields_of(cls, kind):
     spec = config_check._Spec(cls)
     fields = [{"key": key, "default": default, "text": text, "limit": spec.limits.get(key),
@@ -58,6 +74,27 @@ def _fields_of(cls, kind):
         fields.append({"key": "dispense_delay", "default": 1.0, "limit": None, "pin": False, "channel": False,
                        "text": "Seconds to wait between items when dispensing several"})
     return fields
+
+
+def estimates_for(kind, class_name, settings):
+    """{action: [shortest, longest] or [shortest, longest, {"repeat": arg, "gap": seconds}]}: how long each action
+    of a component takes, from its settings, for the timeline to draw. Only for classes that have an `estimate`."""
+    builtins, plugins = config_check._registry().get(kind, ({}, {}))
+    cls = {**builtins, **plugins}.get(class_name)
+    if cls is None or not hasattr(cls, "estimate"):
+        return {}
+    spec = config_check._Spec(cls)
+    values = {key: default for key, default, _ in spec.fields or []}
+    values.update(settings or {})
+    out = {}
+    for action in actions_of(cls):
+        try:
+            found = cls.estimate(action["name"], values)
+            if found:
+                out[action["name"]] = list(found)
+        except Exception:                # a setting that is odd must not stop the page loading
+            continue
+    return out
 
 
 def classes():
@@ -70,6 +107,7 @@ def classes():
             for name, cls in sorted(group.items()):
                 items.append({"class": name, "plugin": is_plugin,
                               "doc": _first_line(inspect.getdoc(cls)) or _first_line(inspect.getdoc(inspect.getmodule(cls))),
-                              "fields": _fields_of(cls, kind), "actions": actions_of(cls) if kind != "activator" else []})
+                              "fields": _fields_of(cls, kind), "actions": actions_of(cls) if kind != "activator" else [],
+                              "lanes": lanes_of(cls) if kind != "activator" else []})
         out[kind] = items
     return out

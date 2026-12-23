@@ -185,7 +185,7 @@ Only one sequence runs at a time, because they share the motors, servos and spea
 | `action` | Yes | The method to call on the component. |
 | `args` | No | A map of keyword arguments to pass to the action method. |
 | `output` | No | A variable name to capture the action's return value for use by later steps. |
-| `delay` | No | Seconds to wait before the step starts. A number, or a reference such as `$audio_data.starts.post_fortune`. |
+| `delay` | No | Seconds to wait before the step starts. A number, a reference such as `$audio_data.starts.post_fortune`, or a list that adds them up, such as `[$audio_data.ends.pre_fortune, 0.5]`. |
 
 A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time), or a sound step:
 
@@ -195,7 +195,7 @@ A step can instead be a `parallel` group, described under [Running steps at the 
 |-------|----------|-------------|
 | `sound` | Yes | A sound bank (`fortune`), one sound in a bank (`fortune/greeting`), or a list of these to play one after another. |
 | `block` | No | `true` to wait for the sound to finish before the next step. Default `false`. |
-| `output` | No | A variable name for the result: the total length in seconds, with `.starts.<bank>` (when each bank's sound begins) and `.mouth`. |
+| `output` | No | A variable name for the result: the total length in seconds, with `.starts.<bank>` and `.ends.<bank>` (when each bank's sound begins and ends) and `.mouth`. |
 | `delay` | No | Seconds to wait before the step starts. |
 
 ```yaml
@@ -216,7 +216,7 @@ In the example above:
 
 Variable references work inside lists as well. Every step is checked before a sequence starts anything moving: a `$reference` to an output no earlier step makes is an error, so is a step with no `action`, an argument name the action does not take, or a required argument that is missing, and the steps of a `parallel` group cannot use each other's outputs (they run at the same time, so the order is not fixed). Outputs made inside a group are available to the steps after it.
 
-An output can hold more than one value. A `sound` step returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
+An output can hold more than one value. A `sound` step returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, `$audio_data.ends.<bank>` the second it is over, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
 
 ### Running steps at the same time
 

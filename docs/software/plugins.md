@@ -70,6 +70,29 @@ Each plugin file must contain a class that:
 | Activator | `Activator` | `start(callback)`, `shutdown()` |
 | Animatronic | `Animatronic` | `animate(audio_data)`, `test()`; optional extras such as `lip_sync(audio_data)`, `move_arm(audio_data)` and `reset_arm()` show up as sequence actions |
 
+### Timeline lanes
+
+The web timeline draws one lane for each component. A component that can do several things at once, such as a body with a mouth and an arm, can ask for more by listing which actions belong to which lane on the class. Actions in no lane share a lane named for the component, which is drawn only when a sequence uses it.
+
+```python
+class MyBody(Animatronic):
+    LANES = {"Mouth": ["lip_sync"], "Arm": ["move_arm", "reset_arm"]}
+```
+
+### Timeline estimates
+
+An action that takes a while but not a time you set (a card being dealt, an arm returning home) can say how long it takes, so the web timeline draws it at the right length: solid for the fastest case and hatched up to the slowest. Add a class method that gets the action's name and the component's settings (the config values, with defaults filled in) and returns `(shortest, longest)` seconds, or `None` when it does not know. A third item, `{"repeat": "count", "gap": seconds}`, says that the action argument named `count` repeats it with `gap` seconds between each.
+
+```python
+    @classmethod
+    def estimate(cls, action, settings):
+        if action == "dispense":
+            return (4.9, 7.8, {"repeat": "count", "gap": settings["dispense_delay"]})
+        return None
+```
+
+The card dispenser works its figure out from its speeds, card length and distances; the body's `reset_arm` is up to one `arm_duration`. They are only for drawing. A sequence still waits for the real action to finish.
+
 ## CLI
 
 The `goblin-speaks plugin` command creates a new plugin skeleton file with the correct directory structure and method stubs already in place.

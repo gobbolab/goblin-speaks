@@ -815,6 +815,12 @@ def test_the_catalog_describes_classes_settings_and_actions(setup):
     animate = next(a for a in body["actions"] if a["name"] == "animate")
     assert [a["name"] for a in animate["args"]] == ["audio_data", "duration"] and animate["doc"]
     assert not {"test", "status", "shutdown", "config_fields"} & {a["name"] for a in dealer["actions"]}
+    assert body["lanes"] == [{"name": "Mouth", "actions": ["lip_sync"]}, {"name": "Arm", "actions": ["move_arm", "reset_arm"]}]
+    assert dealer["lanes"] == []
+    est = call(setup, "GET", "/api/setup")[1]["components"]
+    dealer_est = next(c for c in est if c["class"] == "two_motor_card")["estimates"]["dispense"]
+    assert 3 < dealer_est[0] < dealer_est[1] < 12 and dealer_est[2]["repeat"] == "count"
+    assert next(c for c in est if c["class"] == "gs_body")["estimates"]["reset_arm"][0] == 0
     assert any(c["class"] == "gpiozero_button" for c in kinds["activator"])
 
 

@@ -292,9 +292,8 @@ async function sequencesView(arg) {
           h("button", { on: { click: () => { SEQ.raw = null; draw(); } } }, "Back to the editor"))].filter(Boolean));
     } else {
       let tl = null;
-      if (SEQ.view === "timeline") { if (SEQ.steps.length || SEQ.model) tl = timelineBox(); }
+      if (SEQ.view === "timeline") tl = timelineBox();
       if (tl) body.append(tl);
-      else if (SEQ.view === "timeline" && !SEQ.steps.length) { SEQ.sync = null; body.append(timelineChooser()); }
       else {
         SEQ.sync = null;
         if (SEQ.view === "timeline") body.append(h("p", { class: "muted small", style: "margin:0 0 8px" }, "This sequence uses something the timeline cannot draw (a hand-written delay, several sound steps…), so its steps are shown here."));
