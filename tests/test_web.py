@@ -341,7 +341,11 @@ class Bank:
         self.directory, self.mode, self.makes_mouth_tracks, self.files, self.rescanned = directory, "random", True, [], 0
 
     def rescan(self):
+        """Like the real bank: lists the files it can read (a file named *bad* cannot be decoded)."""
+        import os
         self.rescanned += 1
+        self.files = [(n, os.path.join(self.directory, n), object()) for n in sorted(os.listdir(self.directory))
+                      if n.lower().endswith((".wav", ".mp3", ".flac")) and "bad" not in n]
 
     def mouth_levels(self, sound):
         return None
@@ -374,10 +378,20 @@ def test_upload_and_download_sounds(server, audio, tmp_path):
     ok = call(server, "PUT", "/api/sounds/upload?bank=greetings&file=hello.wav", raw=b"RIFFdata")
     assert ok[0] == 200 and (tmp_path / "sounds" / "greetings" / "hello.wav").read_bytes() == b"RIFFdata"
     assert audio.banks["greetings"].rescanned == 1
-    audio.banks["greetings"].files = [("hello.wav", str(tmp_path / "sounds" / "greetings" / "hello.wav"), object())]
+    assert [f[0] for f in audio.banks["greetings"].files] == ["hello.wav"]
     status, body, _ = call(server, "GET", "/api/sounds/file?bank=greetings&file=hello.wav")
     assert status == 200 and body == b"RIFFdata"
     assert call(server, "GET", "/api/sounds/file?bank=greetings&file=..%2F..%2Fconfig.yml")[0] == 404
+
+
+def test_an_undecodable_upload_is_refused_and_removed(server, audio, tmp_path):
+    folder = tmp_path / "sounds" / "greetings"
+    status, body, _ = call(server, "PUT", "/api/sounds/upload?bank=greetings&file=bad.mp3", raw=b"junk")
+    assert status == 400 and "could not be read" in body["error"]
+    assert not (folder / "bad.mp3").exists()
+    call(server, "PUT", "/api/sounds/upload?bank=greetings&file=good.wav", raw=b"one")
+    assert call(server, "PUT", "/api/sounds/upload?bank=greetings&file=bad.wav", raw=b"x")[0] == 400
+    assert [f[0] for f in audio.banks["greetings"].files] == ["good.wav"]
 
 
 @pytest.mark.parametrize("name", ["../evil.wav", "a/b.wav", "notes.txt", ".hidden.wav", "x" * 200 + ".wav", ""])

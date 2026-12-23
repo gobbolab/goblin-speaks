@@ -93,7 +93,8 @@ class Sounds:
         os.makedirs(bank.directory, exist_ok=True)
         target = os.path.join(bank.directory, file)
         replaced = os.path.exists(target)
-        fd, temp = tempfile.mkstemp(dir=bank.directory, prefix=".upload-")
+        old = open(target, "rb").read() if replaced else None
+        fd, temp = tempfile.mkstemp(dir=bank.directory, prefix=".upload-", suffix=os.path.splitext(file)[1].lower())
         try:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(body)
@@ -103,6 +104,16 @@ class Sounds:
                 os.unlink(temp)
         audio.stop()
         bank.rescan()
+        if file not in [name for name, _, _ in bank.files]:       # the player could not decode it: put things back
+            if old is None:
+                os.unlink(target)
+            else:
+                with open(target, "wb") as handle:
+                    handle.write(old)
+            bank.rescan()
+            print(f"Upload refused: the sound player could not read '{file}' (see 'Error loading' above).")
+            raise WebError(f"'{file}' could not be read as audio, so nothing was saved. "
+                           "Check that it is a valid .mp3, .wav or .flac file.", 400)
         print(f"Sound '{file}' {'replaced in' if replaced else 'added to'} bank '{bank_name}' from the web page.")
         return {"ok": True, "replaced": replaced}
 
