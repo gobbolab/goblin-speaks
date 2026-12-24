@@ -9,6 +9,7 @@ sys.modules.setdefault("pygame", types.ModuleType("pygame"))
 
 from audio.audio_player import AudioPlayer, PlayedSequence
 from audio.envelope import MouthTrack
+from config import Config
 from sequence.player import SequencePlayer
 
 
@@ -23,6 +24,9 @@ class Recorder:
         time.sleep(seconds)
         if fail:
             raise RuntimeError(f"{name} broke")
+
+    # a lane each, so that different actions of the fake may run at the same time
+    LANES = {name: [name] for name in ("animate", "dispense", "fail", "quick", "needs", "anything", "talk")}
 
     def animate(self, duration=0): self._act("animate", duration)
     def dispense(self): self._act("dispense", 0.2)
@@ -109,18 +113,113 @@ def test_a_block_can_wait_seconds_a_sound_all_the_sounds_or_other_blocks():
     assert times["anything"] == pytest.approx(0.7, abs=0.15)
 
 
-def test_during_gives_the_action_just_that_stretch_of_the_sounds():
-    times, part, _ = played(timed(["intro", "pre", "fortune", "post"], [block("talk", during=["pre", "fortune"])]))
+def test_until_gives_the_action_just_that_stretch_of_the_sounds():
+    times, part, _ = played(timed(["intro", "pre", "fortune", "post"], [block("talk", until="fortune", **{"with": "pre"})]))
     heard = part.heard[0]
     assert times["talk"] == pytest.approx(0.3, abs=0.1)
-    assert heard == pytest.approx(0.7) and heard.starts == pytest.approx({"pre": 0.0, "fortune": 0.3})
+    assert heard == pytest.approx(0.7, abs=0.02) and heard.starts == pytest.approx({"pre": 0.0, "fortune": 0.3}, abs=1e-6)
     assert [bank for bank, _, _ in heard.spans] == ["pre", "fortune"]
     assert heard.mouth[0] == 0.06 and len(heard.mouth) == 14 and heard.mouth.step == 0.05
 
 
-def test_during_all_the_sounds():
-    _, part, _ = played(timed(["pre", "post"], [block("talk", during="sounds")]))
-    assert part.heard[0] == pytest.approx(0.6)
+def test_until_all_the_sounds_from_a_number_of_seconds():
+    _, part, _ = played(timed(["pre", "post"], [block("talk", until="sounds", wait=0.2)]))
+    assert part.heard[0] == pytest.approx(0.4, abs=0.02) and part.heard[0].starts == pytest.approx({"post": 0.1})
+
+
+def test_until_a_sound_that_is_already_over_does_nothing(capsys):
+    times, _, _ = played(timed(["pre", "post"], [block("talk", until="pre", wait=0.5)]))
+    assert "talk" not in times and "already over" in capsys.readouterr().out
+
+
+def body_blocks(blocks, sounds=("pre", "fortune", "post"), lengths=lambda ref: None):
+    class Body:
+        LANES = {"Mouth": ["lip_sync"], "Arm": ["move_arm", "reset_arm"]}
+        def lip_sync(self, audio_data=None, duration=None): pass
+        def move_arm(self, audio_data=None, duration=None): pass
+        def reset_arm(self): pass
+
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"sequences": {}}
+    try:
+        player = SequencePlayer(components={"c": Body()}, audio=FakeAudio())
+        return player.problems(timed(list(sounds), blocks), lengths)
+    finally:
+        Config._instance = None
+
+
+SHORT = {"duration": 1}
+
+
+@pytest.mark.parametrize("blocks", [
+    [block("lip_sync", until="sounds"), block("move_arm", until="sounds")],                  # different lanes
+    [block("move_arm", args=SHORT), block("move_arm", args=SHORT, wait=1)],                  # back to back
+    [block("move_arm", until="pre"), block("move_arm", until="post", **{"with": "fortune"})],
+    [block("move_arm", until="post", name="a"), block("reset_arm", after="a")],
+    [block("reset_arm", name="r"), block("move_arm", args=SHORT, after="r")],
+    [{"sound": "ding", "after": "sounds", "name": "b"}, {"sound": "ding", "after": "b"}],
+])
+def test_blocks_that_cannot_overlap_are_fine(blocks):
+    assert body_blocks(blocks) == []
+
+
+@pytest.mark.parametrize("blocks, where", [
+    ([block("move_arm", until="sounds"), block("move_arm", args=SHORT)], "2"),
+    ([block("move_arm", args={"duration": 2}), block("reset_arm", wait=1)], "2"),
+    ([block("reset_arm"), block("move_arm", args=SHORT, wait=30)], "2"),                     # how long a reset takes is not known
+    ([block("move_arm", until="pre"), block("move_arm", args=SHORT, **{"with": "pre"})], "2"),
+    ([block("lip_sync", args=SHORT, after="fortune"), block("lip_sync", args=SHORT, wait=60)], "2"),   # sounds can be any length
+    ([{"sound": "ding", "wait": 1}], "1"),                                                   # over the sounds
+    ([{"sound": "ding", "after": "sounds"}, {"sound": "ding", "after": "sounds"}], "2"),
+])
+def test_blocks_that_could_overlap_in_a_lane_are_refused(blocks, where):
+    [(found, message)] = body_blocks(blocks)
+    assert found == where and "could overlap" in message
+
+
+# (shortest, longest) seconds: all of pre, fortune and post are over by 10.0 at the latest, 7.0 at the earliest
+BOUNDS = {"pre": (2.0, 3.0), "fortune": (4.0, 5.0), "post": (1.0, 2.0), "ding": (0.5, 0.5)}.get
+
+
+@pytest.mark.parametrize("blocks, fine", [
+    ([block("move_arm", until="sounds"), block("move_arm", args=SHORT, wait=10)], True),
+    ([block("move_arm", until="sounds"), block("move_arm", args=SHORT, wait=9.9)], False),
+    ([block("move_arm", args={"duration": 2}), block("move_arm", args=SHORT, **{"with": "fortune"})], True),   # pre is 2 s or more
+    ([block("move_arm", args={"duration": 2.5}), block("move_arm", args=SHORT, **{"with": "fortune"})], False),
+    ([block("reset_arm"), block("move_arm", args=SHORT, wait=30)], False),       # how long a reset takes is still unknown
+    ([{"sound": "ding", "wait": 10}], True),
+    ([{"sound": "ding", "wait": 10}, {"sound": "ding", "wait": 10.5}], True),
+])
+def test_known_sound_lengths_show_what_cannot_overlap(blocks, fine):
+    assert (body_blocks(blocks, lengths=BOUNDS) == []) == fine
+
+
+def test_the_message_says_when_the_lane_is_free():
+    [(_, message)] = body_blocks([block("move_arm", until="sounds"), block("move_arm", args=SHORT, wait=1)], lengths=BOUNDS)
+    assert "can run until 10.0 s" in message
+
+
+def test_a_block_waits_for_its_lane_when_sounds_have_grown(capsys):
+    class Arm(Recorder):
+        LANES = {"Arm": ["animate", "quick"]}
+
+    part = Arm()
+    Config._instance = object.__new__(Config)
+    Config._instance._config = {"sequences": {"s": timed(blocks=[block("animate", args={"duration": 0.4}),
+                                                                block("quick", wait=0.1)])}}
+    try:
+        player = SequencePlayer(components={"c": part}, audio=FakeAudio())
+    finally:
+        Config._instance = None
+    part.began = time.monotonic()
+    player.play("s")
+    assert dict(part.log)["quick"] == pytest.approx(0.4, abs=0.1)
+    assert "waits" in capsys.readouterr().out
+
+
+def test_until_a_sound_that_ends_before_the_start_is_refused():
+    [(where, message)] = body_blocks([block("move_arm", until="pre", **{"with": "fortune"})])
+    assert where == "1" and "is over before" in message
 
 
 def test_a_sound_block_lasts_as_long_as_its_sound():
@@ -164,11 +263,12 @@ def test_a_failing_block_stops_what_is_after_it_and_nothing_else(capsys):
     (timed(["pre"], [block("quick", **{"with": "post"})]), "'post' is not one"),
     (timed(["pre"], [block("quick", after="nothing")]), "'nothing' is none of them"),
     (timed(["pre"], [block("quick", after="pre", **{"with": "pre"})]), "not both"),
-    (timed(["pre"], [block("talk", during=["post"])]), "'during' names sounds"),
-    (timed(["pre", "fortune", "post"], [block("talk", during=["pre", "post"])]), "one after another"),
-    (timed(["pre"], [block("talk", during=["pre"], wait=1)]), "takes no 'with', 'after' or 'wait'"),
-    (timed(["pre"], [block("quick", during=["pre"])]), "cannot follow the sounds"),
-    (timed(["pre"], [block("talk", during=["pre"], args={"duration": 1})]), "takes no audio_data or duration"),
+    (timed(["pre"], [block("talk", until="post")]), "'until' names a sound"),
+    (timed(blocks=[block("talk", until="sounds")]), "'until' names a sound"),
+    (timed(["pre"], [block("talk", until=["pre"])]), "'until' names a sound"),
+    (timed(["pre"], [block("talk", during=["pre"])]), "not 'during'"),
+    (timed(["pre"], [block("quick", until="pre")]), "so it has no 'until'"),
+    (timed(["pre"], [block("talk", until="pre", args={"duration": 1})]), "takes no audio_data or duration"),
     (timed(["pre"], [{"sound": "ding", "action": "play"}]), "not 'action'"),
     (timed(blocks=[{"sound": ""}]), "'sound' must be a sound bank"),
     (timed([5]), "The sounds: 'sounds' is a list"),

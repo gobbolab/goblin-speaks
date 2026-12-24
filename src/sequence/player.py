@@ -1,4 +1,5 @@
 import inspect
+import math
 import threading
 import time
 from config import Config
@@ -6,6 +7,106 @@ from sequence import timeline
 
 
 STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the end of what it is doing
+
+
+def unknown_lengths(ref):
+    return None
+
+
+class _Times:
+    """When things happen. A time is a list of sums, the latest of which it is; a sum is (seconds, {letter: how
+    many}). A letter is a length that is only known as it runs: a sound of the track ('sound', 0) or a block
+    ('block', id). `bounds` holds the shortest and longest each can be: a sound's from its bank's files."""
+    ZERO = [(0.0, {})]
+
+    def __init__(self, blocks, track, names, refs, lengths):
+        self.track, self.names, self.lengths = track, names, lengths
+        self.bounds = {('sound', i): lengths(ref) or (0.0, math.inf) for i, ref in enumerate(refs)}
+        self._ends, self._open = {}, set()
+
+    def _covers(self, big, small):
+        """Is the sum `small` no more than `big`, however long each thing turns out to be?"""
+        most = small[0] - big[0]
+        for letter in {*small[1], *big[1]}:
+            extra = small[1].get(letter, 0) - big[1].get(letter, 0)
+            if extra:
+                shortest, longest = self.bounds.get(letter, (0.0, math.inf))
+                most += extra * (longest if extra > 0 else shortest)
+        return most <= 1e-9
+
+    def before(self, first, then):
+        """Is `first` sure to be no later than `then`?"""
+        return all(any(self._covers(b, a) for b in then) for a in first)
+
+    def longest(self, time_):
+        """The latest it can be, in seconds; infinity if that is not known."""
+        return max(seconds + sum(n * self.bounds.get(letter, (0.0, math.inf))[1] for letter, n in letters.items())
+                   for seconds, letters in time_)
+
+    def latest(self, *times):
+        out = []
+        for term in (t for time_ in times for t in time_):
+            if not any(self._covers(kept, term) for kept in out):
+                out = [kept for kept in out if not self._covers(term, kept)] + [term]
+        return out
+
+    @staticmethod
+    def plus(time_, seconds=0.0, letter=None):
+        out = []
+        for base, letters in time_:
+            if letter is not None:
+                letters = {**letters, letter: letters.get(letter, 0) + 1}
+            out.append((base + seconds, letters))
+        return out
+
+    def sound_start(self, index):
+        return [(0.0, {('sound', i): 1 for i in range(index)})]
+
+    def sound_end(self, index):
+        return self.sound_start(index + 1)
+
+    def _named(self, target):
+        if target == timeline.ALL and self.track:
+            return self.sound_end(len(self.track) - 1)
+        if target in self.track:
+            return self.sound_end(self.track.index(target))
+        return self.end(self.names[target])
+
+    def start(self, block):
+        moment = self.ZERO
+        if block.get('with') in self.track:
+            moment = self.sound_start(self.track.index(block['with']))
+        for target in timeline.as_list(block.get('after')):
+            if isinstance(target, str) and (target in self.track or target in self.names or target == timeline.ALL):
+                moment = self.latest(moment, self._named(target))
+        wait = block.get('wait', 0)
+        return self.plus(moment, wait if isinstance(wait, (int, float)) else 0)
+
+    def until(self, block):
+        return self._named(block['until'])
+
+    def end(self, block):
+        key = id(block)
+        if key in self._ends:
+            return self._ends[key]
+        if key in self._open:                   # a loop of `after`: reported on its own
+            return [(0.0, {('block', key): 1})]
+        self._open.add(key)
+        start = self.start(block)
+        args = block.get('args') if isinstance(block.get('args'), dict) else {}
+        own = next((args[k] for k in ('duration', 'audio_data') if isinstance(args.get(k), (int, float))), None)
+        target = block.get('until')
+        if isinstance(target, str) and self.track and (target in self.track or target == timeline.ALL):
+            end = self.latest(start, self.until(block))
+        elif 'sound' not in block and own is not None:
+            end = self.plus(start, own)
+        else:
+            if 'sound' in block and isinstance(block['sound'], str):
+                self.bounds[('block', key)] = self.lengths(block['sound']) or (0.0, math.inf)
+            end = self.plus(start, letter=('block', key))
+        self._open.discard(key)
+        self._ends[key] = end
+        return end
 
 
 class SequencePlayer:
@@ -29,6 +130,17 @@ class SequencePlayer:
             source = getattr(activator, 'name', None) or sequence_name
             activator.start(lambda sn=sequence_name, src=source: self._triggered(sn, src))
             self.activators.append(activator)
+        self._warn_of_overlaps()
+
+    def _warn_of_overlaps(self):
+        """Sounds added or changed since a sequence was saved can make its blocks overlap. It still runs, each
+        block waiting for its lane, so say so rather than refuse to start."""
+        lengths = getattr(self.audio, 'lengths', None)
+        if lengths is None:
+            return
+        for name, sequence in self._sequences.items():
+            for where, message in self.problems(sequence, lengths):
+                print(f"Warning: sequence '{name}', block {where}: {message}")
 
     @property
     def running(self):
@@ -121,9 +233,12 @@ class SequencePlayer:
             where = f"Block {label}: " if label.isdigit() else "The sounds: " if label else ""
             raise ValueError(where + message)
 
-    def problems(self, sequence):
+    def problems(self, sequence, lengths=None):
         """[(where, message)] for everything wrong: where is a block's number from 1, "sounds", or "" for the
-        sequence as a whole. One message for each place."""
+        sequence as a whole. One message for each place.
+
+        lengths(ref) gives (shortest, longest) seconds of a sound, or None if not known. Without it, as when the
+        machine starts or a sequence is played, blocks that could overlap are not looked for."""
         try:
             sequence = timeline.load(sequence)
         except ValueError as error:
@@ -161,6 +276,42 @@ class SequencePlayer:
         for number, block in enumerate(blocks, 1):
             if isinstance(block, dict) and self._waits_for_itself(block, names):
                 found.append((str(number), "it is 'after' a block that is, in the end, after this one"))
+        if lengths is None:
+            return found
+        refs = timeline.as_list(sequence.get('sounds')) if track else []
+        times = _Times(blocks, track, names, refs, lengths)
+        return found + self._overlaps(blocks, times, {where for where, _ in found})
+
+    def _overlaps(self, blocks, times, bad):
+        """[(where, message)] for blocks that could be running at the same time as another in their lane. A block
+        is clear of another only if it starts after it however long the sounds and actions turn out to take."""
+        track = times.track
+        found, lanes = [], {}
+        for number, block in enumerate(blocks, 1):
+            if str(number) in bad or not isinstance(block, dict):
+                continue
+            start, end = times.start(block), times.end(block)
+            if 'until' in block and times.before(times.until(block), start):
+                found.append((str(number), f"its 'until' sound ({block['until']}) is over before the block starts"))
+                continue
+            if 'sound' in block:
+                lane = timeline.ALL
+                if track and not times.before(times.sound_end(len(track) - 1), start):
+                    found.append((str(number), "it could overlap the sounds: start it when all the sounds end, "
+                                  "or later"))
+                    continue
+            else:
+                component = self.components[block['component']]
+                lane = (block['component'], timeline.lane_of(component, block['action']))
+            others = lanes.setdefault(lane, [])
+            for other, other_start, other_end in others:
+                if not (times.before(other_end, start) or times.before(end, other_start)):
+                    until = times.longest(other_end)
+                    until = f", which can run until {until:.1f} s" if math.isfinite(until) else ""
+                    found.append((str(number), f"it could overlap block {other} in the same lane{until}: start it "
+                                  "after that block ends"))
+                    break
+            others.append((number, start, end))
         return found
 
     def _check_track(self, value):
@@ -196,9 +347,9 @@ class SequencePlayer:
         if not isinstance(args, dict):
             raise ValueError(f"'args' must be a map of names to values, got {args!r}")
         self._check_arguments(f"{component_name}.{block['action']}", getattr(component, block['action']), args,
-                              'during' in block)
-        if 'during' in block:
-            self._check_during(block, track)
+                              'until' in block)
+        if 'until' in block:
+            self._check_until(block, track)
 
     def _check_start(self, block, track, names):
         wait = block.get('wait', 0)
@@ -219,19 +370,10 @@ class SequencePlayer:
                     raise ValueError(f"'after' names a sound, 'sounds' or a block's name, and '{target}' is none of them")
 
     @staticmethod
-    def _during_banks(block, track):
-        return track if block['during'] == timeline.ALL else timeline.as_list(block['during'])
-
-    def _check_during(self, block, track):
-        if any(key in block for key in timeline.START_KEYS):
-            raise ValueError("a block with 'during' starts with its sounds, so it takes no 'with', 'after' or 'wait'")
-        banks = self._during_banks(block, track)
-        if not banks or not track or any(bank not in track for bank in banks):
-            raise ValueError(f"'during' names sounds in 'sounds', got {block['during']!r}")
-        first = track.index(banks[0])
-        if [track.index(bank) for bank in banks] != list(range(first, first + len(banks))):
-            raise ValueError("'during' must be sounds that play one after another, in order; use another block "
-                             "for a later one")
+    def _check_until(block, track):
+        target = block['until']
+        if not track or not (target == timeline.ALL or isinstance(target, str) and target in track):
+            raise ValueError(f"'until' names a sound in 'sounds', or 'sounds' for all of them, got {target!r}")
 
     @staticmethod
     def _waits_for_itself(block, names):
@@ -252,9 +394,9 @@ class SequencePlayer:
         """The names in 'args' are ones the action takes, and the ones it cannot do without are given."""
         for value in args.values():
             if timeline.has_reference(value):
-                raise ValueError(f"'{value}': there are no $results; use 'during', 'with' or 'after'")
-        if 'during' in args:
-            raise ValueError("'during' belongs to the block, beside 'action', not in its args")
+                raise ValueError(f"'{value}': there are no $results; use 'until', 'with' or 'after'")
+        if 'until' in args:
+            raise ValueError("'until' belongs to the block, beside 'action', not in its args")
         try:
             parameters = inspect.signature(method).parameters
         except (TypeError, ValueError):         # something that cannot be inspected: find out when it runs
@@ -265,16 +407,17 @@ class SequencePlayer:
         unknown = [key for key in args if key not in named]
         if unknown and not takes_any:
             raise ValueError(f"{name} has no argument '{unknown[0]}'. It takes: {', '.join(named) or 'no arguments'}")
-        if follows and 'audio_data' not in named and not takes_any:
-            raise ValueError(f"{name} cannot follow the sounds, so it takes no 'during'")
+        lengths = {'audio_data', 'duration'} & set(named)
+        if follows and not lengths and not takes_any:
+            raise ValueError(f"{name} takes as long as it takes, so it has no 'until'")
         if follows and ('audio_data' in args or 'duration' in args):
-            raise ValueError(f"{name} lasts as long as its 'during' sounds, so it takes no audio_data or duration")
-        given = set(args) | ({'audio_data'} if follows else set())
+            raise ValueError(f"{name} runs until its 'until' sound ends, so it takes no audio_data or duration")
+        given = set(args) | (lengths or {'audio_data'} if follows else set())
         missing = [key for key, p in named.items() if p.default is p.empty and key not in given]
         if missing:
             raise ValueError(f"{name} needs '{missing[0]}' in its args")
         if {'audio_data', 'duration'} <= set(named) and not given & {'audio_data', 'duration'}:
-            raise ValueError(f"{name} needs to know how long: give the block 'during', or 'duration' in its args")
+            raise ValueError(f"{name} needs to know how long: give the block 'until', or 'duration' in its args")
 
     # ----- running -----
 
@@ -291,12 +434,28 @@ class SequencePlayer:
         errors = []
         states = [{"done": threading.Event(), "ok": False, "at": began} for _ in blocks]
         by_name = {block['name']: states[i] for i, block in enumerate(blocks) if 'name' in block}
+        lanes = [None if 'sound' in b else (b['component'], timeline.lane_of(self.components[b['component']], b['action']))
+                 for b in blocks]
+        locks = {lane: threading.Lock() for lane in lanes if lane is not None}
 
         def run(number, block, state):
             try:
-                if self._wait_for_start(block, track, played, began, by_name):
-                    self._run_block(number, block, track, played)
+                moment = self._wait_for_start(block, track, played, began, by_name)
+                lock = locks.get(lanes[number - 1])
+                if moment is not None and lock is not None and not lock.acquire(blocking=False):
+                    print(f"  Block {number} waits: its lane is still busy.")
+                    lock.acquire()          # what holds it ends early if the sequence is stopped
+                    moment = None if self._interrupt.is_set() else time.monotonic()
+                    if moment is None:
+                        lock.release()
+                if moment is None:
+                    return
+                try:
+                    self._run_block(number, block, track, played, moment - began)
                     state["ok"] = not self._interrupt.is_set()
+                finally:
+                    if lock is not None:
+                        lock.release()
             except Exception as error:      # the other blocks must not be left running unseen
                 print(f"  Block {number} failed: {type(error).__name__}: {error}")
                 errors.append(error)
@@ -316,7 +475,8 @@ class SequencePlayer:
             self._interrupt.wait(max(0.0, began + float(played) - time.monotonic()))
 
     def _wait_for_start(self, block, track, played, began, by_name):
-        """Wait until it is the block's turn. False if it should not run: stopped, or what it follows failed."""
+        """Wait until it is the block's turn, and return the moment it was due. None if it should not run: stopped,
+        or what it follows failed."""
         def sound_time(table, bank):
             times = getattr(played, table, {})
             if bank not in times:
@@ -324,9 +484,7 @@ class SequencePlayer:
             return began + times[bank]
 
         moment = began
-        if 'during' in block:
-            moment = began + self._window(played, self._during_banks(block, track))[0]
-        elif 'with' in block:
+        if 'with' in block:
             moment = sound_time('starts', block['with'])
         for target in timeline.as_list(block.get('after')):
             if target == timeline.ALL:
@@ -337,16 +495,17 @@ class SequencePlayer:
                 state = by_name[target]
                 while not state["done"].wait(0.05):
                     if self._interrupt.is_set():
-                        return False
+                        return None
                 if not state["ok"]:
-                    return False
+                    return None
                 moment = max(moment, state["at"])
-        remaining = moment + block.get('wait', 0) - time.monotonic()
+        moment += block.get('wait', 0)
+        remaining = moment - time.monotonic()
         if remaining > 0 and self._interrupt.wait(remaining):
-            return False
-        return not self._interrupt.is_set()
+            return None
+        return None if self._interrupt.is_set() else moment
 
-    def _run_block(self, number, block, track, played):
+    def _run_block(self, number, block, track, played, offset):
         if 'sound' in block:
             from audio.audio_player import split_ref
             print(f"  Block {number}: sound {block['sound']}")
@@ -356,34 +515,35 @@ class SequencePlayer:
         component_name, action_name = block['component'], block['action']
         args = dict(block.get('args', {}))
         print(f"  Block {number}: {component_name}.{action_name}({args if args else ''})"
-              + (f" during {', '.join(self._during_banks(block, track))}" if 'during' in block else ""))
-        if 'during' in block:
-            args['audio_data'] = self._stretch(played, self._during_banks(block, track))
-        getattr(self._get_component(component_name), action_name)(**args)
+              + (f" until the end of {block['until']}" if 'until' in block else ""))
+        action = getattr(self._get_component(component_name), action_name)
+        if 'until' in block:
+            target = block['until']
+            if target != timeline.ALL and target not in played.ends:
+                raise ValueError(f"the sound '{target}' did not play, so nothing can be timed by it")
+            end = float(played) if target == timeline.ALL else played.ends[target]
+            if end <= offset:
+                print(f"  Block {number}: {target} is already over, so there is nothing to do.")
+                return
+            stretch = self._stretch(played, offset, end)
+            parameters = inspect.signature(action).parameters
+            args['duration' if 'duration' in parameters and 'audio_data' not in parameters else 'audio_data'] = stretch
+        action(**args)
 
     @staticmethod
-    def _window(played, banks):
-        """(start, end) seconds, within the sounds, of the stretch these banks play."""
-        starts = [played.starts[b] for b in banks if b in played.starts]
-        ends = [played.ends[b] for b in banks if b in played.ends]
-        if not starts or not ends:
-            raise ValueError(f"none of the sounds {', '.join(banks)} played")
-        return min(starts), max(ends)
-
-    @classmethod
-    def _stretch(cls, played, banks):
+    def _stretch(played, start, end):
         """The sound result for just that stretch of the sounds, timed from its own start."""
         from audio.audio_player import PlayedSequence
         from audio.envelope import MouthTrack, STEP
-        start, end = cls._window(played, banks)
         mouth = played.mouth
         if mouth is not None:
             step = getattr(mouth, 'step', STEP)
             part = MouthTrack(mouth[round(start / step):round(end / step)])
             part.step = step
             mouth = part
-        spans = [(bank, a - start, b - start) for bank, a, b in played.spans if a >= start - 1e-9 and b <= end + 1e-9]
-        starts = {bank: at - start for bank, at in played.starts.items() if start - 1e-9 <= at < end}
+        spans = [(bank, max(a, start) - start, min(b, end) - start)
+                 for bank, a, b in played.spans if min(b, end) - max(a, start) > 1e-9]
+        starts = {bank: at - start for bank, at in played.starts.items() if start - 1e-6 <= at < end}
         return PlayedSequence(end - start, starts, mouth, spans)
 
     def _get_sequence(self, sequence_name):

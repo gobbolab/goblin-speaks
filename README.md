@@ -21,9 +21,12 @@ sequences:
   fortune:
     sounds: [pre_fortune, fortune, post_fortune]
     blocks:
-      - component: goblin_body            # moves for as long as the sounds play
-        action: animate
-        during: sounds
+      - component: goblin_body            # the mouth and the arm move for as long as the sounds play
+        action: lip_sync
+        until: sounds
+      - component: goblin_body
+        action: move_arm
+        until: sounds
       - component: card_dispenser         # starts as the post_fortune sound begins
         action: dispense
         with: post_fortune

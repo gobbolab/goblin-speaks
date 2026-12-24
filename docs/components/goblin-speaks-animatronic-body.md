@@ -213,8 +213,6 @@ Start with `mouth_open_angle: 120` and raise it only if you want a wider mouth. 
 
 ## Software Implementation
 
-The body is powered by the `GSBody` software component. The `animate` action runs the mouth (and the arm servo, on channel 0 by default) for the number of seconds you give it, which a sequence normally takes from the length of the audio clip.
-
-The mouth and arm can also be driven separately: `lip_sync` moves only the mouth, `move_arm` only the arm (it stays wherever it stopped), and `reset_arm` moves the arm smoothly back to its start angle. For example, move the arm during one sound, then reset it for the next.
+The body is powered by the `GSBody` software component. The mouth and the arm (on channel 0 by default) are driven separately: `lip_sync` moves the mouth, `move_arm` sweeps the arm (it stays wherever it stopped), and `reset_arm` moves the arm smoothly back to its start angle. Each runs for a number of seconds or until a sound ends. For example, move the arm until one sound ends, then reset it.
 
 [Read more about sequences and the body's actions](../software/configuration.md)

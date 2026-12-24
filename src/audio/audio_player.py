@@ -124,6 +124,16 @@ class AudioPlayer:
         return PlayedSequence(duration, {bank_name: 0.0},
                               envelope.lay_out([(0.0, bank.mouth_levels(sound))], duration))
 
+    def lengths(self, ref: str):
+        """(shortest, longest) seconds of the sound a ref like 'bank' or 'bank/file' could play, or None."""
+        bank_name, file_name = split_ref(ref)
+        bank = self._banks.get(bank_name)
+        if bank is None:
+            return None
+        sounds = [bank.get_sound_by_name(file_name)] if file_name else [sound for _, _, sound in bank.files]
+        seconds = [sound.get_length() for sound in sounds if sound is not None]
+        return (min(seconds), max(seconds)) if seconds else None
+
     def stop(self):
         """Silence everything that is playing, and end a sequence of sounds that is part way through."""
         self._stopped.set()

@@ -68,10 +68,10 @@ class Setup:
             file = self._file()
             if expected is not None and expected != file.stamp:
                 raise WebError("The config file changed since this page read it. Reload the page first.", 409)
-            before = config_check.check_data(plain(file.data))
+            before = config_check.check_data(plain(file.data), self.c.sound_lengths())
             mutate(file, plain(file.data))
             file.dirty = True
-            after = config_check.check_data(plain(file.data))
+            after = config_check.check_data(plain(file.data), self.c.sound_lengths())
             new = [f for f in config_check.errors_in(after) if f not in before]
             if new:
                 raise WebError("That would leave the config with a problem: " + "; ".join(str(f.message) for f in new[:3]),
@@ -222,7 +222,7 @@ class Setup:
         sequence = self._sequence(sequence)
         data = plain(self._file().data)
         try:
-            problems = config_check.check_sequence(data, sequence)
+            problems = config_check.check_sequence(data, sequence, self.c.sound_lengths())
         except ImportError as error:
             raise WebError(f"The component code could not be loaded ({error}).", 500)
         return {"findings": [{"block": where, "level": level, "text": text} for where, level, text in problems]}

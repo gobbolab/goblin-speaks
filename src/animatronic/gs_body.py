@@ -1,6 +1,5 @@
 from .base import Animatronic
 from adafruit_servokit import ServoKit
-from audio import envelope
 from settings import load_settings
 import contextlib
 import threading
@@ -43,7 +42,7 @@ LIMITS = {
 
 
 class GSBody(Animatronic):
-    # the lanes the web timeline draws for this body, and the actions in each; others share a lane named for the body
+    # what the body can do at once: the web timeline draws these lanes, and blocks in one lane may not overlap
     LANES = {"Mouth": ["lip_sync"], "Arm": ["move_arm", "reset_arm"]}
 
     @classmethod
@@ -85,121 +84,34 @@ class GSBody(Animatronic):
     def config_limits(self):
         return LIMITS
 
-    def animate(self, audio_data: float = None, duration: float = None):
+    def lip_sync(self, audio_data: float = None, duration: float = None):
         """
-        Move the mouth and arm for as long as the audio lasts. audio_data is the result of a sound step,
-        or a number of seconds. `duration` is the old name for the same thing and still works.
-        The same as lip_sync and move_arm together; the arm ends at its start angle.
-        """
-        audio_data = self._audio_of(audio_data, duration)
-        duration = self.seconds_of(audio_data)
-        mouth = getattr(audio_data, 'mouth', None)      # the sound step's lip-sync track, if it has one
-        mode = "lip-syncing" if mouth else "flapping the mouth"
-        print(f"Animating GS body for {duration:.1f} seconds, {mode}...")
-
-        talk_thread = threading.Thread(
-            target=self._lip_sync if mouth else self._animate_mouth,
-            args=(duration, mouth) if mouth else (duration,),
-            daemon=True
-        )
-
-        arm_thread = threading.Thread(
-            target=self._animate_arm,
-            args=(duration,),
-            daemon=True
-        )
-        
-        talk_thread.start()
-        arm_thread.start()
-            
-        talk_thread.join()
-        arm_thread.join()
-        
-        print("Animation complete!")
-
-    def lip_sync(self, audio_data: float = None, duration: float = None, during: list = None):
-        """
-        Move only the mouth for as long as the audio lasts, with the words when the audio has a mouth track
-        and flapping when it has none. audio_data is the result of a sound step, or a number of seconds.
-        during: only while these sound banks play (a bank name or a list of them); the mouth rests between them.
+        Move only the mouth: with the words of a sound that has a mouth track, flapping otherwise.
+        audio_data is the result of a sound, or a number of seconds.
         The mouth ends closed.
         """
         audio_data = self._audio_of(audio_data, duration)
         seconds = self.seconds_of(audio_data)
-        mouth = getattr(audio_data, 'mouth', None)
-        windows = self._windows(audio_data, during)
-        if windows is None:
-            print(f"Mouth {'lip-syncing' if mouth else 'flapping'} for {seconds:.1f} seconds...")
-            if mouth:
-                self._lip_sync(seconds, mouth)
-            else:
-                self._animate_mouth(seconds)
-            return
-        print(f"Mouth {'lip-syncing' if mouth else 'flapping'} during {self._banks_text(during)}...")
+        mouth = getattr(audio_data, 'mouth', None)      # the sound's lip-sync track, if it has one
+        print(f"Mouth {'lip-syncing' if mouth else 'flapping'} for {seconds:.1f} seconds...")
         if mouth:
-            masked = envelope.MouthTrack(mouth)            # silent outside the windows
-            step = getattr(mouth, 'step', 0.05)
-            for index in range(len(masked)):
-                at = index * step
-                if not any(start <= at < end for start, end in windows):
-                    masked[index] = 0.0
-            masked.step = step
-            self._lip_sync(seconds, masked)
+            self._lip_sync(seconds, mouth)
         else:
-            self._run_windows(windows, lambda length: self._animate_mouth(length))
+            self._animate_mouth(seconds)
 
-    def move_arm(self, audio_data: float = None, duration: float = None, during: list = None):
+    def move_arm(self, audio_data: float = None, duration: float = None):
         """
-        Move only the arm, sweeping back and forth for as long as the audio lasts. audio_data is the result of
-        a sound step, or a number of seconds. during: only while these sound banks play (a bank name or a list
-        of them). The arm stays wherever the sweep stopped: use reset_arm to bring it back to its start angle.
+        Sweep the arm back and forth. It stays wherever it stopped: use reset_arm to bring it back.
+        audio_data is the result of a sound, or a number of seconds.
         """
-        audio_data = self._audio_of(audio_data, duration)
-        seconds = self.seconds_of(audio_data)
-        windows = self._windows(audio_data, during)
-        if windows is None:
-            print(f"Arm moving for {seconds:.1f} seconds...")
-            self._animate_arm(seconds, False)
-            return
-        print(f"Arm moving during {self._banks_text(during)}...")
-        self._run_windows(windows, lambda length: (self._arm_home(), self._animate_arm(length, False)))
+        seconds = self.seconds_of(self._audio_of(audio_data, duration))
+        print(f"Arm moving for {seconds:.1f} seconds...")
+        self._animate_arm(seconds, False)
 
     def reset_arm(self):
         """Move the arm back to its start angle, smoothly, from wherever it is."""
         print(f"Arm returning to its start angle ({self.arm_start}°).")
         self._arm_home()
-
-    @staticmethod
-    def _banks_text(during):
-        return ", ".join([during] if isinstance(during, str) else [str(bank) for bank in during])
-
-    @staticmethod
-    def _windows(audio_data, during):
-        """[(start, end)] of the named banks within the audio, merged where they touch; None if during is not given."""
-        if during is None or during == []:
-            return None
-        banks = [during] if isinstance(during, str) else list(during)
-        spans = getattr(audio_data, 'spans', None)
-        if spans is None:
-            raise ValueError("'during' needs the result of a sound step as audio_data, so it can tell where each bank plays")
-        windows = []
-        for bank, start, end in spans:
-            if bank in banks:
-                if windows and abs(windows[-1][1] - start) < 1e-6:
-                    windows[-1] = (windows[-1][0], end)
-                else:
-                    windows.append((start, end))
-        if not windows:
-            raise ValueError(f"the sound step did not play {GSBody._banks_text(banks)}")
-        return windows
-
-    @staticmethod
-    def _run_windows(windows, run):
-        """Call run(length) for each window, at the window's start (measured from now)."""
-        began = time.monotonic()
-        for start, end in windows:
-            time.sleep(max(0.0, began + start - time.monotonic()))
-            run(max(0.0, end - start))
 
     @staticmethod
     def _audio_of(audio_data, duration):
@@ -316,7 +228,7 @@ class GSBody(Animatronic):
             return
         if audio_data.mouth is None:
             print("This sound has no mouth track (is audio_player.mouth_tracks off?); the mouth will flap.")
-        self.animate(audio_data)
+        self.lip_sync(audio_data)
 
     def test(self):
         """

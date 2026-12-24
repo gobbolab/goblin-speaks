@@ -799,7 +799,7 @@ sequences:
   fortune:
     sounds: [greet, fortune]
     blocks:
-      - {component: body, action: animate, during: [greet, fortune]}
+      - {component: body, action: lip_sync, until: fortune}
       - {component: dealer, action: dispense, with: fortune}
   hello:
     sounds: [greet]
@@ -821,8 +821,9 @@ def test_the_catalog_describes_classes_settings_and_actions(setup):
     dispense = next(a for a in dealer["actions"] if a["name"] == "dispense")
     assert dispense["args"] == [{"name": "count", "type": "int", "required": False, "default": 1}] and dispense["doc"]
     body = next(c for c in kinds["animatronic"] if c["class"] == "gs_body")
-    animate = next(a for a in body["actions"] if a["name"] == "animate")
-    assert [a["name"] for a in animate["args"]] == ["audio_data", "duration"] and animate["doc"]
+    lip_sync = next(a for a in body["actions"] if a["name"] == "lip_sync")
+    assert [a["name"] for a in lip_sync["args"]] == ["audio_data", "duration"] and lip_sync["doc"]
+    assert "animate" not in [a["name"] for a in body["actions"]]
     assert not {"test", "status", "shutdown", "config_fields"} & {a["name"] for a in dealer["actions"]}
     assert body["lanes"] == [{"name": "Mouth", "actions": ["lip_sync"]}, {"name": "Arm", "actions": ["move_arm", "reset_arm"]}]
     assert dealer["lanes"] == []
@@ -875,7 +876,7 @@ def test_remove_and_rename_a_component(setup, machine):
     assert "card_dealer" in text and "component: card_dealer" in text and "component: dealer" not in text
     assert text.index("card_dealer") < text.index("body:")                  # keeps its place
     config.Config._instance = None
-    machine["path"].write_text(machine["path"].read_text().replace("component: card_dealer, action: dispense, with: fortune", "component: body, action: animate, args: {duration: 1}"))
+    machine["path"].write_text(machine["path"].read_text().replace("component: card_dealer, action: dispense, with: fortune", "component: body, action: move_arm, args: {duration: 1}"))
     assert call(setup, "POST", "/api/components/delete", {"name": "card_dealer"})[0] == 200
     assert "card_dealer" not in machine["path"].read_text()
     assert call(setup, "POST", "/api/components/delete", {"name": "nope"})[0] == 404
@@ -899,7 +900,7 @@ def test_activators(setup, machine):
 def test_checking_a_sequence_names_every_bad_block(setup):
     sequence = {"sounds": ["greet", "nope"],
                 "blocks": [{"component": "ghost", "action": "dispense"},
-                           {"component": "body", "action": "animate", "args": {"audio_dat": 1}},
+                           {"component": "body", "action": "lip_sync", "args": {"audio_dat": 1}},
                            {"component": "dealer", "action": "dispense", "after": "zzz"},
                            {"component": "dealer", "action": "dispense", "with": "greet"}]}
     found = call(setup, "POST", "/api/sequences/check", {"sequence": sequence})[1]["findings"]
@@ -907,7 +908,7 @@ def test_checking_a_sequence_names_every_bad_block(setup):
     assert "no sound bank 'nope'" in by_block["sounds"] and "unknown component" in by_block["1"]
     assert "audio_dat" in by_block["2"] and "'zzz'" in by_block["3"]
     assert "4" not in by_block
-    good = {"sounds": ["greet"], "blocks": [{"component": "body", "action": "animate", "during": "sounds"}]}
+    good = {"sounds": ["greet"], "blocks": [{"component": "body", "action": "lip_sync", "until": "sounds"}]}
     assert call(setup, "POST", "/api/sequences/check", {"sequence": good})[1]["findings"] == []
     assert call(setup, "POST", "/api/sequences/check", {"sequence": "no"})[0] == 400
 

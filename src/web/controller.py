@@ -8,6 +8,7 @@ import time
 
 import config as config_module
 from config_check import check_data, errors_in
+from sequence.player import unknown_lengths
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError, check_type, fingerprint, save_text, show_value
 from settings import bad_limit
 from test_actions import (SOUNDS, config_prefix, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
@@ -63,6 +64,10 @@ class Controller:
     @property
     def player(self):
         return self._get_player()
+
+    def sound_lengths(self):
+        """(shortest, longest) seconds for a sound ref, from the sounds the machine has loaded."""
+        return getattr(getattr(self.player, "audio", None), "lengths", None) or unknown_lengths
 
     @property
     def entries(self):
@@ -270,7 +275,7 @@ class Controller:
             data = yaml.safe_load(text)
         except yaml.YAMLError as error:
             return {"ok": False, "findings": [{"level": "error", "text": f"Not valid YAML: {error}"}]}
-        findings = check_data(data) if data is not None else []
+        findings = check_data(data, self.sound_lengths()) if data is not None else []
         return {"ok": not errors_in(findings), "findings": [{"level": f.level, "text": str(f)} for f in findings]}
 
     def save_config_text(self, text, stamp=None):

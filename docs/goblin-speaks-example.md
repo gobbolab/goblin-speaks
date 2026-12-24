@@ -44,7 +44,8 @@ sequences:
   fortune:
     sounds: [pre_fortune, fortune, post_fortune]
     blocks:
-      - {component: goblin_body, action: animate, during: sounds}
+      - {component: goblin_body, action: lip_sync, until: sounds}
+      - {component: goblin_body, action: move_arm, until: sounds}
       - {component: card_dispenser, action: dispense, after: sounds}
 ```
 
@@ -73,5 +74,5 @@ See the [Configuration](software/configuration.md) page for the full set of comp
 The `fortune` sequence is a timeline:
 
 1. `sounds` plays one sound from each of `pre_fortune`, `fortune`, and `post_fortune`, one after another.
-2. `goblin_body.animate` moves the body `during` those sounds, so the goblin's mouth and arm move for exactly as long as it's speaking.
+2. `goblin_body.lip_sync` and `goblin_body.move_arm` run `until` the sounds end, so the goblin's mouth and arm move for exactly as long as it's speaking.
 3. `card_dispenser.dispense` starts `after` the sounds, and pushes out a single fortune card once the show finishes.

@@ -23,6 +23,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def _private_data_folders(tmp_path, monkeypatch):
     """A test run never touches the machine's real data, backup or cache folders."""
+    monkeypatch.setattr("config.CONFIG_PATH", tmp_path / "_etc" / "config.yml")    # a missing one is created
     monkeypatch.setenv("GOBLIN_DATA_DIR", str(tmp_path / "_data"))
     monkeypatch.setenv("GOBLIN_BACKUP_DIR", str(tmp_path / "_backups"))
     monkeypatch.setenv("GOBLIN_CACHE_DIR", str(tmp_path / "_cache"))

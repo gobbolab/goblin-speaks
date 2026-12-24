@@ -6,7 +6,7 @@ description: How to configure components and play sequences for a Goblin Speaks 
 
 # Configuration
 
-The Goblin Speaks machine is configured through a single YAML file located at `/etc/goblin-speaks/config.yml`. If the file exists but is not valid YAML, the machine and the menu refuse to start and name the file and the problem, rather than starting with nothing configured. The config file wires together an audio player, hardware components, activators that trigger sequences, and the sequences themselves.
+The Goblin Speaks machine is configured through a single YAML file located at `/etc/goblin-speaks/config.yml`. If there is no file, an empty one is created, with nothing set up; the machine then runs so that you can add things from the web page. If the file exists but is not valid YAML, the machine and the menu refuse to start and name the file and the problem, rather than starting with nothing configured. The config file wires together an audio player, hardware components, activators that trigger sequences, and the sequences themselves.
 
 ## Config version and checking
 
@@ -165,9 +165,12 @@ sequences:
   fortune:
     sounds: [pre_fortune, fortune, post_fortune]
     blocks:
-      - component: goblin_body            # moves for as long as the sounds play
-        action: animate
-        during: sounds
+      - component: goblin_body            # the mouth and the arm move for as long as the sounds play
+        action: lip_sync
+        until: sounds
+      - component: goblin_body
+        action: move_arm
+        until: sounds
       - component: card_dispenser         # starts as the post_fortune sound begins
         action: dispense
         with: post_fortune
@@ -190,7 +193,7 @@ Only one sequence runs at a time, because they share the motors, servos and spea
 |-------|-------------|
 | `component`, `action` | What to do: a component declared in `components`, and one of its [actions](#available-actions). |
 | `args` | A map of arguments for the action. |
-| `sound` | Instead of `component` and `action`: one more sound (`bank` or `bank/file`), which may overlap the others. |
+| `sound` | Instead of `component` and `action`: one more sound (`bank` or `bank/file`), after the others have ended. |
 | `name` | A name, so another block can start `after` this one. |
 
 ### When a block starts
@@ -204,11 +207,30 @@ A block starts at once unless it says otherwise.
 | `after: pre_fortune` | when that sound is over. |
 | `after: sounds` | when all the sounds are over. |
 | `after: deal` | when the block named `deal` is done. A list, such as `[deal, sounds]`, waits for all of them. |
-| `during: [pre_fortune, fortune]` | with the first of those sounds. The action lasts as long as they do: it is given that stretch as its `audio_data`. `during: sounds` is all of them. |
 
-`wait` can be added to `with` or `after`, as that many seconds more. `during` takes none of the others, its sounds must be ones that play one after another, and the action must take `audio_data`.
+`wait` can be added to `with` or `after`, as that many seconds more.
 
-Every block is checked before anything moves. A block that fails does not stop the others, but whatever is `after` it does not run; the error is reported once the rest are done. Only let blocks overlap if they use different hardware. In messages and the log, blocks are numbered in the order they are listed.
+### How long a block runs
+
+An action that takes `audio_data` or `duration` runs for a number of seconds, given as `duration` in its `args`, or until a sound ends:
+
+| Field | The block runs |
+|-------|----------------|
+| `args: {duration: 3}` | for 3 seconds. |
+| `until: fortune` | until that sound in `sounds` is over. The action is given that stretch of the sounds as its `audio_data`. |
+| `until: sounds` | until the last sound is over. |
+
+`until` goes with any way of starting, and takes the place of `duration`. A sound that is over before the block starts is an error.
+
+### Lanes: one thing at a time
+
+Each component does one thing at a time, except where it has parts that move separately: the `gs_body` has a mouth lane (`lip_sync`) and an arm lane (`move_arm`, `reset_arm`). All the sounds are one lane. Blocks in the same lane must not be able to overlap, or the sequence is not valid.
+
+Which sound a bank plays and how long a dispense takes are only known as it runs, so a block has to be clear of the others in its lane however that turns out. Sounds are measured: a block may start at a number of seconds that is past the longest the sounds before it can add up to (and `with` a sound, if the shortest of those before it are long enough). An action with no set length, such as `dispense` or `reset_arm`, can only be followed by starting `after` it (by its `name`). A sound that is not part of `sounds` has to be clear of all of those.
+
+Overlaps are checked by the web page, which will not save them. `goblin-speaks check` does not load the sounds and so does not look for them. If sounds added later are long enough to make blocks overlap, the machine still starts, warns in its log, and the later block waits for its lane to be free.
+
+Every block is checked before anything moves. A block that fails does not stop the others, but whatever is `after` it does not run; the error is reported once the rest are done. In messages and the log, blocks are numbered in the order they are listed.
 
 ### Available Actions
 
@@ -218,9 +240,8 @@ Each component type exposes different actions you can call from a sequence:
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `animate` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Run `lip_sync` and `move_arm` together for as long as the audio lasts; the arm ends at its start angle. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. |
-| `lip_sync` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Move only the mouth for as long as the audio lasts: with the words when the audio has a mouth track, flapping otherwise. The mouth ends closed. |
-| `move_arm` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Move only the arm, sweeping back and forth for as long as the audio lasts. It stays wherever the sweep stopped; follow it with `reset_arm`. |
+| `lip_sync` | `audio_data` (from the block's `until`), or `duration` in seconds | — | Move only the mouth: with the words when it runs `until` a sound that has a mouth track ([lip-sync](audio-player.md#lip-sync)), flapping otherwise. The mouth ends closed. |
+| `move_arm` | `audio_data` (from the block's `until`), or `duration` in seconds | — | Move only the arm, sweeping back and forth for as long as the audio lasts. It stays wherever the sweep stopped; follow it with `reset_arm`. |
 | `reset_arm` | — | — | Move the arm smoothly back to its start angle (`arm_start`), from wherever it is. |
 
 **Dispenser**
@@ -254,6 +275,7 @@ sequences:
   fortune:
     sounds: [pre_fortune, fortune, post_fortune]
     blocks:
-      - {component: goblin_body, action: animate, during: sounds}
+      - {component: goblin_body, action: lip_sync, until: sounds}
+      - {component: goblin_body, action: move_arm, until: sounds}
       - {component: card_dispenser, action: dispense, after: sounds}
 ```

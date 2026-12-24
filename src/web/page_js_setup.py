@@ -101,7 +101,7 @@ function componentButtons(name) {
 
 // ---------- the sequence editor ----------
 // SEQ.seq is the sequence exactly as the config holds it: {sounds: [...], blocks: [...]}. The timeline edits it in place.
-const SEQ = { name: null, isNew: false, seq: { sounds: [], blocks: [] }, saved: "", findings: [], raw: null, timer: 0, checkId: 0, stamp: null, setup: null, sounds: { banks: [] }, ui: {} };
+const SEQ = { name: null, isNew: false, seq: { sounds: [], blocks: [] }, saved: "", findings: [], raw: null, ok: null, timer: 0, checkId: 0, stamp: null, setup: null, sounds: { banks: [] }, ui: {} };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 function editable(q) {          // both lists present, so the editor can add to them
   if (!q || typeof q !== "object" || Array.isArray(q)) return null;
@@ -127,8 +127,20 @@ async function runCheck() {
   if (Array.isArray(SEQ.seq)) return;       // not a sequence: the page already says so
   try {
     const res = await api("POST", "sequences/check", { sequence: seqNow() });
-    if (id === SEQ.checkId && snapshot === JSON.stringify(seqNow())) { const before = JSON.stringify(SEQ.findings); SEQ.findings = res.findings; if (before !== JSON.stringify(res.findings)) redraw(); }
+    if (id !== SEQ.checkId || snapshot !== JSON.stringify(seqNow())) return;
+    const clashes = overlaps(res.findings);
+    if (SEQ.ok && clashes.length > SEQ.ok.clashes) { undoEdit(clashes[clashes.length - 1]); return; }
+    SEQ.ok = { seq: JSON.stringify(SEQ.seq), clashes: clashes.length };
+    const before = JSON.stringify(SEQ.findings); SEQ.findings = res.findings; if (before !== JSON.stringify(res.findings)) redraw();
   } catch (e) {}
+}
+const overlaps = (findings) => findings.filter((f) => /could overlap|is over before/.test(f.text));
+function undoEdit(clash) {           // back to before the change that made two blocks in a lane overlap
+  const at = TL.sel && TL.sel.block ? SEQ.seq.blocks.indexOf(TL.sel.block) : -1;
+  SEQ.seq = JSON.parse(SEQ.ok.seq);
+  if (at >= 0) TL.sel = SEQ.seq.blocks[at] ? { block: SEQ.seq.blocks[at] } : null;
+  toast("Not changed. Block " + clash.block + ": " + clash.text, "bad");
+  changed(); redraw();
 }
 function applyFindings() {
   const where = (f) => f.block === "sounds" ? "The sounds: " : f.block ? "Block " + f.block + ": " : "";
@@ -157,7 +169,7 @@ function argRow(block, arg) {
 
 const leave = () => ask("Leave this sequence?", "You have changes that are not saved. They will be discarded.", "Discard", true);
 function startSequence(name, seq) {          // one that is new and not saved yet; then show it
-  Object.assign(SEQ, { name, isNew: true, seq, saved: "", findings: [], raw: null, ui: {} }); TL.sel = null;
+  Object.assign(SEQ, { name, isNew: true, seq, saved: "", findings: [], raw: null, ok: null, ui: {} }); TL.sel = null;
   changed(); go("sequences/" + enc(name)); drawNav();
 }
 async function newSequence() {
@@ -193,7 +205,7 @@ async function sequencesView(arg) {
       const area = h("textarea", { class: "yaml", spellcheck: "false" }); area.value = SEQ.raw.text;
       area.addEventListener("input", () => { SEQ.raw.text = area.value; });
       body.append(...[h("p", { class: "muted small", style: "margin:0 0 8px" }, "The sequence as YAML. Copy it to share it, or paste one here to import it."), area, SEQ.raw.error ? h("div", { class: "bad" }, SEQ.raw.error) : null,
-        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", on: { click: () => guard(async () => { try { SEQ.seq = editable((await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).sequence); SEQ.raw = null; TL.sel = null; changed(); draw(); } catch (e) { SEQ.raw.error = e.message; draw(); } }) } }, "Use this"),
+        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", on: { click: () => guard(async () => { try { SEQ.seq = editable((await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).sequence); SEQ.raw = null; SEQ.ok = null; TL.sel = null; changed(); draw(); } catch (e) { SEQ.raw.error = e.message; draw(); } }) } }, "Use this"),
           h("button", { on: { click: () => { SEQ.raw = null; draw(); } } }, "Back to the timeline"))].filter(Boolean));
     } else if (Array.isArray(SEQ.seq)) {
       body.append(h("p", { class: "bad" }, "This is a list of steps, which is not a valid sequence. Press YAML, rewrite it with “sounds” and “blocks”, and save."));
@@ -236,7 +248,7 @@ async function sequencesView(arg) {
 function loadSeq(name) {
   const stored = SEQ.setup.sequences[name];
   SEQ.name = name; SEQ.isNew = false; TL.sel = null; SEQ.stamp = SEQ.setup.stamp;
-  SEQ.seq = editable(stored) || clone(stored || []); SEQ.saved = JSON.stringify(seqNow()); SEQ.findings = []; SEQ.raw = null;
+  SEQ.seq = editable(stored) || clone(stored || []); SEQ.saved = JSON.stringify(seqNow()); SEQ.findings = []; SEQ.raw = null; SEQ.ok = null;
   clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 50);
 }
 window.addEventListener("beforeunload", (e) => { if (SEQ.name && seqDirty()) { e.preventDefault(); e.returnValue = ""; } });

@@ -114,12 +114,15 @@ def run():
         traceback.print_exc()
         print("Goblin Speaks crashed while starting.")
         sys.exit(EXIT_CRASH)
-    if not player.activators:
-        print("No activators configured. Shutting down...")
+    web = _start_web()
+    if player.activators:
+        print("Ready. Waiting for activation...")
+    elif web is not None:
+        print("No activators configured yet. Add one from the web page.")
+    else:
+        print("No activators configured, and no web page to add one. Shutting down...")
         player.shutdown()
         sys.exit(1)
-    print("Ready. Waiting for activation...")
-    web = _start_web()
     try:
         _wait_forever()
     except (KeyboardInterrupt, SystemExit):

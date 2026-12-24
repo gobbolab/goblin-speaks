@@ -68,7 +68,7 @@ Each plugin file must contain a class that:
 |---------------|-----------|-----------------|
 | Dispenser | `Dispenser` | `_dispense_one()` |
 | Activator | `Activator` | `start(callback)`, `shutdown()` |
-| Animatronic | `Animatronic` | `animate(audio_data)`, `test()`; optional extras such as `lip_sync(audio_data)`, `move_arm(audio_data)` and `reset_arm()` show up as sequence actions |
+| Animatronic | `Animatronic` | `test()`; its other public methods, such as `lip_sync(audio_data)`, `move_arm(audio_data)` and `reset_arm()`, are sequence actions. A class with parts that move separately lists them in `LANES`, such as `{"Mouth": ["lip_sync"], "Arm": ["move_arm", "reset_arm"]}` |
 
 ### Timeline lanes
 

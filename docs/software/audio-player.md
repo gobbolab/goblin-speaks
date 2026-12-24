@@ -75,23 +75,23 @@ sounds: [activation/greeting]
 ```yaml
 sounds: [activation, pre_fortune, fortune, post_fortune]   # each begins as the one before ends
 blocks:
-  - {sound: bell, with: fortune, wait: 1}                  # plays over them
+  - {sound: bell, after: sounds, wait: 1}                  # one more, a second after them
 ```
 
 Unknown bank names are skipped with a warning. Banks with no loaded sounds are also skipped silently.
 
 ### Timing Things to the Sounds
 
-Blocks can start `with` or `after` a sound, or last `during` some of them. See [when a block starts](configuration.md#when-a-block-starts). A sound that was skipped has no time, and a block that waits for it reports an error. If a bank is listed twice, its first sound is the one used.
+Blocks can start `with` or `after` a sound, or run `until` one ends. See [when a block starts](configuration.md#when-a-block-starts). A sound that was skipped has no time, and a block that waits for it reports an error. If a bank is listed twice, its first sound is the one used.
 
 ### Lip-Sync
 
-Playing sounds gives a **mouth track** as well as the timing: how far open the mouth should be, from 0 to 1, every 0.05 seconds. A block with `during` hands its action that stretch of it as `audio_data`, and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
+Playing sounds gives a **mouth track** as well as the timing: how far open the mouth should be, from 0 to 1, every 0.05 seconds. A block with `until` hands its action that stretch of it as `audio_data`, and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
 
 ```yaml
 - component: goblin_body
-  action: animate
-  during: sounds          # args: {duration: 3} here would flap instead
+  action: lip_sync
+  until: sounds           # args: {duration: 3} here would flap instead
 ```
 
 How a track is made:
@@ -100,7 +100,7 @@ How a track is made:
 - It is worked out when the machine starts, for the [banks that make tracks](#choosing-which-banks-make-tracks), from the sound's own samples, so mp3, wav and flac all work. The first start after adding a sound takes extra time (about 0.05 s for a 30-second clip on a laptop, so expect a few times that on a Pi, not measured there); the result is saved next to the sound as `name.mouth.json`, a plain list of numbers, and read back from then on. Replacing the sound makes the saved file out of date, and it is worked out again; the old file is kept as `name.mouth.json.bak`.
 - To tune a track by hand, use the [mouth editor](#editing-mouth-movements). To make it elsewhere, put a list of numbers from 0 to 1 in `name.mouth.json` (or `name.json`) next to the sound. It is used as long as it is newer than the sound.
 
-The mouth is started when `animate` is called, and the audio takes a few tens of milliseconds to come out of the speaker. If the mouth looks early or late, set `mouth_sync_offset` on the body (see [Animatronic settings](#animatronic-settings)).
+The mouth is started when `lip_sync` is called, and the audio takes a few tens of milliseconds to come out of the speaker. If the mouth looks early or late, set `mouth_sync_offset` on the body (see [Animatronic settings](#animatronic-settings)).
 
 ### Choosing Which Banks Make Tracks
 

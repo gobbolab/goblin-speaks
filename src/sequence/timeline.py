@@ -3,7 +3,7 @@ so anything that is valid here can be shown there.
 
     sounds: [activation, pre_fortune, fortune]     # one after another, from the start
     blocks:                                        # everything else, each saying when it starts
-      - {component: body, action: animate, during: [pre_fortune, fortune]}    # along with those sounds
+      - {component: body, action: lip_sync, with: pre_fortune, until: fortune}  # for as long as those sounds play
       - {component: dealer, action: dispense, with: fortune, wait: 0.5}       # when a sound starts
       - {sound: bell/ding, after: sounds}                                     # after all the sounds
 
@@ -12,13 +12,16 @@ A block starts at once unless it says otherwise:
     with: bank                         when that sound starts
     after: bank | sounds | name        when that sound, all the sounds, or the block with that `name` is over
     after: [name, name]                when all of those are over
-    during: [banks] | sounds           for as long as those sounds play (the action is given just that stretch)"""
+and one that takes audio_data or duration can say when it ends instead of how long it runs:
+    until: bank | sounds               when that sound, or the last one, is over (it is given that stretch of them)
+
+Blocks in the same lane (see lane_of; all the sounds are one lane) must not be able to overlap."""
 
 SEQUENCE_KEYS = ("sounds", "blocks")
 START_KEYS = ("with", "after", "wait")
-COMPONENT_BLOCK_KEYS = ("component", "action", "args", "name", "during") + START_KEYS
+COMPONENT_BLOCK_KEYS = ("component", "action", "args", "name", "until") + START_KEYS
 SOUND_BLOCK_KEYS = ("sound", "name") + START_KEYS
-ALL = "sounds"              # the name `after` and `during` use for all the sounds together
+ALL = "sounds"              # the name `after` and `until` use for all the sounds together
 
 
 def bank_of(ref):
@@ -29,6 +32,17 @@ def as_list(value):
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+def lane_of(component, action):
+    """The name of the lane of the component's LANES that the action is in, or None. A component does one thing
+    at a time in each lane."""
+    lanes = getattr(component, 'LANES', None)
+    if isinstance(lanes, dict):
+        for name, actions in lanes.items():
+            if isinstance(actions, (list, tuple)) and action in actions:
+                return str(name)
+    return None
 
 
 def sound_refs(sequence):
@@ -81,7 +95,7 @@ def rename_bank(sequence, old, new):
         return new + slash + rest if name == old else ref
 
     for part in _parts(sequence):
-        for key in ('sounds', 'sound', 'during', 'with', 'after'):
+        for key in ('sounds', 'sound', 'until', 'with', 'after'):
             value = part.get(key)
             if isinstance(value, list):
                 for index, item in enumerate(value):

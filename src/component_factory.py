@@ -20,9 +20,6 @@ class ComponentFactory:
         config = Config()
         components_config = config.get('components', {})
 
-        if not components_config:
-            raise ValueError("No 'components' section found in config")
-
         print_header("LOADING COMPONENTS")
 
         components = {}

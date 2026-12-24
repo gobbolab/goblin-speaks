@@ -142,7 +142,7 @@ def body(monkeypatch):
 def test_the_mouth_follows_the_track_and_ends_shut(body):
     track = envelope.MouthTrack([0.0, 1.0, 0.5, 0.5, 0.0])
     began = time.monotonic()
-    body.animate(PlayedSequence(0.25, {}, track))
+    body.lip_sync(PlayedSequence(0.25, {}, track))
     angles = [angle for _, angle in body.mouth.moves]
     assert angles == [0.0, 100.0, 50.0, 0.0]        # repeats are not sent again, and it ends shut
     flip = [t for t, a in body.mouth.moves if a == 100.0][0] - began
@@ -152,13 +152,13 @@ def test_the_mouth_follows_the_track_and_ends_shut(body):
 def test_the_sync_offset_delays_the_mouth(body):
     body.mouth_sync_offset = 0.15
     began = time.monotonic()
-    body.animate(PlayedSequence(0.4, {}, envelope.MouthTrack([1.0, 1.0, 1.0])))
+    body.lip_sync(PlayedSequence(0.4, {}, envelope.MouthTrack([1.0, 1.0, 1.0])))
     first = body.mouth.moves[0][0] - began
     assert first == pytest.approx(0.15, abs=0.05)
 
 
 def test_the_mouth_stops_when_the_duration_ends(body):
-    body.animate(PlayedSequence(0.1, {}, envelope.MouthTrack([1.0] * 40)))      # a 2 s track, 0.1 s of audio
+    body.lip_sync(PlayedSequence(0.1, {}, envelope.MouthTrack([1.0] * 40)))      # a 2 s track, 0.1 s of audio
     assert body.mouth.moves[-1][1] == 0
     assert body.mouth.moves[-1][0] - body.mouth.moves[0][0] < 0.4
 
@@ -166,6 +166,6 @@ def test_the_mouth_stops_when_the_duration_ends(body):
 def test_plain_seconds_still_flap(body, monkeypatch):
     flapped = []
     monkeypatch.setattr(gs_body.GSBody, "_animate_mouth", lambda self, d: flapped.append(d))
-    body.animate(2.0)
-    body.animate(PlayedSequence(3.0, {}, None))         # audio without a track flaps too
+    body.lip_sync(2.0)
+    body.lip_sync(PlayedSequence(3.0, {}, None))         # audio without a track flaps too
     assert flapped == [2.0, 3.0]

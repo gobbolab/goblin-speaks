@@ -31,19 +31,21 @@ def body(monkeypatch):
 
 
 @pytest.mark.parametrize("call", [
-    lambda body: body.animate(PlayedSequence(4.5, {"pre": 0.0})),     # the audio result
-    lambda body: body.animate(4.5),                                    # plain seconds
-    lambda body: body.animate(audio_data=4.5),
-    lambda body: body.animate(duration=4.5),                           # the old argument name
+    lambda run: run(PlayedSequence(4.5, {"pre": 0.0})),     # the audio result
+    lambda run: run(4.5),                                    # plain seconds
+    lambda run: run(audio_data=4.5),
+    lambda run: run(duration=4.5),                           # the other argument name
 ])
-def test_animate_runs_for_the_length_of_the_audio(body, call):
-    call(body)
-    assert sorted(body.ran) == [("arm", 4.5), ("mouth", 4.5)]
+@pytest.mark.parametrize("action, part", [("lip_sync", "mouth"), ("move_arm", "arm")])
+def test_an_action_runs_for_the_length_of_the_audio(body, monkeypatch, call, action, part):
+    monkeypatch.setattr(gs_body.GSBody, "_animate_arm", lambda self, d, rest=True: body.ran.append(("arm", d)))
+    call(getattr(body, action))
+    assert body.ran == [(part, 4.5)]
 
 
-def test_animate_needs_something_to_go_on(body):
-    with pytest.raises(ValueError, match="audio_data"):
-        body.animate()
+def test_the_body_has_no_action_that_moves_both():
+    assert not hasattr(gs_body.GSBody, "animate")
+    assert [a for actions in gs_body.GSBody.LANES.values() for a in actions] == ["lip_sync", "move_arm", "reset_arm"]
 
 
 # ----- the test screen's actions -----
@@ -299,41 +301,3 @@ def test_reset_arm_when_already_home_or_released_just_sets_the_start(real_body):
 def test_the_new_actions_need_something_to_go_on(real_body, name):
     with pytest.raises(ValueError, match="audio_data"):
         getattr(real_body, name)()
-
-
-# ----- during: only while some banks play -----
-
-def _played(real_body):
-    track = envelope.MouthTrack([1.0] * 8)           # 0.4 s of an open mouth
-    return PlayedSequence(0.4, {"a": 0.0, "b": 0.1, "c": 0.3}, track, [("a", 0.0, 0.1), ("b", 0.1, 0.3), ("c", 0.3, 0.4)])
-
-
-def test_windows_merge_neighbours_and_skip_the_rest(real_body):
-    played = _played(real_body)
-    assert real_body._windows(played, ["a", "b"]) == [(0.0, 0.3)]
-    assert real_body._windows(played, "c") == [(0.3, 0.4)]
-    assert real_body._windows(played, ["a", "c"]) == [(0.0, 0.1), (0.3, 0.4)]
-    assert real_body._windows(played, None) is None
-
-
-def test_windows_refuse_what_cannot_be_known(real_body):
-    with pytest.raises(ValueError, match="did not play"):
-        real_body._windows(_played(real_body), "zzz")
-    with pytest.raises(ValueError, match="result of a sound step"):
-        real_body._windows(0.4, "a")
-
-
-def test_lip_sync_during_keeps_the_mouth_shut_outside_the_banks(real_body):
-    real_body.lip_sync(_played(real_body), during="b")
-    opened = [m for m in real_body.mouth.moves if m == 90]
-    assert opened and real_body.mouth.moves[-1] == 10
-    first_open = real_body.mouth.moves.index(90)
-    assert all(m in (10, 90, None) for m in real_body.mouth.moves[first_open:])
-
-
-def test_move_arm_during_waits_for_its_bank_and_works_only_then(real_body):
-    real_body.arm_duration, real_body.arm_steps, real_body.arm_delay = 0.05, 4, 0.0
-    began = time.monotonic()
-    real_body.move_arm(_played(real_body), during="c")      # plays 0.3 s to 0.4 s of the run
-    took = time.monotonic() - began
-    assert 0.3 <= took < 0.7 and real_body.arm.moves

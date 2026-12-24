@@ -16,9 +16,9 @@ def test_only_sounds_and_blocks_is_a_sequence(sequence, why):
 
 def test_renaming_a_bank_follows_every_place_it_is_named():
     sequence = {"sounds": ["old/x", "other"], "blocks": [{"sound": "old", "after": ["old", "sounds"]},
-                                                        {"component": "old", "action": "a", "during": ["old"]},
+                                                        {"component": "old", "action": "a", "until": "old"},
                                                         {"component": "c", "action": "a", "with": "old"}]}
     timeline.rename_bank(sequence, "old", "new")
     assert sequence == {"sounds": ["new/x", "other"], "blocks": [{"sound": "new", "after": ["new", "sounds"]},
-                                                                {"component": "old", "action": "a", "during": ["new"]},
+                                                                {"component": "old", "action": "a", "until": "new"},
                                                                 {"component": "c", "action": "a", "with": "new"}]}

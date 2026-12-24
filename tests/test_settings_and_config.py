@@ -133,3 +133,27 @@ def test_a_save_refuses_to_overwrite_a_file_changed_since_it_was_read(tmp_path):
     with pytest.raises(ConfigWriteError):
         save_text(path, "config_version: 2\nz: 1\n", expected=stamp)     # the file moved on since `stamp`
     save_text(path, "config_version: 2\nz: 1\n")                          # no expectation: always allowed
+
+
+def test_a_missing_config_file_is_created_empty_and_passes_the_check(tmp_path, monkeypatch):
+    import config
+    import config_check
+    path = tmp_path / "etc" / "config.yml"
+    monkeypatch.setattr(config, "CONFIG_PATH", path)
+    loaded = config.Config.reload()
+    assert path.read_text() == config.DEFAULT_CONFIG
+    assert loaded.get("components", {}) == {} and loaded.get("audio_player.sound_banks", {}) == {}
+    assert config_check.check_file(path) == []
+    path.write_text("config_version: 3\n# mine\n")
+    config.Config.reload()
+    assert "# mine" in path.read_text()                 # an existing file is left alone
+    config.Config._instance = None
+
+
+def test_a_config_file_that_cannot_be_created_leaves_the_defaults(tmp_path, monkeypatch, capsys):
+    import config
+    (tmp_path / "blocked").write_text("a file where the folder should be")
+    monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "blocked" / "config.yml")
+    assert config.Config.reload().get("components", {}) == {}
+    assert "could not be created" in capsys.readouterr().out
+    config.Config._instance = None

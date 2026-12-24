@@ -18,7 +18,7 @@ This installs the latest release and starts `goblin.service`. See [Raspberry Pi 
 
 ## 2. Write a minimal config
 
-The installer does not create a config file, so make one:
+The first start creates an empty one if there is none. Fill it in from the [web page](software/web-ui.md), or by hand:
 
 ```bash
 sudo mkdir -p /etc/goblin-speaks

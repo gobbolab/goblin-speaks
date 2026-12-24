@@ -17,7 +17,7 @@ GOOD = {
     "sequences": {"fortune": {
         "sounds": ["fortune"],
         "blocks": [
-            {"component": "body", "action": "animate", "during": ["fortune"]},
+            {"component": "body", "action": "lip_sync", "with": "fortune", "until": "fortune"},
             {"component": "dealer", "action": "dispense", "with": "fortune"},
         ],
     }},
@@ -119,10 +119,10 @@ def test_sequences_are_checked_without_building_anything():
         return {"blocks": [block]}
 
     bad["sequences"] = {
-        "typo": one(component="bdy", action="animate"),
+        "typo": one(component="bdy", action="lip_sync"),
         "action": one(component="body", action="dance"),
-        "arg": one(component="body", action="animate", args={"audio_dat": 1}),
-        "ref": one(component="body", action="animate", args={"audio_data": "$nope"}),
+        "arg": one(component="body", action="lip_sync", args={"audio_dat": 1}),
+        "ref": one(component="body", action="lip_sync", args={"audio_data": "$nope"}),
     }
     bad["activators"] = {}
     found = check_data(bad)

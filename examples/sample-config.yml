@@ -72,8 +72,14 @@ sequences:
     sounds: [pre_fortune, fortune, post_fortune]   # one after another
     blocks:
       - component: goblin_body
-        action: animate
-        during: sounds             # for as long as the sounds play
+        action: lip_sync
+        until: sounds              # for as long as the sounds play
+      - component: goblin_body
+        action: move_arm
+        until: sounds
+      - component: goblin_body
+        action: reset_arm
+        after: sounds
       - component: card_dispenser
         action: dispense
         after: sounds              # or  with: post_fortune  to deal while it speaks
@@ -85,8 +91,10 @@ sequences:
 #   with: fortune        when that sound starts
 #   after: fortune       when that sound is over; 'after: sounds' for all of them
 #   after: deal          when the block with 'name: deal' is done
-#   during: [pre_fortune, fortune]     along with those sounds
+# An action that lasts can say when it ends, in place of 'duration' in its args:
+#   until: fortune       when that sound is over; 'until: sounds' for all of them
 #
-# A block can also be one more sound, which may overlap the others:
+# Blocks in the same lane (the arm, the mouth, a dispenser, the sounds) may not overlap.
+# A block can also be one more sound, after the others:
 #   - sound: activation/greeting
-#     with: fortune
+#     after: sounds

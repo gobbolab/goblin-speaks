@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import yaml
 
 from config import CONFIG_VERSION
+from sequence.player import unknown_lengths
 from config_file import check_type
 from sequence import timeline
 from settings import bad_limit
@@ -326,7 +327,7 @@ def _checker(classes):
     return player
 
 
-def _check_sequences(data, classes, findings):
+def _check_sequences(data, classes, findings, lengths=None):
     sequences = data.get('sequences') or {}
     if not isinstance(sequences, dict):
         findings.append(Finding(ERROR, "sequences", "must be a map of names to sequences"))
@@ -336,16 +337,19 @@ def _check_sequences(data, classes, findings):
         path = f"sequences.{name}"
         try:
             player._check(sequence)
+            for where, message in player.problems(sequence, lengths) if lengths else []:
+                raise ValueError(f"Block {where}: {message}")
         except ValueError as error:
             findings.append(Finding(ERROR, path, str(error)))
     return sequences
 
 
-def check_sequence(data, sequence):
+def check_sequence(data, sequence, lengths=unknown_lengths):
     """Every problem in a sequence, as [(where, level, message)], for the editor, which marks each block that is
-    wrong. `data` is the rest of the config, as plain dicts. where is a block's number from 1, "sounds" or ""."""
+    wrong. `data` is the rest of the config, as plain dicts. where is a block's number from 1, "sounds" or "".
+    lengths(ref) gives the (shortest, longest) seconds of a sound, to tell whether blocks could overlap."""
     classes = _check_components(data, _registry(), [], [])
-    problems = [(where, ERROR, message) for where, message in _checker(classes).problems(sequence)]
+    problems = [(where, ERROR, message) for where, message in _checker(classes).problems(sequence, lengths)]
     banks = set(_banks_and_sounds(data)[0])
 
     def unknown(where, refs):
@@ -444,8 +448,10 @@ def _check_other(data, findings):
             findings.append(Finding(ERROR, "plugins.directory", "must be text"))
 
 
-def check_data(data):
-    """Every problem in a config given as plain dicts and lists. Errors would stop the machine starting."""
+def check_data(data, lengths=None):
+    """Every problem in a config given as plain dicts and lists. Errors would stop the machine starting.
+    With lengths (see check_sequence), from a machine that has loaded its sounds, blocks that could overlap are
+    errors too; the page refuses to save them, but they do not stop the machine."""
     findings = []
     if not isinstance(data, dict):
         return [Finding(ERROR, "", "the file must hold settings as name: value lines")]
@@ -464,7 +470,7 @@ def check_data(data):
         return findings
     pins = []
     classes = _check_components(data, registry, findings, pins)
-    sequences = _check_sequences(data, classes, findings)
+    sequences = _check_sequences(data, classes, findings, lengths)
     _check_activators(data, registry, sequences, findings, pins)
     _check_bank_use(data, sequences, counts, findings)
     first = {}
