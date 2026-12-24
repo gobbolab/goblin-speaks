@@ -8,6 +8,7 @@ import re
 import yaml
 
 import config_check
+from sequence.player import unknown_lengths
 from sequence import timeline
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError, plain
 from .controller import WebError
@@ -222,7 +223,7 @@ class Setup:
         sequence = self._sequence(sequence)
         data = plain(self._file().data)
         try:
-            problems = config_check.check_sequence(data, sequence, self.c.sound_lengths())
+            problems = config_check.check_sequence(data, sequence, self.c.sound_lengths() or unknown_lengths)
         except ImportError as error:
             raise WebError(f"The component code could not be loaded ({error}).", 500)
         return {"findings": [{"block": where, "level": level, "text": text} for where, level, text in problems]}

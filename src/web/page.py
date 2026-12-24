@@ -17,6 +17,7 @@ PAGE = """<!DOCTYPE html>
   </aside>
   <div id="content">
     <div id="banner" style="display:none"></div>
+    <div id="problem" style="display:none"></div>
     <div id="top">
       <button id="burger" class="ghost" aria-label="Menu">☰</button>
       <strong id="title"></strong>

@@ -366,3 +366,72 @@ def test_run_prints_line_by_line_even_into_a_pipe():
     finally:
         process.kill()
         process.wait()
+
+
+# ----- starting with a config that is wrong -----
+
+def _run_with(monkeypatch, tmp_path, text, web=True):
+    """`goblin-speaks run` on this config, up to where it would wait. Returns (result, what the page was given)."""
+    from typer.testing import CliRunner
+    import config
+    import main
+    path = tmp_path / "config.yml"
+    path.write_text(text)
+    monkeypatch.setattr(config, "CONFIG_PATH", path)
+    config.Config._instance = None
+    seen = {}
+
+    def start_web():
+        seen["player"] = main._current_player()
+        seen["settings"] = config.Config().get("web", {})
+        return type("Web", (), {"stop": lambda self: None})() if web else None
+    monkeypatch.setattr(main, "_start_web", start_web)
+    monkeypatch.setattr(main, "_wait_forever", lambda: None)
+    monkeypatch.setattr(main, "_exit_on_signals", lambda: None)
+    try:
+        return CliRunner().invoke(main.app, ["run"]), seen
+    finally:
+        config.Config._instance = None
+
+
+OLD_BLOCK = """config_version: 3
+sequences:
+  fortune:
+    sounds: [fortune]
+    blocks:
+      - {component: body, action: animate, during: [fortune]}
+"""
+
+
+@pytest.mark.parametrize("text", [OLD_BLOCK, "components: [unclosed\n", "config_version: 99\n", "- a list\n"])
+def test_a_wrong_config_still_starts_the_web_page_with_nothing_loaded(monkeypatch, tmp_path, text):
+    result, seen = _run_with(monkeypatch, tmp_path, text)
+    assert result.exit_code == 0, result.output
+    player = seen["player"]
+    assert player.problem and player.components == {} and player.sequence_names == []
+    assert "Nothing is loaded" in result.output
+    with pytest.raises(ValueError, match="until the config is fixed"):
+        player._check({})
+
+
+def test_without_a_web_page_a_wrong_config_stops(monkeypatch, tmp_path):
+    result, _ = _run_with(monkeypatch, tmp_path, OLD_BLOCK, web=False)
+    assert result.exit_code == 1
+
+
+def test_the_password_is_kept_when_the_rest_cannot_be_read(monkeypatch, tmp_path):
+    text = "web:\n  auth: password\n  password_hash: abc\ncomponents: [unclosed\n"
+    result, seen = _run_with(monkeypatch, tmp_path, text)
+    assert result.exit_code == 0 and seen["settings"] == {"auth": "password", "password_hash": "abc"}
+
+
+@pytest.mark.parametrize("text", [
+    "web:\n  auth: password\n   password_hash: abc\n",           # the web settings are the broken part
+    "{web: {auth: password}, x: [}\n",                            # all on one line
+    "auth: password\nx: [unclosed\n",                             # the settings have lost their indent
+    "web: {auth: pasword, password_hash: abc}\n" + OLD_BLOCK,     # a typo must not turn the password off
+    "web: auth=password\n",
+])
+def test_the_page_never_comes_up_less_protected_than_asked(monkeypatch, tmp_path, text):
+    result, seen = _run_with(monkeypatch, tmp_path, text)
+    assert result.exit_code == 1 and seen == {}, result.output

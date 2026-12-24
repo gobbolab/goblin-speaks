@@ -28,6 +28,12 @@ The log at the bottom third of every page is the machine's own output, live; it 
 
 The page is a client of a JSON API that scripts can use too; see the [Web API](api.md).
 
+### When the config is wrong
+
+A mistake in the config does not keep the page from starting. The machine comes up with **nothing loaded** (no sounds, components or activators, so nothing can be triggered), and a red bar says what is wrong. Fix it on the **Config** page; saving it loads the machine, with no restart. A fix made another way, such as over SSH, needs a restart.
+
+The page stays off if it cannot tell how you want it protected: the `web` settings themselves are broken, or a file that cannot be read mentions a password. `goblin-speaks check` finds the mistake.
+
 ### Mouth editor
 
 A face moves its mouth with the track while the sound plays. The sound plays in your browser, not on the machine, so you can pause and step through it exactly.

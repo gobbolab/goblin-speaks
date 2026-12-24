@@ -29,6 +29,7 @@ h3 { font-size:11px; margin:0 0 6px; font-weight:600; letter-spacing:.07em; text
 .sidefoot { margin-top:auto; padding:10px 6px 0; font-size:11px; color:#7d8599; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 #content { flex:1; min-width:0; display:flex; flex-direction:column; height:100%; }
+#problem { background:#3a1518; color:#ffb4b4; padding:8px 14px; font-size:13px; border-bottom:1px solid #6b2a2f; } #problem a { color:#fff; }
 #banner { background:#3a2f10; color:var(--warn); padding:5px 14px; font-size:12px; border-bottom:1px solid #54451a; }
 #top { height:40px; flex:none; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); }
 #burger { display:none; }

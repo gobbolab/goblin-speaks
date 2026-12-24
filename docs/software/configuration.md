@@ -18,7 +18,7 @@ config_version: 3
 
 A file without it is read as version 0, the format before the number existed, and works unchanged. When a release changes the format, it raises the number and `goblin-speaks migrate` brings your file up to date. Sequences are the exception: since version 3 they are [timelines](#sequences), and a file that still has lists of steps must be rewritten by hand. It keeps your comments, keeps the old file as `config.yml.bak`, and never runs by itself. A file from a newer release than the one installed is refused, with a message to update.
 
-`goblin-speaks check` looks for mistakes without touching any hardware, and the machine runs the same check every time it starts. Any error stops the start, and each error is listed with its place in the file; warnings are printed and the machine goes on. It checks:
+`goblin-speaks check` looks for mistakes without touching any hardware, and the machine runs the same check every time it starts. With any error the machine loads nothing, though its [web page](web-ui.md#when-the-config-is-wrong) still starts so the file can be fixed there; each error is listed with its place in the file; warnings are printed and the machine goes on. It checks:
 
 - the file is valid YAML, and its `config_version` is one this release reads;
 - sections and settings are known. A mistyped name such as `trigger_pn` is reported with a suggestion, where it would otherwise be ignored and the default used;

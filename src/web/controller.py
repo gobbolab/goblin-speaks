@@ -8,7 +8,6 @@ import time
 
 import config as config_module
 from config_check import check_data, errors_in
-from sequence.player import unknown_lengths
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError, check_type, fingerprint, save_text, show_value
 from settings import bad_limit
 from test_actions import (SOUNDS, config_prefix, Action, AdjustAction, BrowseSoundsAction, ConfigAction, LipSyncAction,
@@ -66,8 +65,8 @@ class Controller:
         return self._get_player()
 
     def sound_lengths(self):
-        """(shortest, longest) seconds for a sound ref, from the sounds the machine has loaded."""
-        return getattr(getattr(self.player, "audio", None), "lengths", None) or unknown_lengths
+        """(shortest, longest) seconds for a sound ref, from the sounds the machine has loaded, if any."""
+        return getattr(getattr(self.player, "audio", None), "lengths", None)      # None with nothing loaded
 
     @property
     def entries(self):
@@ -83,6 +82,7 @@ class Controller:
             "busy": self._current[0] if self._current else None,
             "playing": player.running,
             "reloading": self.reloading,
+            "problem": getattr(player, "problem", None),      # set when the config is wrong and nothing is loaded
             "status": player.status() if hasattr(player, "status") else "",
             "entries": [{"name": label, "title": label if label == "Sequences" else "Sounds" if label == SOUNDS else display_name(label), "status": status_of(component) if component is not None else "",
                          "actions": [{"label": a.label, "kind": kind_of(a), "stoppable": a.stoppable}
@@ -361,6 +361,8 @@ class Controller:
         try:
             self.shutdown_wait()
             old = self.player
+            if getattr(old, "problem", None):
+                backup = None       # there is no working config to go back to: keep what was saved
             player, failure = self._try_reload(old)
             if player is not None:
                 self._entries_for = None

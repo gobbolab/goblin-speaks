@@ -62,14 +62,14 @@ EXIT_CONFIG = 1     # a problem a restart cannot fix: the launcher stops and sho
 EXIT_CRASH = 70     # an unexpected failure: the launcher starts the program again
 
 
-def _load_player_or_explain():
+def _load_player_or_explain(keep_config_errors=False):
     try:
         return load_player()
     except Exception as error:
-        if isinstance(error, ConfigError):
+        if isinstance(error, ConfigError) and not keep_config_errors:
             typer.secho(str(error), fg=typer.colors.RED)
             raise typer.Exit(code=1)
-        if not _is_busy_error(error):
+        if isinstance(error, ConfigError) or not _is_busy_error(error):
             raise
         typer.secho("The GPIO pins are already in use.", fg=typer.colors.RED, bold=True)
         typer.echo("Another copy of Goblin Speaks is probably running, such as the background service.\n"
@@ -103,19 +103,25 @@ def run():
     _show_output_as_it_happens()
     _exit_on_signals()
     print_logo(__version__)
+    problem = None
     try:
-        player = _load_player_or_explain()
+        player = _load_player_or_explain(keep_config_errors=True)
     except (typer.Exit, SystemExit, KeyboardInterrupt):
         raise
-    except ValueError as error:     # the config asks for something that cannot be built: a restart changes nothing
-        typer.secho(f"{error}\nFix the config; 'goblin-speaks check' looks for mistakes.", fg=typer.colors.RED)
-        sys.exit(EXIT_CONFIG)
+    except ValueError as error:     # the config is wrong: run nothing, but let it be fixed from the web page
+        typer.secho(str(error), fg=typer.colors.RED)
+        problem = getattr(error, 'summary', None) or str(error)
     except BaseException:
         traceback.print_exc()
         print("Goblin Speaks crashed while starting.")
         sys.exit(EXIT_CRASH)
-    web = _start_web()
-    if player.activators:
+    if problem is None:
+        web = _start_web()
+    else:
+        player, web = _start_idle(problem)
+    if problem is not None:
+        print("Nothing is loaded. Fix the config on the web page (Config), and saving it starts the machine.")
+    elif player.activators:
         print("Ready. Waiting for activation...")
     elif web is not None:
         print("No activators configured yet. Add one from the web page.")
@@ -200,6 +206,23 @@ def _wait_forever():
     while True:
         time.sleep(3600)
 
+
+def _start_idle(problem):
+    """A machine with nothing loaded and its web page. Without the page there is no way to fix anything from here,
+    so stop, as a restart would change nothing."""
+    import safe_mode
+    player = safe_mode.IdlePlayer(problem)
+    _players[:] = [player]
+    web = None
+    try:
+        safe_mode.keep_web_protected()
+        web = _start_web()
+    except ValueError as error:
+        print(f"The web page is not started: {error}.")
+    if web is None:
+        typer.secho("Fix the config; 'goblin-speaks check' looks for mistakes.", fg=typer.colors.RED)
+        sys.exit(EXIT_CONFIG)
+    return player, web
 
 def _start_web():
     """The web page, unless web.enabled is false. A port that is taken or any other trouble is a warning, never
@@ -549,9 +572,11 @@ def check_config_or_stop():
         print(finding)
     problems = config_check.errors_in(findings)
     if problems:
-        raise ConfigError(f"The config has {len(problems)} error{'s' if len(problems) > 1 else ''} "
-                          "(listed above). Fix them in /etc/goblin-speaks/config.yml; "
-                          "'goblin-speaks check' lists them again.")
+        error = ConfigError(f"The config has {len(problems)} error{'s' if len(problems) > 1 else ''} "
+                            "(listed above). Fix them in /etc/goblin-speaks/config.yml; "
+                            "'goblin-speaks check' lists them again.")
+        error.summary = "; ".join(str(problem) for problem in problems)
+        raise error
 
 
 def load_player():

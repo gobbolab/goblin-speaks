@@ -101,6 +101,11 @@ function drawNav() {
   for (const [id, label] of TOOLS) nav.append(item(label, id, r.page === id));
   if (session.auth === "password") nav.append(h("div", { class: "group" }, "Session"), h("button", { class: "navitem", on: { click: async () => { await api("POST", "logout"); location.reload(); } } }, "Log out"));
 }
+function drawProblem() {       // the config is wrong: nothing is loaded until it is fixed
+  const box = $("#problem");
+  box.style.display = S.problem ? "block" : "none";
+  if (S.problem) box.replaceChildren(h("b", {}, "Nothing is running: the config has a problem. "), S.problem.replace(/\.$/, "") + ". ", h("a", { href: "#/config" }, "Fix it on the Config page"), ".");
+}
 function drawBrand() { $("#machine").textContent = S.title || ""; }
 function tabTitle(page) { document.title = [page, S.title, "Goblin Speaks"].filter(Boolean).join(" · "); }
 function drawTop() {
@@ -115,7 +120,7 @@ async function poll() {
     S = d;
     if (changed) {
       tabTitle(currentPage);
-      drawBrand(); drawTop(); drawNav(); if (onState) onState(); }
+      drawProblem(); drawBrand(); drawTop(); drawNav(); if (onState) onState(); }
   } catch (e) {}
 }
 
@@ -146,6 +151,11 @@ function showLogin() {
 
 // ---------- dashboard ----------
 async function dashboardView() {
+  if (S.problem) {          // nothing is loaded, so empty lists would read as if the config held nothing
+    onState = () => { if (!S.problem) render(); };
+    return h("div", { class: "card body" }, h("p", { class: "muted", style: "margin:0 0 10px" }, "Your components and sequences are still in the config. They load once it is fixed."),
+      h("a", { href: "#/config" }, h("button", { class: "primary" }, "Open the Config page")));
+  }
   const stats = h("div", { class: "card" }), seqBox = h("div", { class: "card" }), list = h("div", { class: "scroll" }), acts = h("div", { class: "scroll" });
   const add = (text, fn) => h("button", { class: "sm", on: { click: () => guard(fn) } }, text);
   const drawSeq = () => {

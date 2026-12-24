@@ -97,7 +97,7 @@ goblin-speaks check
 goblin-speaks check --config my-config.yml --strict
 ```
 
-Each finding is an error or a warning, with its place in the file and often a suggestion. The exit code is 1 if there are errors, or any warnings with `--strict`. The same check runs when the machine starts, where an error stops the start; see [Config version and checking](configuration.md#config-version-and-checking) for what it covers.
+Each finding is an error or a warning, with its place in the file and often a suggestion. The exit code is 1 if there are errors, or any warnings with `--strict`. The same check runs when the machine starts, where an error means nothing is loaded (the [web page](web-ui.md#when-the-config-is-wrong) still starts, to fix it); see [Config version and checking](configuration.md#config-version-and-checking) for what it covers.
 
 ### `migrate`
 
