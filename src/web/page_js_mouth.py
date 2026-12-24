@@ -14,6 +14,21 @@ const MOUTH_FACE = `<svg viewBox="0 0 200 240" role="img" aria-label="Mouth prev
 <g class="jaw"><path d="M50 149h100c-6 30-27 50-50 50s-44-20-50-50z" fill="#9ca4b5"/></g>
 </svg>`;
 
+const MOUTH_HELP = (step) => [
+  ["Playing and moving around", [
+    "Play and Pause, or Space. The sound plays in your browser, not on the machine.",
+    "Click or drag on the time bar to go to that point. It shows the time you are pointing at.",
+    "Skip back or forward 1 s or 0.5 s. The arrow keys move 0.5 s, or 1 s with Shift.",
+    "\u2039 and \u203a move one bar (" + step + " s)."]],
+  ["Changing the mouth", [
+    "Drag the face down to open the mouth, or up to close it, at the moment shown.",
+    "\u201cDrag changes\u201d sets how much of the sound a drag on the face covers. The shaded strip on the bars shows it.",
+    "Or drag across the bars to draw the movement. A taller bar is a wider mouth; the dim bars are how loud the sound is."]],
+  ["Keeping it", [
+    "Undo takes back one drag at a time. Use loudness replaces the whole track with one that follows how loud the sound is.",
+    "Save keeps the track. Close asks first if there is something unsaved; leaving the page does not, so save before you do.",
+    "To try it on the machine, save and press Lip-sync beside the sound."]],
+];
 async function openMouth(box, bank, file) {
   const query = "bank=" + enc(bank) + "&file=" + enc(file);
   const data = await api("GET", "mouth?" + query);
@@ -141,11 +156,11 @@ async function openMouth(box, bank, file) {
     halt(); unlisten(); box.replaceChildren();
   });
   const editor = h("div", { class: "card mouthcard", tabindex: "-1", style: "margin-bottom:0" },
-    h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "sm ghost", on: { click: close } }, "Close")),
+    h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("span", { class: "row" },
+      helpButton("Using the mouth editor", MOUTH_HELP(step), () => editor.focus({ preventScroll: true })), h("button", { class: "sm ghost", on: { click: close } }, "Close"))),
     h("div", { class: "mouthedit" },
       h("div", { class: "mouthside" }, face, openText, h("label", { class: "row small muted" }, "Drag changes", brush)),
       h("div", { class: "mouthmain" },
-        h("p", { class: "muted small", style: "margin:0 0 8px" }, "Drag the face down to open the mouth or up to close it, at the moment shown. Or drag across the bars (" + step + " s each); the dim ones are how loud the sound is. Space plays and pauses, the arrow keys move 0.5 s (with Shift, 1 s)."),
         h("div", { class: "small mouthhint" }, "▼ Click or drag on the time bar to move to that point"), ruler, canvas,
         h("div", { class: "row mouthmove" }, move("−1 s", -1, "Back 1 second"), move("−0.5 s", -0.5, "Back half a second"), move("‹", -step, "Back one bar"), playButton,
           move("›", step, "Forward one bar"), move("+0.5 s", 0.5, "Forward half a second"), move("+1 s", 1, "Forward 1 second"), clock),

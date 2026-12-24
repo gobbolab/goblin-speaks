@@ -9,7 +9,7 @@ row to a lane: blocks that could overlap in a lane are not valid, and an edit th
 TIMELINE_JS = r"""
 // ---------- timeline editor ----------
 const TL = { sel: null, pps: 50, zoom: 1 };
-const ROW = 44, GUESS = 3, MINW = 10, TAG = 18;      // TAG: the height of a row of labels
+const ROW = 44, GUESS = 3, MINW = 14, TAG = 18;      // TAG: the height of a row of labels
 function actionOf(component, action) { const i = compInfo(component); return i ? i.actions.find((a) => a.name === action) || null : null; }
 function hasArgOf(a, name) { return !!(a && a.args.some((x) => x.name === name)); }
 function bankOf(ref) { return String(ref).split("/")[0]; }
@@ -251,8 +251,8 @@ function timelineView(q) {
       lane.append(line, blk, tag);
       widest = Math.max(widest, t.left + t.w + 6);
     }
-    const after = items.length ? Math.max(...items.map((x) => extent(x.pl))) * pps + 6 : 6;
-    lane.append(h("button", { class: "tlplus", style: "left:" + after + "px;top:3px", title: "Add after what is here", on: { click: onAdd } }, "+ Item"));
+    const after = items.length ? Math.max(...items.map((x) => extent(x.pl))) * pps + 8 : 6;
+    lane.append(h("button", { class: "tlplus", style: "left:" + after + "px;top:3px", on: { click: onAdd } }, "+ Item"));
     area.append(lane);
     return lane;
   };
@@ -353,7 +353,7 @@ function timelinePanel(q) {
       h("button", { class: "sm ghost bad", on: { click: () => { removeSound(q, i); removed(); } } }, "Remove this sound")]);
   }
   if (s && s.block && q.blocks.includes(s.block)) return blockPanel(q, s.block);
-  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or “+ Item” in a lane to add one after what is there. Drag a block sideways to change how long it waits. Blocks in one lane cannot overlap.", []);
+  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or “+ Item” in a lane to add one.", []);
 }
 function startFields(q, it) {        // when a block starts
   const track = trackOf(q), others = q.blocks.filter((b) => b !== it && !waitsFor(q, b, it));
@@ -438,6 +438,26 @@ function blockPanel(q, it) {
 }
 
 // ----- the editor body -----
+const TIMELINE_HELP = [
+  ["Reading the timeline", [
+    "Time runs from left to right. A block\u2019s left edge is when it starts, and its width is how long it lasts, when that is known.",
+    "Sounds picked at random differ in length: solid is the shortest, hatched is how much longer another could run. The ruler shows the latest each thing could happen.",
+    "Each lane does one thing at a time. The names are below each lane, with a line up to the block."]],
+  ["Adding and changing", [
+    "\u201c+ Item\u201d adds a block after what is already in that lane.",
+    "Click a block, or its name, to change it in the panel on the right, where you can also run it by itself, duplicate it or delete it.",
+    "Drag a block sideways to change how long it waits. Drag the grip on a block that runs for a number of seconds to change that number."]],
+  ["When a block starts and how long it runs", [
+    "Starts: at a number of seconds, when a sound starts or ends, when all the sounds end, or when another block ends.",
+    "Runs for: a number of seconds, or the duration of a sound, which means until the end of the sound you choose."]],
+  ["Overlaps", [
+    "Blocks in one lane cannot overlap. A change that would make them do so is undone, and a message names the block in the way.",
+    "The longest file in each sound bank is used, so a fixed time past that is allowed.",
+    "After something of unknown length, such as dealing a card or resetting the arm, start the next block when that block ends."]],
+  ["Saving", [
+    "Run tries the sequence without saving it, and Stop ends it. Save and reload writes it to the config.",
+    "YAML shows the sequence as text, to copy or paste. Press Timeline to come back."]],
+];
 function timelineBox() {
   const q = SEQ.seq;
   return h("div", { class: "tlbox" }, h("div", { class: "tlmain" },
@@ -445,7 +465,7 @@ function timelineBox() {
       h("button", { class: "sm", title: "Zoom out", on: { click: () => { TL.zoom = Math.max(0.4, TL.zoom / 1.5); redraw(); } } }, "−"),
       h("button", { class: "sm", title: "Fit to the screen", on: { click: () => { TL.zoom = 1; redraw(); } } }, "Fit"),
       h("button", { class: "sm", title: "Zoom in, to see short blocks", on: { click: () => { TL.zoom = Math.min(6, TL.zoom * 1.5); redraw(); } } }, "+"),
-      h("span", { class: "muted small" }, "Read left to right. A block\u2019s left edge is when it starts; its width is how long it lasts when that is known; each block is named below its lane. Sounds picked at random can be shorter (solid) or longer (hatched), so the ruler shows the latest each thing could happen.")),
+      helpButton("Using the timeline", TIMELINE_HELP)),
     h("div", { class: "tlscrollx" }, timelineView(q))), timelinePanel(q));
 }
 """

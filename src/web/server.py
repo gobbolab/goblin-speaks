@@ -240,8 +240,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         return {"version": __version__, "host": socket.gethostname(), "addresses": app.addresses,
                 "port": app.port, "auth": app.settings.auth, "logged_in": self._logged_in(),
                 "banner": None if self._password_mode else
-                "Anyone on this network can open this page. It can change the config, restore backups and "
-                "update the machine. To require a password: goblin-speaks web-password, then set web.auth: password."}
+                "Anyone on this network can open this page. It can change the config, restore "
+                "backups. To require a password: goblin-speaks web-password, then set web.auth: password."}
 
     def _login(self):
         app = self.app
@@ -300,10 +300,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(200, m.list_backups())
             if route == "backups/download":
                 return self._download(m.backup_path(q.get("kind"), q.get("name")))
-            if route == "update/releases":
-                return self._json(200, m.releases())
-            if route == "update/log":
-                return self._json(200, m.update_log())
+            if route == "update":
+                return self._json(200, m.update_status(q.get("refresh") == "1"))
         elif method == "POST":
             if route == "run":
                 data = body()
@@ -398,10 +396,10 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 data = body()
                 self._note("restored a backup")
                 return self._json(200, m.restore(data.get("token"), data.get("only")))
-            if route == "update":
-                data = body()
-                self._note(f"started an update ({data.get('version') or ('previous' if data.get('previous') else 'newest')})")
-                return self._json(200, m.start_update(data.get("version"), bool(data.get("previous"))))
+            if route == "update/channel":
+                channel = body().get("channel")
+                self._note(f"set the update channel to {channel}")
+                return self._json(200, m.set_channel(channel))
         elif method == "PUT":
             if route.startswith("sequences/"):
                 name = unquote(route[len("sequences/"):])

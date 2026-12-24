@@ -303,14 +303,13 @@ Download a backup file.
 
 ## Updates
 
-### `GET /api/update/releases`
-`{"installed": "0.0.131", "previous": "0.0.130", "releases": [{…one entry per release that has a package…}]}`. `502` if GitHub can't be reached.
+The API says whether there is a newer release. It cannot install one: use `goblin-speaks update` on the machine.
 
-### `POST /api/update`
-Install a version in a separate system unit that survives the restart it causes. Body: `{}` for the newest (or the pinned `update.pin`), `{"version": "0.0.130"}`, or `{"previous": true}` for the version installed before this one. → `{"ok": true, "target": "0.0.130"}`. `409` if an update is already running. The page will go away while the machine restarts. This needs the machine's account to be allowed `sudo` without a password.
+### `GET /api/update`
+`{"channel": "stable", "pin": null, "installed": "0.0.131", "available": "v0.0.140", "state": "available", "error": null}`. `state` is `current`, `available`, `newer` (than the channel has), `none` (nothing published on the channel), `development` (not a released build) or `unknown` (GitHub could not be reached; see `error`). With `update.pin` set, `available` is the pinned release. The answer from GitHub is kept for 15 minutes; `?refresh=1` asks again.
 
-### `GET /api/update/log`
-`{"text": "…the last 20,000 characters of the update's output…"}`.
+### `POST /api/update/channel`
+`{"channel": "stable"}` or `{"channel": "prerelease"}` saves `update.channel` in the config. Nothing is reloaded. → `{"ok": true, "was": "…", "stamp": "…"}`, the config's stamp before and after.
 
 ## Recipes
 

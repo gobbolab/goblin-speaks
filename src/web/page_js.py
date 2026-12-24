@@ -45,6 +45,21 @@ function ask(title, text, ok, danger) {
     $("#modal").className = "on";
   });
 }
+// The "?" by an editor: how to use it, as bulleted lists under headings, in a popup. sections: [[heading, [line]]].
+function helpButton(title, sections, then) {
+  const open = () => {
+    const done = () => { $("#modal").className = ""; $("#modal").replaceChildren(); document.removeEventListener("keydown", key); then && then(); };
+    const key = (e) => { if (e.key === "Escape") done(); };
+    const close = h("button", { class: "primary", on: { click: done } }, "Close");
+    $("#modal").replaceChildren(h("div", { class: "box help", role: "dialog", "aria-label": title }, h("h2", {}, title),
+      sections.map(([head, lines]) => [h("h3", {}, head), h("ul", {}, lines.map((line) => h("li", {}, line)))]),
+      h("div", { class: "row", style: "justify-content:flex-end" }, close)));
+    $("#modal").className = "on";
+    $("#modal").onclick = (e) => { if (e.target === $("#modal") && $("#modal").firstChild && $("#modal").firstChild.className === "box help") done(); };
+    document.addEventListener("keydown", key); close.focus();
+  };
+  return h("button", { class: "sm helpq", title: "How to use this", "aria-label": "Help", on: { click: open } }, "?");
+}
 function form(title, text, ok, fields, danger) {
   return new Promise((resolve) => {
     const done = (v) => { $("#modal").className = ""; $("#modal").replaceChildren(); resolve(v); };
@@ -73,7 +88,7 @@ async function copyText(text) {
 function when(iso) { try { return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } }
 
 let session = {}, S = { entries: [] }, renderId = 0, onState = null, currentPage = "Dashboard";
-const TOOLS = [["backups", "Backup"], ["config", "Config"], ["sounds", "Sound Manager"], ["updates", "Updates"]];
+const TOOLS = [["backups", "Backup"], ["config", "Config"], ["sounds", "Sound Manager"]];
 
 // ---------- routing and chrome ----------
 function route() { const p = (location.hash || "#/").slice(2).split("/"); return { page: p[0] || "dashboard", arg: decodeURIComponent(p.slice(1).join("/")) }; }
@@ -128,13 +143,13 @@ async function render() {
   const id = ++renderId, view = $("#view"), r = route();
   onState = null; drawNav();
   const cur = components().find((e) => e.name === r.arg);
-  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sound Manager", sequences: r.arg || "Sequences", config: "Config", backups: "Backup", updates: "Updates" };
+  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sound Manager", sequences: r.arg || "Sequences", config: "Config", backups: "Backup" };
   currentPage = titles[r.page] || "Dashboard"; tabTitle(currentPage);
   $("#title").textContent = "";
   $("#drawer").style.display = r.page === "sounds" ? "none" : "";
   $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config" || r.page === "sequences") ? "pane" : "";
   try {
-    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, sequences: sequencesView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
+    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, sequences: sequencesView, config: configView, backups: backupsView }[r.page] || dashboardView)(r.arg);
     if (id === renderId) view.replaceChildren(content);
   } catch (e) { if (id === renderId) view.replaceChildren(h("div", { class: "card" }, h("b", { class: "bad" }, e.message))); }
 }
@@ -154,7 +169,7 @@ async function dashboardView() {
   if (S.problem) {          // nothing is loaded, so empty lists would read as if the config held nothing
     onState = () => { if (!S.problem) render(); };
     return h("div", { class: "card body" }, h("p", { class: "muted", style: "margin:0 0 10px" }, "Your components and sequences are still in the config. They load once it is fixed."),
-      h("a", { href: "#/config" }, h("button", { class: "primary" }, "Open the Config page")));
+      h("a", { href: "#/config" }, h("button", { class: "primary" }, "Open the Config page")), updateCard());
   }
   const stats = h("div", { class: "card" }), seqBox = h("div", { class: "card" }), list = h("div", { class: "scroll" }), acts = h("div", { class: "scroll" });
   const add = (text, fn) => h("button", { class: "sm", on: { click: () => guard(fn) } }, text);
@@ -166,10 +181,43 @@ async function dashboardView() {
   const drawComps = () => list.replaceChildren(...(components().length ? components().map((e) => h("div", { class: "item link", on: { click: () => go("c/" + enc(e.name)) } }, h("span", { class: "name" }, h("b", {}, e.title || e.name), h("span", { class: "muted" }, e.status || "")), h("span", { class: "muted" }, "›"))) : [h("div", { class: "body muted" }, "No components yet.")]));
   drawSeq(); drawComps(); onState = () => { drawSeq(); drawComps(); };
   loadStats(stats); loadActivators(acts);
-  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Dashboard"), h("p", {}, session.host ? session.host + (session.addresses && session.addresses.length ? " · " + session.addresses[0] : "") : "")), seqBox, stats,
+  const version = updateCard();
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Dashboard"), h("p", {}, session.host ? session.host + (session.addresses && session.addresses.length ? " · " + session.addresses[0] : "") : "")), seqBox, stats, version,
     h("div", { class: "cols" },
       h("div", { class: "card fill", style: "flex:1;min-width:0" }, h("div", { class: "head" }, h("h2", {}, "Components"), add("+ Add component", () => openAdd("component"))), list),
       h("div", { class: "card fill", style: "flex:1;min-width:0" }, h("div", { class: "head" }, h("h2", {}, "Activators"), add("+ Add activator", () => openAdd("activator"))), acts)));
+}
+// Says whether there is a newer release. Installing one is done in a terminal.
+function updateCard() {
+  const box = h("div", { class: "card" });
+  const channels = [["stable", "Stable", "Releases that have been tried on a real machine"], ["prerelease", "Latest", "Every new build"]];
+  const load = async (refresh) => {
+    let u;
+    try { u = await api("GET", "update" + (refresh ? "?refresh=1" : "")); }
+    catch (e) { box.replaceChildren(h("div", { class: "row" }, h("h2", {}, "Version"), h("span", { class: "bad" }, e.message))); return; }
+    const kind = u.channel === "stable" ? "stable release" : "build";
+    const have = u.installed || "a development build";
+    const text = u.pin ? "Held at " + u.pin + " by update.pin in the config. Installed: " + have + "."
+      : u.state === "current" ? "You're on the newest " + kind + " (" + have + ")."
+      : u.state === "available" ? u.available + " is available. You have " + have + "."
+      : u.state === "newer" ? "You have " + have + ", which is newer than the newest " + kind + " (" + u.available + ")."
+      : u.state === "development" ? "This is a development build. The newest " + kind + " is " + u.available + "."
+      : u.state === "none" ? "No " + kind + " has been published yet. You have " + have + "."
+      : u.error;
+    const badge = u.state === "available" ? h("span", { class: "badge run" }, u.pin ? "not installed" : "update available") : u.state === "current" ? h("span", { class: "badge ok" }, "up to date") : null;
+    const pick = (id) => guard(async () => {
+      const r = await api("POST", "update/channel", { channel: id });
+      if (SEQ.stamp === r.was) SEQ.stamp = r.stamp;      // an unsaved sequence can still be saved
+      await load();
+    });
+    box.replaceChildren(h("div", { class: "row" }, h("h2", {}, "Version"), badge,
+      h("span", { style: "flex:1;min-width:220px", class: u.state === "unknown" ? "bad" : "" }, text,
+        u.state === "available" ? h("span", { class: "muted small" }, " To install it, run goblin-speaks update in a terminal on the machine.") : null),
+      h("span", { class: "row" }, channels.map(([id, label, tip]) => h("button", { class: "sm" + (u.channel === id ? " primary" : ""), title: tip, "aria-pressed": String(u.channel === id), on: { click: () => { if (u.channel !== id) pick(id); } } }, label)),
+        h("button", { class: "sm ghost", on: { click: () => load(true) } }, "Check again"))));
+  };
+  load();
+  return box;
 }
 async function loadStats(box) {
   try {
@@ -360,27 +408,6 @@ async function backupsView() {
     h("div", { class: "card" }, h("h3", {}, "On this machine"), data.backups.length ? h("div", { class: "list" }, data.backups.map((b) => h("div", { class: "item" }, h("div", {}, h("div", { class: "name" }, b.name), h("div", { class: "meta" }, b.kind + " · " + (b.bytes / 1e6).toFixed(1) + " MB · " + when(b.modified * 1000))),
       h("div", { class: "row" }, h("a", { href: "/api/backups/download?kind=" + b.kind + "&name=" + enc(b.name) }, h("button", {}, "Download")), h("button", { on: { click: () => guard(() => stage(api("POST", "restore/stage", { kind: b.kind, name: b.name }))) } }, "Restore…"))))) : h("p", { class: "muted", style: "margin:0" }, "No backups yet.")),
     h("div", { class: "card" }, h("h3", {}, "Restore from a backup file"), h("div", { class: "row" }, up, h("button", { on: { click: () => up.click() } }, "Restore from a file…"))));
-}
-
-// ---------- updates ----------
-async function updatesView() {
-  const log = h("pre", { class: "muted small", style: "white-space:pre-wrap;max-height:260px;overflow:auto;margin:0" });
-  const reloadLog = async () => { try { log.textContent = (await api("GET", "update/log")).text || "Nothing yet: no update has been started from this page."; } catch (e) {} };
-  const body = h("div", {});
-  const start = (payload, text) => guard(async () => { if (!(await ask("Update", text + "\n\nThe config, plugins and play log are saved first. The machine restarts when it is installed, and this page loses its connection for a minute.", "Install", false))) return; const r = await api("POST", "update", payload); toast("Started: " + r.target, "good"); setTimeout(reloadLog, 3000); });
-  const fill = async () => {
-    try {
-      const r = await api("GET", "update/releases");
-      body.replaceChildren(h("p", { class: "muted", style: "margin:0 0 12px" }, "Installed: " + (r.installed || "a development build")),
-        h("div", { class: "row", style: "margin-bottom:8px" }, h("button", { class: "primary", on: { click: () => start({}, "Install the newest release of your channel?") } }, "Update to newest"),
-          r.previous ? h("button", { on: { click: () => start({ previous: true }, "Go back to " + r.previous + "?") } }, "Go back to " + r.previous) : null),
-        h("div", { class: "list" }, r.releases.map((x) => h("div", { class: "item" }, h("div", {}, h("span", { class: "name" }, x.tag), x.tag === r.installed ? h("span", { class: "badge ok" }, "installed") : null, x.prerelease ? h("span", { class: "badge" }, "pre-release") : null, h("div", { class: "meta" }, x.date)),
-          x.tag === r.installed ? null : h("button", { on: { click: () => start({ version: x.tag }, "Install " + x.tag + "?") } }, "Install")))));
-    } catch (e) { body.replaceChildren(h("p", { class: "bad" }, e.message)); }
-  };
-  fill(); reloadLog();
-  return h("div", {}, pagehead("Updates", "Install a release, or go back to an earlier one."), h("div", { class: "card" }, h("h3", {}, "Releases"), body),
-    h("div", { class: "card" }, h("div", { class: "head" }, h("h3", { style: "margin:0" }, "Last update started from this page"), h("button", { class: "ghost", on: { click: reloadLog } }, "Refresh")), log));
 }
 
 // ---------- log drawer ----------

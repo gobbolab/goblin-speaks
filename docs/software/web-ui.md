@@ -8,7 +8,7 @@ description: Control and set up the machine from a browser on the local network.
 
 While the machine runs, it also serves a web page on port 8080. Open `http://<the machine's address>:8080` from a phone or laptop on the same network. The address is printed in the log when the machine starts (`Web page: http://192.168.1.50:8080 ...`), and `http://<hostname>.local:8080` usually works too.
 
-The page does what the [menu](menu.md) does, without an SSH session, plus the play counts, backups and updates.
+The page does what the [menu](menu.md) does, without an SSH session, plus the play counts and backups, and it says when there is a newer release.
 
 
 The sidebar lists the same things as the menu, plus the tools. On a phone it folds away behind the ☰ button. A red **Stop** button is always at the top, whichever page you are on.
@@ -20,7 +20,6 @@ The sidebar lists the same things as the menu, plus the tools. On a phone it fol
 | **Sound Manager** | The sound player, which is part of the machine rather than a component: its **Settings** (the sounds folder, mouth tracks), and the banks as tabs, with **+ New bank**, **Rename** and **Remove** for the one shown. Renaming also renames its folder and updates the sequences that play it; removing is refused while a sequence still plays the bank, and asks whether to delete its sound files too (they are kept by default). Each change saves the config (keeping your comments) and reloads the machine. For each sound: play, lip-sync, download, delete (with its saved mouth track; refused while a sequence plays that exact sound by name), upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and **Edit mouth** for its mouth track (see [below](#mouth-editor)). |
 | **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
 | **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine, or **Restore from a backup file…** to pick one from your computer (it is read as soon as you choose it, and you confirm what to restore before anything changes). |
-| **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
 
 Actions are listed by short names (`Beam Check`, not its longer description); ones that keep going show *until stopped*. Components are shown by a friendly name: `card_dispenser` becomes **Card Dispenser**. To use your own (for example to tell two card dispensers apart), set `display_name` on the component, either in its **Settings** or in the config. The same name is used in the menu.
 
@@ -45,7 +44,7 @@ A face moves its mouth with the track while the sound plays. The sound plays in 
 ## Passwords and the network
 
 !!! warning
-    **By default the page has no password**, and it is open to everything on the network the machine is connected to. Anyone there can run the motors, change the config, restore a backup or start an update. That suits a machine on your own bench network; it does not suit a venue's shared Wi-Fi. A banner on the page says so while there is no password.
+    **By default the page has no password**, and it is open to everything on the network the machine is connected to. Anyone there can run the motors, change the config, or restore a backup. That suits a machine on your own bench network; it does not suit a venue's shared Wi-Fi. A banner on the page says so while there is no password.
 
 To require a password:
 
@@ -74,7 +73,7 @@ Do not open the port on your router. Install [Tailscale](https://tailscale.com/k
 
 ## Components, activators and sequences
 
-The menu lists every component and every sequence, then the tools: **Backup**, **Config**, **Sound Manager** and **Updates**. New components, activators and sequences are added from the dashboard; a component’s own page duplicates, renames or removes it; a sequence opens in its timeline editor. None of this needs the config file to be edited by hand.
+The menu lists every component and every sequence, then the tools: **Backup**, **Config** and **Sound Manager**. New components, activators and sequences are added from the dashboard; a component’s own page duplicates, renames or removes it; a sequence opens in its timeline editor. None of this needs the config file to be edited by hand.
 
 * **Adding a component:** choose its kind and class, name it and fill in its settings. Settings left alone use their defaults. A pin another part already uses is refused, with the reason.
 * **Copying the config:** the **Config** page has **Copy to clipboard**.
@@ -102,6 +101,8 @@ web:
 
 If the port is taken, or `auth` is `password` with no password set, the page does not start. The machine itself runs on, and says why in its log.
 
-## Updating from the page
+## Version
 
-An update restarts the machine, so the installer runs as its own systemd unit through `sudo` and the page loses its connection for a minute. That needs the `goblin` account to be allowed to use `sudo` without a password. If it is not, the page says so, and `goblin-speaks update` from a terminal still works.
+The dashboard says whether the installed version is the newest of the chosen channel, or that a newer one is available. **Stable** and **Latest** choose the channel; it is saved as [`update.channel`](configuration.md#updates) (`stable` or `prerelease`) without restarting anything. **Check again** asks GitHub now; otherwise the answer is remembered for 15 minutes.
+
+The page does not install anything. Run `goblin-speaks update` in a terminal on the machine.

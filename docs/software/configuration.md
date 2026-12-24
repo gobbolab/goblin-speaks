@@ -128,7 +128,7 @@ update:
 
 `update.pin` holds the machine to one release (`pin: v1.2.3`); see [Backups and updates](backup-and-updates.md#releases-going-back-and-pinning).
 
-The update downloads the installer in full before it runs it, and stops if the download fails. The setting is read each time you run `update`. It only chooses what gets installed; the running machine does not check for updates. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
+The update downloads the installer in full before it runs it, and stops if the download fails. The setting is read each time you run `update`. It only chooses what gets installed. The web page's dashboard says whether there is a newer release, and its **Stable** and **Latest** buttons change this setting; the machine never installs one by itself. If there is no stable release yet, the update says so and installs nothing. Any value other than the two above is refused.
 
 ## Automatic backups
 

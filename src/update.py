@@ -83,6 +83,28 @@ def fetch_releases():
             for r in data if not r.get("draft")]
 
 
+def newest_release(channel):
+    """The release 'goblin-speaks update' would take on this channel, or None if the channel has none.
+    Stable asks GitHub the same question setup.sh does, so an old stable release is not missed among newer builds."""
+    if channel != "stable":
+        return next((r["tag"] for r in fetch_releases() if r["has_deb"]), None)
+    request = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                     headers={"User-Agent": "goblin-speaks", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return json.load(response)["tag_name"]
+    except urllib.error.HTTPError as error:
+        if error.code == 404:       # nothing has been marked stable
+            return None
+        raise ConnectionError(f"Could not read the release list from GitHub: {error}")
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
+        raise ConnectionError(f"Could not read the release list from GitHub: {error}")
+
+
+def is_newer(version, than):
+    return _key(version) > _key(than)
+
+
 def installed_version():
     from version import __version__
     return __version__ if re.fullmatch(VERSION_PATTERN, __version__ or "") else None

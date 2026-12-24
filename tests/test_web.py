@@ -479,36 +479,54 @@ def test_bad_backup_uploads_and_names(server, loc, tmp_path):
 
 # ---------------------------------------------------------------------------------------------- updates
 
-def test_update_runs_in_its_own_unit(server, machine, loc, monkeypatch, tmp_path):
+@pytest.fixture
+def releases(monkeypatch):
     import update
-    script = tmp_path / "setup.sh"
-    script.write_text("#!/bin/bash\n")
-    commands = []
+    found = {"stable": "v1.2.0", "prerelease": "v1.3.0", "asked": 0}
 
-    class Done:
-        returncode, stderr = 0, ""
-    monkeypatch.setattr(update, "INSTALLED_SETUP", str(script))
-    monkeypatch.setattr(update, "fetch_releases", lambda: [{"tag": "v1.2.0", "prerelease": False, "date": "", "has_deb": True}])
-    monkeypatch.setattr("web.maintenance.subprocess.run", lambda command, **kw: commands.append(command) or Done())
-    assert call(server, "POST", "/api/update", {"version": "1.2.0"})[0] == 200
-    installs = [c for c in commands if c[0] == "sudo"]
-    assert len(installs) == 1 and "GOBLIN_VERSION=v1.2.0" in installs[0] and installs[0][:3] == ["sudo", "-n", "systemd-run"]
-    assert call(server, "POST", "/api/update", {"version": "v9.9.9"})[0] == 400
-    assert call(server, "POST", "/api/update", {"version": "x; reboot"})[0] == 400
-    assert len([c for c in commands if c[0] == "sudo"]) == 1
+    def newest(channel):
+        found["asked"] += 1
+        if isinstance(found[channel], Exception):
+            raise found[channel]
+        return found[channel]
+    monkeypatch.setattr(update, "newest_release", newest)
+    monkeypatch.setattr(update, "installed_version", lambda: "1.2.0")
+    return found
 
 
-def test_update_without_passwordless_sudo_says_so(server, loc, monkeypatch, tmp_path):
-    import update
-    script = tmp_path / "setup.sh"
-    script.write_text("x")
+def test_the_page_says_whether_there_is_a_newer_release(server, machine, releases):
+    status, data, _ = call(server, "GET", "/api/update")
+    assert status == 200 and data["channel"] == "stable" and data["state"] == "current"
+    assert call(server, "GET", "/api/update")[1]["state"] == "current" and releases["asked"] == 1      # remembered
+    releases["stable"] = "v1.4.0"
+    assert call(server, "GET", "/api/update?refresh=1")[1]["state"] == "available"
+    releases["stable"] = "v1.1.0"
+    assert call(server, "GET", "/api/update?refresh=1")[1]["state"] == "newer"
+    releases["stable"] = None
+    assert call(server, "GET", "/api/update?refresh=1")[1]["state"] == "none"
+    releases["stable"] = ConnectionError("no network")
+    data = call(server, "GET", "/api/update?refresh=1")[1]
+    assert data["state"] == "unknown" and data["error"] == "no network"
 
-    class Refused:
-        returncode, stderr = 1, "sudo: a password is required"
-    monkeypatch.setattr(update, "INSTALLED_SETUP", str(script))
-    monkeypatch.setattr("web.maintenance.subprocess.run", lambda command, **kw: Refused())
-    status, data, _ = call(server, "POST", "/api/update", {})
-    assert status == 501 and "without a password" in data["error"]
+
+def test_choosing_the_release_channel_saves_it_without_reloading(server, machine, releases):
+    before = call(server, "GET", "/api/config/text")[1]["stamp"]
+    status, data, _ = call(server, "POST", "/api/update/channel", {"channel": "prerelease"})
+    assert status == 200 and data["was"] == before and data["stamp"] != before
+    text = machine["path"].read_text()
+    assert "channel: prerelease" in text and "# comment" in text and machine["reloads"] == 0
+    assert call(server, "GET", "/api/update")[1]["available"] == "v1.3.0"
+    assert call(server, "POST", "/api/update/channel", {"channel": "nightly"})[0] == 400
+
+
+def test_a_pinned_machine_is_compared_with_its_pin(server, machine, releases):
+    machine["path"].write_text(machine["path"].read_text() + "update:\n  pin: 1.5.0\n")
+    data = call(server, "GET", "/api/update")[1]
+    assert data["pin"] == "v1.5.0" and data["state"] == "available" and releases["asked"] == 0
+
+
+def test_the_page_cannot_start_an_update(server, releases):
+    assert call(server, "POST", "/api/update", {})[0] == 404
 
 
 # ---------------------------------------------------------------------------------------------- misc
@@ -638,29 +656,6 @@ def test_session_reveals_nothing_before_login(machine):
         assert info["logged_in"] is False and "host" not in info and "addresses" not in info
     finally:
         server.stop()
-
-
-def test_a_bad_versions_log_does_not_break_the_releases_page(server, loc, monkeypatch):
-    import update
-    update.versions_log_path().parent.mkdir(parents=True, exist_ok=True)
-    update.versions_log_path().write_text("2026-10-01T00:00:00Z unknown\n2026-11-01T00:00:00Z 1.1.0\n")
-    monkeypatch.setattr(update, "fetch_releases", lambda: [])
-    monkeypatch.setattr(update, "installed_version", lambda: "v1.2.0")
-    status, data, _ = call(server, "GET", "/api/update/releases")
-    assert status == 200 and data["previous"] == "v1.1.0"
-
-
-def test_a_running_update_is_not_started_twice(server, loc, monkeypatch, tmp_path):
-    import update
-    script = tmp_path / "setup.sh"
-    script.write_text("x")
-
-    class Active:
-        returncode, stdout, stderr = 0, "active\n", ""
-    monkeypatch.setattr(update, "INSTALLED_SETUP", str(script))
-    monkeypatch.setattr("web.maintenance.subprocess.run", lambda command, **kw: Active())
-    status, data, _ = call(server, "POST", "/api/update", {})
-    assert status == 409 and "already running" in data["error"]
 
 
 def test_editing_the_raw_config_after_another_change_is_refused(server, machine):
