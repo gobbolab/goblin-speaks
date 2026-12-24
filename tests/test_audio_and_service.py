@@ -2,6 +2,7 @@ import signal
 import subprocess
 import sys
 import types
+from pathlib import Path
 
 import pytest
 import typer
@@ -141,3 +142,14 @@ def test_a_launcher_process_around_this_one_is_not_another_copy(tmp_path, monkey
         folder.mkdir(exist_ok=True)
         (folder / "stat").write_text(f"{pid} (goblin-speaks) S {parent} 1 1 0")
     assert service.running_elsewhere() == [22]
+
+
+def test_no_tmux_socket_since_boot_counts_as_not_running(monkeypatch):
+    error = "error connecting to /tmp/tmux-1001/default (No such file or directory)\n"
+    monkeypatch.setattr(service, "_tmux", lambda *args: type("R", (), {"returncode": 1, "stderr": error})())
+    assert service._running() is False
+
+
+def test_the_service_ends_any_other_copy_before_it_starts():
+    unit = (Path(__file__).resolve().parent.parent / "linux" / "goblin.service").read_text()
+    assert unit.index("ExecStartPre=-/opt/goblin-speaks/goblin-speaks stop") < unit.index("ExecStart=/usr/bin/tmux")

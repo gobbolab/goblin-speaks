@@ -36,7 +36,8 @@ def _running():
     if result.returncode == 0:
         return True
     # tmux exits 1 for "no session" and "no server"; anything else (sudo refused, tmux missing) is an error
-    if 'no server running' in result.stderr or "can't find session" in result.stderr:
+    if 'no server running' in result.stderr or "can't find session" in result.stderr \
+            or ('error connecting to' in result.stderr and 'No such file or directory' in result.stderr):   # none since boot
         return False
     typer.secho(f"Could not check the session: {result.stderr.strip() or 'exit code ' + str(result.returncode)}",
                 fg=typer.colors.RED)

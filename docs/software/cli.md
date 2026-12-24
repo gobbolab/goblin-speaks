@@ -42,6 +42,8 @@ goblin-speaks stop
 
 Both work as the `goblin` user. From another account they use `sudo`, which may ask for your password.
 
+`goblin.service` runs `stop` before it starts, so a copy started by hand is replaced by the service's own. That covers a restart, a reboot and the end of an update.
+
 ### `logs`
 
 ```bash

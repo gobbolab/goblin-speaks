@@ -7,6 +7,9 @@ After=network-online.target
 Type=forking
 User=goblin
 WorkingDirectory=/home/goblin/goblin-speaks
+# A copy started with 'goblin-speaks start' or 'run' is outside this service: it has the session name and the pins,
+# so the service (and with it an update) would fail to start. End it first. '-': start anyway if that fails.
+ExecStartPre=-/opt/goblin-speaks/goblin-speaks stop
 ExecStart=/usr/bin/tmux new-session -d -s goblin /bin/bash /home/goblin/goblin-speaks/launcher.sh
 ExecStop=/usr/bin/tmux kill-session -t goblin
 
