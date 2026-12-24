@@ -1,0 +1,2078 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Details on how the Goblin Speaks Audio Player works.">
+      
+      
+      
+      
+        <link rel="prev" href="../raspberry-pi-setup/">
+      
+      
+        <link rel="next" href="../component-classes/dispenser-interface/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Audio Player - Goblin Speaks Penny Arcade Framework</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#audio-player" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-header__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Goblin Speaks Penny Arcade Framework
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Audio Player
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-nav__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Goblin Speaks Penny Arcade Framework
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Machine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build a Machine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../goblin-speaks-example/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goblin Speaks Example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../serial-numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Serial Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Hardware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Card Dispensers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Card Dispensers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/card-dispensers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing a Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Two-Motor Card Dispenser
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/bom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bill of Materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/printing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Printing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assembly Steps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/animations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wiring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software and Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/revision-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revision 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-animatronic-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animatronic Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-head/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Head
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-coin-reader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coin Reader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Software
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup-and-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backups and Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../raspberry-pi-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raspberry Pi Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Player
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#sound-banks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sound Banks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sound Banks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sounds-directory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sounds Directory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#supported-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported Formats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#playback-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Playback Modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#playing-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Playing Sounds
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Playing Sounds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#by-bank-next-sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By Bank (Next Sound)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#by-filename" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By Filename
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-after-another-and-over-the-top" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One After Another, and Over the Top
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timing-things-to-the-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timing Things to the Sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lip-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lip-Sync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-which-banks-make-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing Which Banks Make Tracks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#editing-mouth-movements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editing Mouth Movements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#animatronic-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Animatronic settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_10" id="__nav_4_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Classes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Component Classes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/dispenser-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispenser Interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/single-stepper-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingleStepperDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/two-motor-card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TwoMotorCardDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#sound-banks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sound Banks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sound Banks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sounds-directory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sounds Directory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#supported-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported Formats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#playback-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Playback Modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#playing-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Playing Sounds
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Playing Sounds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#by-bank-next-sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By Bank (Next Sound)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#by-filename" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        By Filename
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-after-another-and-over-the-top" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One After Another, and Over the Top
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timing-things-to-the-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timing Things to the Sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lip-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lip-Sync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choosing-which-banks-make-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing Which Banks Make Tracks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#editing-mouth-movements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Editing Mouth Movements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#animatronic-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Animatronic settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="audio-player">Audio Player<a class="headerlink" href="#audio-player" title="Permanent link">&para;</a></h1>
+<p>The <a href="https://github.com/gobbolab/goblin-speaks/blob/main/src/audio/audio_player.py"><code>AudioPlayer</code></a> class handles all sound playback for the machine. It uses <code>pygame.mixer</code> for low-latency audio playback and organizes sounds into user-defined <strong>sound banks</strong>.</p>
+<h2 id="sound-banks">Sound Banks<a class="headerlink" href="#sound-banks" title="Permanent link">&para;</a></h2>
+<p>Sound banks are defined in <code>config.yml</code> under <code>audio_player.sound_banks</code>. You can create as many banks as you need — there are no predetermined categories. Each bank maps to a subdirectory under the sounds root directory.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">audio_player</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">sounds_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.goblin-speaks/sounds</span><span class="w">   </span><span class="c1"># optional, this is the default</span>
+<span class="w">  </span><span class="nt">sound_banks</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">activation</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">random</span>
+<span class="w">    </span><span class="nt">pre_fortune</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span>
+<span class="w">    </span><span class="nt">fortune</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span>
+<span class="w">    </span><span class="nt">post_fortune</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span>
+</code></pre></div>
+<p>With the config above, the audio player will load sounds from:</p>
+<ul>
+<li><code>~/.goblin-speaks/sounds/activation/</code></li>
+<li><code>~/.goblin-speaks/sounds/pre_fortune/</code></li>
+<li><code>~/.goblin-speaks/sounds/fortune/</code></li>
+<li><code>~/.goblin-speaks/sounds/post_fortune/</code></li>
+</ul>
+<h3 id="sounds-directory">Sounds Directory<a class="headerlink" href="#sounds-directory" title="Permanent link">&para;</a></h3>
+<p>The <code>sounds_dir</code> key sets the root directory where sound bank subdirectories are located. It defaults to <code>~/.goblin-speaks/sounds</code>. Tilde (<code>~</code>) is expanded automatically, to the home directory of the user running the software: for the installed service that is <code>/home/goblin/.goblin-speaks/sounds</code>.</p>
+<h3 id="supported-formats">Supported Formats<a class="headerlink" href="#supported-formats" title="Permanent link">&para;</a></h3>
+<p>On startup, each bank's directory is scanned for <code>.mp3</code>, <code>.wav</code> and <code>.flac</code> files. Files are loaded in alphabetical order, which determines their sequential playback order.</p>
+<p>If a bank's directory does not exist, it is created automatically and the bank is initialized with no sounds. This ensures the expected directory structure is always in place, ready for sound files to be added.</p>
+<h2 id="playback-modes">Playback Modes<a class="headerlink" href="#playback-modes" title="Permanent link">&para;</a></h2>
+<p>Each sound bank has an independent playback mode which is used when a specific filename is not provided for play:</p>
+<ul>
+<li><strong><code>sequential</code></strong> <em>(default)</em>: Plays the next sound in sequential order, cycling back to the first after the last. This ensures every sound gets equal play.</li>
+<li><strong><code>random</code></strong>: A sound is chosen at random each time.</li>
+</ul>
+<h2 id="playing-sounds">Playing Sounds<a class="headerlink" href="#playing-sounds" title="Permanent link">&para;</a></h2>
+<p>The audio player is part of the machine itself, not one of its <a href="../configuration/#components">components</a>: there is nothing to declare for it. A <a href="../configuration/#sequences">sequence</a> plays sounds in two ways: the <code>sounds</code> list, one after another from the start, and a <code>sound</code> block, which starts whenever it says and may overlap them.</p>
+<h3 id="by-bank-next-sound">By Bank (Next Sound)<a class="headerlink" href="#by-bank-next-sound" title="Permanent link">&para;</a></h3>
+<p>A bank name plays the next sound from the bank, chosen by the bank's playback mode.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">sounds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">fortune</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<h3 id="by-filename">By Filename<a class="headerlink" href="#by-filename" title="Permanent link">&para;</a></h3>
+<p><code>&lt;bank&gt;/&lt;file&gt;</code> plays a specific sound. The file can be written as the full filename (<code>activation/greeting.wav</code>) or just the stem (<code>activation/greeting</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="nt">sounds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">activation/greeting</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<h3 id="one-after-another-and-over-the-top">One After Another, and Over the Top<a class="headerlink" href="#one-after-another-and-over-the-top" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">sounds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">activation</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pre_fortune</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">fortune</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">post_fortune</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># each begins as the one before ends</span>
+<span class="nt">blocks</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sound</span><span class="p">:</span><span class="w"> </span><span class="nv">bell</span><span class="p p-Indicator">,</span><span class="nt"> after</span><span class="p">:</span><span class="w"> </span><span class="nv">sounds</span><span class="p p-Indicator">,</span><span class="nt"> wait</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span><span class="w">                  </span><span class="c1"># one more, a second after them</span>
+</code></pre></div>
+<p>Unknown bank names are skipped with a warning. Banks with no loaded sounds are also skipped silently.</p>
+<h3 id="timing-things-to-the-sounds">Timing Things to the Sounds<a class="headerlink" href="#timing-things-to-the-sounds" title="Permanent link">&para;</a></h3>
+<p>Blocks can start <code>with</code> or <code>after</code> a sound, or run <code>until</code> one ends. See <a href="../configuration/#when-a-block-starts">when a block starts</a>. A sound that was skipped has no time, and a block that waits for it reports an error. If a bank is listed twice, its first sound is the one used.</p>
+<h3 id="lip-sync">Lip-Sync<a class="headerlink" href="#lip-sync" title="Permanent link">&para;</a></h3>
+<p>Playing sounds gives a <strong>mouth track</strong> as well as the timing: how far open the mouth should be, from 0 to 1, every 0.05 seconds. A block with <code>until</code> hands its action that stretch of it as <code>audio_data</code>, and a body that supports it moves its mouth with the sound instead of flapping. The <code>gs_body</code> does:</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">component</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">goblin_body</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lip_sync</span>
+<span class="w">  </span><span class="nt">until</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sounds</span><span class="w">           </span><span class="c1"># args: {duration: 3} here would flap instead</span>
+</code></pre></div>
+<p>How a track is made:</p>
+<ul>
+<li>Each sound is split into 50 ms pieces and the loudness (RMS) of each is measured. The loudness at the 95th percentile of the sound is taken as fully open and the rest scaled to it, so quiet recordings still open the mouth fully. Anything under 15% is held shut.</li>
+<li>It is worked out when the machine starts, for the <a href="#choosing-which-banks-make-tracks">banks that make tracks</a>, from the sound's own samples, so mp3, wav and flac all work. The first start after adding a sound takes extra time (about 0.05 s for a 30-second clip on a laptop, so expect a few times that on a Pi, not measured there); the result is saved next to the sound as <code>name.mouth.json</code>, a plain list of numbers, and read back from then on. Replacing the sound makes the saved file out of date, and it is worked out again; the old file is kept as <code>name.mouth.json.bak</code>.</li>
+<li>To tune a track by hand, use the <a href="#editing-mouth-movements">mouth editor</a>. To make it elsewhere, put a list of numbers from 0 to 1 in <code>name.mouth.json</code> (or <code>name.json</code>) next to the sound. It is used as long as it is newer than the sound.</li>
+</ul>
+<p>The mouth is started when <code>lip_sync</code> is called, and the audio takes a few tens of milliseconds to come out of the speaker. If the mouth looks early or late, set <code>mouth_sync_offset</code> on the body (see <a href="#animatronic-settings">Animatronic settings</a>).</p>
+<h3 id="choosing-which-banks-make-tracks">Choosing Which Banks Make Tracks<a class="headerlink" href="#choosing-which-banks-make-tracks" title="Permanent link">&para;</a></h3>
+<p><code>mouth_tracks</code> can be set on each bank. A bank without its own setting follows <code>audio_player.mouth_tracks</code>, which is <code>true</code> by default.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">audio_player</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mouth_tracks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">        </span><span class="c1"># the default for banks</span>
+<span class="w">  </span><span class="nt">sound_banks</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">fortune</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mouth_tracks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">     </span><span class="c1"># speech: make tracks</span>
+<span class="w">    </span><span class="nt">sound_effects</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">random</span><span class="w">           </span><span class="c1"># follows the default: none are made</span>
+</code></pre></div>
+<p>This controls only whether new tracks are <strong>made</strong>. A track already saved next to a sound, including one you made in the editor, is still used; delete the file to stop using it. Where a sound has no track, the mouth stays shut if other sounds in the same <code>play_sequence</code> have one. If none of them has one, the body flaps.</p>
+<p>You can also switch this from the test menu: <strong>audio</strong>, <strong>Edit Mouth Movements</strong>, highlight a bank or one of its sounds and press <code>g</code>. That saves the setting to the config file (keeping its comments and a <code>.bak</code> copy, the same as Edit Config) and makes any missing tracks straight away.</p>
+<h3 id="editing-mouth-movements">Editing Mouth Movements<a class="headerlink" href="#editing-mouth-movements" title="Permanent link">&para;</a></h3>
+<p>In <a href="../menu/"><code>goblin-speaks menu</code></a>, choose <strong>audio</strong>, then <strong>Edit Mouth Movements</strong>, then a sound. The screen shows a mouth opened as far as the track says at the current moment, with the percentage and the servo angle that works out to. Under it, a graph shows the whole track a column per 0.05 seconds, with how loud the sound is beneath for reference.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Space</td>
+<td>Play or pause</td>
+</tr>
+<tr>
+<td>r, Home</td>
+<td>Rewind to the start</td>
+</tr>
+<tr>
+<td>Left / Right</td>
+<td>Move one step (0.05 s)</td>
+</tr>
+<tr>
+<td>[ / ], Page Up / Page Down</td>
+<td>Move one second</td>
+</tr>
+<tr>
+<td>End</td>
+<td>Go to the end</td>
+</tr>
+<tr>
+<td>Up / Down</td>
+<td>Open or close the mouth by 10%</td>
+</tr>
+<tr>
+<td>0 to 9, f</td>
+<td>Set the mouth to 0% to 90%, or fully open</td>
+</tr>
+<tr>
+<td>v</td>
+<td>Start selecting; move to the other end and every change applies to all of it. Press again to stop</td>
+</tr>
+<tr>
+<td>u</td>
+<td>Undo</td>
+</tr>
+<tr>
+<td>g</td>
+<td>Replace the whole track with one worked out from the sound's loudness</td>
+</tr>
+<tr>
+<td>s</td>
+<td>Save to <code>name.mouth.json</code></td>
+</tr>
+<tr>
+<td>Esc, q</td>
+<td>Close. With unsaved changes, press twice to discard them</td>
+</tr>
+</tbody>
+</table>
+<p>Changing the mouth while the sound is playing pauses it first, so the change lands on the moment shown. Saving keeps the previous file as <code>name.mouth.json.bak</code>. The menu uses the new track at once; the background service needs <code>goblin-speaks stop</code> then <code>goblin-speaks start</code>.</p>
+<p>The editor moves only the mouth on screen, not the servo. To watch the real mouth, save and use the body's <strong>Lip-Sync</strong> test, where you pick a bank and then the sound to play.</p>
+<p>Saving writes next to the sound, so run the menu as a user who can write to the sounds folder, normally <code>goblin</code>.</p>
+<h2 id="configuration-reference">Configuration Reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
+<p>All keys are optional. The defaults shown below are used if a key is absent.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">audio_player</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># Root directory for sound bank subdirectories</span>
+<span class="w">  </span><span class="nt">sounds_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.goblin-speaks/sounds</span>
+
+<span class="w">  </span><span class="c1"># Each key under sound_banks defines a bank</span>
+<span class="w">  </span><span class="c1"># Directory is always sounds_dir/bank_name</span>
+<span class="w">  </span><span class="nt">sound_banks</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">my_bank</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span><span class="w">    </span><span class="c1"># sequential | random</span>
+<span class="w">      </span><span class="nt">mouth_tracks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">  </span><span class="c1"># optional; make lip-sync tracks for this bank</span>
+
+<span class="w">  </span><span class="c1"># Make lip-sync tracks for banks that do not say</span>
+<span class="w">  </span><span class="nt">mouth_tracks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h3 id="animatronic-settings">Animatronic settings<a class="headerlink" href="#animatronic-settings" title="Permanent link">&para;</a></h3>
+<p>The <code>gs_body</code> animatronic's <code>mouth_sync_offset</code> (default <code>0</code>) is the number of seconds the lip-synced mouth lags the sound. Positive values delay the mouth; negative values move it earlier. Set it under the component in <code>components</code>.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "navigation.sections", "navigation.top", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,2213 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A 3D-printable animatronic torso with a quiet servo-driven jaw mechanism, designed to carry the Goblin Speaks head.">
+      
+      
+      
+      
+        <link rel="prev" href="../../hardware/two-motor-card-dispenser/troubleshooting/">
+      
+      
+        <link rel="next" href="../goblin-speaks-head/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Goblin Speaks Animatronic Body - Goblin Speaks Penny Arcade Framework</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#goblin-speaks-animatronic-body" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-header__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Goblin Speaks Penny Arcade Framework
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Goblin Speaks Animatronic Body
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-nav__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Goblin Speaks Penny Arcade Framework
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Machine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build a Machine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../goblin-speaks-example/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goblin Speaks Example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../serial-numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Serial Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Hardware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Card Dispensers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Card Dispensers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/card-dispensers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing a Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goblin-speaks-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Two-Motor Card Dispenser
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/bom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bill of Materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/printing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Printing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assembly Steps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/animations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wiring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software and Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/revision-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revision 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animatronic Body
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animatronic Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-jaw-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the jaw works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the jaw works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keeping-it-quiet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping it quiet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3d-model-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D Model Files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D Model Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#printed-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Printed parts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#print-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bill-of-materials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bill of Materials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build Steps
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build Steps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setting-the-pushrod-length-with-the-jig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setting the pushrod length with the jig
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#software-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goblin-speaks-head/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Head
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goblin-speaks-coin-reader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coin Reader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Software
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/menu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/web-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/backup-and-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backups and Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/raspberry-pi-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raspberry Pi Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/audio-player/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_10" id="__nav_4_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Classes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Component Classes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/component-classes/dispenser-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispenser Interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/component-classes/single-stepper-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingleStepperDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/component-classes/two-motor-card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TwoMotorCardDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../software/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-jaw-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the jaw works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the jaw works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keeping-it-quiet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping it quiet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3d-model-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D Model Files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D Model Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#printed-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Printed parts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#print-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bill-of-materials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bill of Materials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build Steps
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build Steps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setting-the-pushrod-length-with-the-jig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setting the pushrod length with the jig
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#software-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="goblin-speaks-animatronic-body">Goblin Speaks Animatronic Body<a class="headerlink" href="#goblin-speaks-animatronic-body" title="Permanent link">&para;</a></h1>
+<p>The Goblin Speaks Animatronic Body is the printable torso that sits under the <a href="../goblin-speaks-head/">Goblin Speaks Head</a>. It holds the mouth servo, drives the jaw through a pushrod, and gives the head and the optional arm something solid to bolt to.</p>
+<p>The mouth is driven by an <strong>SG90 micro servo</strong> on the Servo Bonnet and controlled by the <a href="https://github.com/gobbolab/goblin-speaks/blob/main/src/animatronic/gs_body.py"><code>GSBody</code></a> class, which opens and closes the jaw for as long as the audio plays.</p>
+<blockquote>
+<p><strong>Status:</strong> this revision of the body and mouth linkage is designed and checked in CAD (no overlaps, clearances checked through the full jaw travel), but has not been printed or run yet. Treat the dimensions and print settings below as a starting point and expect to adjust after the first build.</p>
+</blockquote>
+<hr />
+<h2 id="how-the-jaw-works">How the jaw works<a class="headerlink" href="#how-the-jaw-works" title="Permanent link">&para;</a></h2>
+<p>The jaw is a nutcracker-style hinge in the head. A short <strong>jaw lever</strong> is glued into the mouth piece and pivots on an M3 rod through the head. The lever's 22 mm tail is joined to the servo horn by a <strong>pushrod</strong> (M2 threaded rod with a ball link at each end).</p>
+<ul>
+<li>The servo shaft faces the side of the body and the horn swings at a 10 mm radius.</li>
+<li><strong>Servo at 90° is mouth closed.</strong> 120° opens it about 13°, 150° about 23°.</li>
+<li>Ball links, not fixed pins, join the rod to the horn and lever so the rod can tilt as the jaw swings and nothing binds.</li>
+<li>The pushrod is 226.5 mm between ball centres. A printable setting jig makes sure it is exactly that length.</li>
+</ul>
+<h3 id="keeping-it-quiet">Keeping it quiet<a class="headerlink" href="#keeping-it-quiet" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The servo sits on a TPU pad, and its ear screws go through TPU washers.</li>
+<li>The back and front panels sit on TPU gaskets.</li>
+<li>The body is held to the floor on TPU washers and rings under each screw head.</li>
+<li>A TPU flap closes the slot the pushrod passes through.</li>
+<li>When Goblin Speaks stops, the body closes the mouth and releases both servos, so they do not keep holding a position. (The servo board would otherwise keep sending the last position after the program has ended.) A released arm can sag or fall under its own weight.</li>
+<li>A hobby servo jumps to its target angle as fast as it can, and that jump is most of the noise. A smaller jaw travel (a lower <code>mouth_open_angle</code>) and a longer <code>mouth_movement_delay</code> help. Eased movement in software would help more, but <code>GSBody</code> does not do that yet.</li>
+</ul>
+<hr />
+<h2 id="3d-model-files">3D Model Files<a class="headerlink" href="#3d-model-files" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>🔗 <strong><a href="#">Goblin Speaks Animatronic Body — Printables</a></strong> <em>(link coming soon)</em></p>
+</blockquote>
+<p>The models are built in GoblinCAD, one script per part plus an assembly. The parts are listed below by the name used in the assembly.</p>
+<h3 id="printed-parts">Printed parts<a class="headerlink" href="#printed-parts" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Qty</th>
+<th>Part</th>
+<th>Material</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Body, lower half (<code>01_body_bottom</code>)</td>
+<td>PETG or PLA</td>
+<td>Includes the servo tower. Print on its floor.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Body, upper half (<code>02_body_top</code>)</td>
+<td>PETG or PLA</td>
+<td>Prints upside down, no supports.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Back panel, lower (<code>03_back_panel_lower</code>)</td>
+<td>PETG or PLA</td>
+<td>Flat plate.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Back panel, upper (<code>04_back_panel_upper</code>)</td>
+<td>PETG or PLA</td>
+<td>Flat plate. Glue to the lower panel with a 10 mm overlap.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Front panel, lower (<code>11_front_panel_lower</code>)</td>
+<td>PETG or PLA</td>
+<td>Print as modelled.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Front panel, upper (<code>12_front_panel_upper</code>)</td>
+<td>PETG or PLA</td>
+<td>Print as modelled.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Jaw lever (<code>05_jaw_lever</code>)</td>
+<td>PETG or PLA</td>
+<td>Print flat, 100% infill.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Mouth piece</td>
+<td>Resin</td>
+<td>Hollow, 2 mm wall, flat back open for draining.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Linkage jig (<code>19_linkage_jig</code>)</td>
+<td>PETG or PLA</td>
+<td>Used once to set the rod length.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Servo pad (<code>07_servo_pad_tpu</code>)</td>
+<td>TPU</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ear washers (<code>08_ear_washer_tpu_x2</code>)</td>
+<td>TPU</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Back gaskets (<code>09</code>, <code>10</code>)</td>
+<td>TPU</td>
+<td>Lower and upper.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Front gaskets (<code>16</code>, <code>17</code>)</td>
+<td>TPU</td>
+<td>Lower and upper.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Floor washers (<code>13_floor_washer_tpu_x4</code>)</td>
+<td>TPU</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Floor rings (<code>14_floor_ring_tpu_x4</code>)</td>
+<td>TPU</td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td>Notch flap (<code>15_notch_flap_tpu</code>)</td>
+<td>TPU</td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td><em>(optional)</em> Horn offset arm (<code>18_horn_offset_arm</code>)</td>
+<td>PETG or PLA</td>
+<td>Only if your horn leaves less than 4.5 mm under it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="print-settings">Print settings<a class="headerlink" href="#print-settings" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Parts</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Body halves</td>
+<td>0.20 mm layers, 4 perimeters, 25% gyroid infill, 5 top and bottom layers. Add a 3 mm brim to the lower half (it is tall and narrow). No supports.</td>
+</tr>
+<tr>
+<td>Panels</td>
+<td>0.20 mm layers, 3 perimeters, 20% infill.</td>
+</tr>
+<tr>
+<td>Jaw lever</td>
+<td>0.15 mm layers, 4 perimeters, 100% infill. Drill the pivot bore to 3.2 mm afterwards.</td>
+</tr>
+<tr>
+<td>TPU parts</td>
+<td>0.20 mm layers, slow (about 20 to 25 mm/s), no supports or brim.</td>
+</tr>
+</tbody>
+</table>
+<p>PETG is preferred for the body: it damps servo buzz a little better and takes the self-tapping M3 screws well.</p>
+<hr />
+<h2 id="bill-of-materials">Bill of Materials<a class="headerlink" href="#bill-of-materials" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Qty</th>
+<th>Part</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SG90 micro servo, with horn and screws</td>
+<td>Same servo family as the arm.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>M2 threaded rod, 300 mm</td>
+<td>Cut to about 210 mm (see the jig).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>M2 ball link rod ends, 18 mm</td>
+<td>2 mm ball hole, M2 thread. Usually sold in packs of 10.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>M2 x 8 screws</td>
+<td>Ball links to the horn and to the jaw lever.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>M2 screws for the servo ears</td>
+<td>The ones supplied with the servo, or M2 x 10.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>M3 x 12 screws</td>
+<td>Join the two body halves.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>M3 x 10 screws</td>
+<td>Front panels.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>M3 x 8 screws</td>
+<td>Back panels.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>#6 x 3/4 in pan head wood screws</td>
+<td>Body to the wood floor.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>M3 threaded rod and nuts</td>
+<td>Jaw pivot and neck posts.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>CA glue</td>
+<td>Panel halves, mouth peg, flap.</td>
+</tr>
+<tr>
+<td>1</td>
+<td><em>(optional)</em> quieter micro servo</td>
+<td>Same case size as the SG90. Check it fits the tower.</td>
+</tr>
+</tbody>
+</table>
+<p>Filament: about 600 g of PLA or PETG and 20 g of TPU.</p>
+<p>You also need a screwdriver with a shaft about 4 mm thick and at least 80 mm long, to reach the servo screws through the side of the body.</p>
+<hr />
+<h2 id="build-steps">Build Steps<a class="headerlink" href="#build-steps" title="Permanent link">&para;</a></h2>
+<p>Before you start, check the gap under your servo horn. The ball link sits between the horn and the servo case, so you need <strong>at least 4.5 mm</strong> from the case face to the underside of the horn. If your horn leaves less, use the optional offset arm.</p>
+<ol>
+<li><strong>Make the pushrod.</strong> Thread a ball link onto each end of the M2 rod and set the length on the jig (see <a href="#setting-the-pushrod-length-with-the-jig">below</a>). Lock both links with thread locker or an M2 nut. Leave the pushrod on the bench.</li>
+</ol>
+<p><img alt="Pushrod with a ball link on each end, lying on the setting jig" src="../../images/animatronic-body/jig-overview.jpg" /></p>
+<ol>
+<li><strong>TPU washers.</strong> Press one TPU floor washer into each of the four recesses in the underside of the lower half.</li>
+</ol>
+<p><img alt="TPU washers in the underside of the lower body half" src="../../images/animatronic-body/step-02.jpg" /></p>
+<ol>
+<li><strong>Mount the body to the floor.</strong> Feed the wires through first. Put a TPU ring under each #6 wood screw and fix the body to the floor. Do not overtighten.</li>
+</ol>
+<p><img alt="Body mounted on the floor board" src="../../images/animatronic-body/step-03.jpg" /></p>
+<ol>
+<li><strong>Servo.</strong> Put the TPU pad on the tower, then slide the servo in through the large slot in the side wall until the ears sit on the pad. Fit a TPU washer under each ear screw head and drive the two screws through the same slot. The servo lead leaves at the top end, through the slot in the tower. Do this before the horn goes on.</li>
+</ol>
+<p><img alt="Servo and TPU pad fitted in the tower, seen through the side slot" src="../../images/animatronic-body/step-04.jpg" /></p>
+<ol>
+<li><strong>Pushrod to horn (on the bench).</strong> Drill the horn hole to 1.7 mm at 10 mm radius so the M2 screw bites. Fix one end of the pushrod to the horn with an M2 x 8 screw through the ball. Snug it: the link should swivel around the ball.</li>
+</ol>
+<p><img alt="Ball link fixed to the servo horn on the bench" src="../../images/animatronic-body/step-05.jpg" /></p>
+<ol>
+<li><strong>Horn onto servo.</strong> Set the servo to 90° first. Press the horn on, pointing back, with the pushrod standing up through the open body, then fit the centre screw through the side slot.</li>
+</ol>
+<p><img alt="Horn fitted on the servo shaft" src="../../images/animatronic-body/step-06.jpg" /></p>
+<ol>
+<li><strong>Upper body half.</strong> Lower it over the pushrod (the roof slot is open to the back) and fix it with four M3 x 12 screws from inside the top flange.</li>
+</ol>
+<p><img alt="Upper body half lowered over the pushrod" src="../../images/animatronic-body/step-07.jpg" /></p>
+<ol>
+<li><strong>Front panels (on the bench).</strong> Glue the upper shell onto the collar of the lower shell.</li>
+</ol>
+<p><img alt="Front panel shells being glued together on the bench" src="../../images/animatronic-body/step-08.jpg" /></p>
+<ol>
+<li><strong>Fit the front panels.</strong> Stick the TPU gaskets on, then fix the panels with four M3 x 10 screws from inside, through the open back.</li>
+</ol>
+<p><img alt="Front panels fitted with gaskets" src="../../images/animatronic-body/step-09.jpg" /></p>
+<ol>
+<li><strong>TPU flap.</strong> Slide it around the rod from the back. Glue the front end and the side edges.</li>
+</ol>
+<p><img alt="TPU flap around the pushrod at the roof slot" src="../../images/animatronic-body/step-10.jpg" /></p>
+<ol>
+<li><strong>Head (on the bench).</strong> Glue the mouth piece onto the jaw lever's peg. Fit the lever and mouth into the head and fix them with the M3 pivot rod and nuts.</li>
+</ol>
+<p><img alt="Head with jaw lever and mouth piece on the bench" src="../../images/animatronic-body/step-11.jpg" /></p>
+<ol>
+<li><strong>Mount the head.</strong> Lower the head onto the body and fix it with the M3 neck rods and nuts.</li>
+</ol>
+<p><img alt="Head lowered onto the body" src="../../images/animatronic-body/step-12.jpg" /></p>
+<ol>
+<li><strong>Connect the jaw.</strong> Fit the pushrod's upper ball link to the jaw lever tail with an M2 x 8 screw. The jig has already set the length, so it is 226.5 mm between ball centres. With the servo at 90° the mouth should be closed; if it is not, screw both links in or out by the same amount.</li>
+</ol>
+<p><img alt="Pushrod connected to the jaw lever tail" src="../../images/animatronic-body/step-13.jpg" /></p>
+<ol>
+<li><strong>Back panel (on the bench).</strong> Glue the two back panel halves together and stick the TPU gaskets to the body.</li>
+</ol>
+<p><img alt="Back panel and gaskets on the bench" src="../../images/animatronic-body/step-14.jpg" /></p>
+<ol>
+<li><strong>Close the back.</strong> Fix the back panel with four M3 x 8 screws.</li>
+</ol>
+<p><img alt="Back panel fixed with four screws" src="../../images/animatronic-body/step-15.jpg" /></p>
+<p><img alt="The finished body with the head fitted" src="../../images/animatronic-body/complete.jpg" /></p>
+<p>Once everything works, plug the large screwdriver slot in the side wall with a little TPU, foam or tape. It lets some servo noise out.</p>
+<h3 id="setting-the-pushrod-length-with-the-jig">Setting the pushrod length with the jig<a class="headerlink" href="#setting-the-pushrod-length-with-the-jig" title="Permanent link">&para;</a></h3>
+<p>The jig is a flat bar with two M2 x 8 screws standing up from it, 226.5 mm apart. It sets the distance between ball centres, so it works whatever the exact size of your ball links.</p>
+<ol>
+<li>Push the screws up through the jig from underneath so about 4 mm sticks out of the top.</li>
+<li>Thread a ball link onto each end of the rod with both balls facing the same way.</li>
+<li>Lay the rod on the jig and drop each ball over its screw. Turn the links in or out until both balls drop on without force.</li>
+<li>Lock the links, then lift the rod off.</li>
+</ol>
+<p><img alt="A ball link sitting over one of the jig screws" src="../../images/animatronic-body/jig-closeup.jpg" /></p>
+<hr />
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>The body is driven by the <code>gs_body</code> animatronic class. The mouth servo uses channel 1 on the Servo Bonnet by default.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">components</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">goblin_body</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">animatronic</span>
+<span class="w">    </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gs_body</span>
+<span class="w">    </span><span class="nt">mouth_pin</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">    </span><span class="nt">mouth_closed_angle</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90</span>
+<span class="w">    </span><span class="nt">mouth_open_angle</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mouth_pin</code></td>
+<td><code>1</code></td>
+<td>Servo Bonnet channel for the mouth servo.</td>
+</tr>
+<tr>
+<td><code>mouth_closed_angle</code></td>
+<td><code>70</code></td>
+<td>Servo angle with the mouth closed. Use <strong>90</strong> with this body.</td>
+</tr>
+<tr>
+<td><code>mouth_open_angle</code></td>
+<td><code>180</code></td>
+<td>Servo angle with the mouth open. This body opens about 13° at 120° and 23° at 150°. Keep it below about 165°.</td>
+</tr>
+<tr>
+<td><code>mouth_movement_delay</code></td>
+<td><code>0.6</code></td>
+<td>Seconds the mouth stays open, and then closed, on each cycle.</td>
+</tr>
+<tr>
+<td><code>mouth_min_pulse</code>, <code>mouth_max_pulse</code></td>
+<td><code>750</code>, <code>2250</code></td>
+<td>The pulse width in microseconds that puts the mouth servo at 0° and at its far end. Many servos need <code>500</code> and <code>2500</code>; see below.</td>
+</tr>
+<tr>
+<td><code>arm_min_pulse</code>, <code>arm_max_pulse</code></td>
+<td><code>750</code>, <code>2250</code></td>
+<td>The same for the arm servo.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>If a servo shakes, buzzes or hits its stops</strong>, its pulse range probably does not match the default. The angle the software asks for maps onto the pulse width between <code>*_min_pulse</code> and <code>*_max_pulse</code>; a servo that wants a wider range than that is driven past its end, and one that wants a narrower range is driven into its stops. Check the servo's data sheet (500–2500 µs is common) and set the pair, then use <strong>Set Arm Angles</strong> or <strong>Set Mouth Angles</strong> in the menu to find the angles that work. The <strong>I2C Check</strong> shows the pulse each servo is being sent, worked out against these ranges.</p>
+<p>All of these settings are checked when the body loads. A value outside its sensible range (a servo channel above 15, an angle above 180, <code>arm_steps: 0</code>) stops the program with a message naming the setting.</p>
+<p>Start with <code>mouth_open_angle: 120</code> and raise it only if you want a wider mouth. Smaller travel is also quieter. See the <a href="../../software/configuration/">configuration reference</a> for the rest of the file.</p>
+<hr />
+<h2 id="software-implementation">Software Implementation<a class="headerlink" href="#software-implementation" title="Permanent link">&para;</a></h2>
+<p>The body is powered by the <code>GSBody</code> software component. The mouth and the arm (on channel 0 by default) are driven separately: <code>lip_sync</code> moves the mouth, <code>move_arm</code> sweeps the arm (it stays wherever it stopped), and <code>reset_arm</code> moves the arm smoothly back to its start angle. Each runs for a number of seconds or until a sound ends. For example, move the arm until one sound ends, then reset it.</p>
+<p><a href="../../software/configuration/">Read more about sequences and the body's actions</a></p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "navigation.sections", "navigation.top", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

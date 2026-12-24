@@ -1,0 +1,3244 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../web-ui/">
+      
+      
+        <link rel="next" href="../backup-and-updates/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Web API - Goblin Speaks Penny Arcade Framework</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#web-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-header__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Goblin Speaks Penny Arcade Framework
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Web API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-nav__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Goblin Speaks Penny Arcade Framework
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Machine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build a Machine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../goblin-speaks-example/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goblin Speaks Example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../serial-numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Serial Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Hardware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Card Dispensers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Card Dispensers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/card-dispensers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing a Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Two-Motor Card Dispenser
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/bom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bill of Materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/printing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Printing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assembly Steps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/animations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wiring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software and Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/revision-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revision 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-animatronic-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animatronic Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-head/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Head
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-coin-reader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coin Reader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Software
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Conventions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#required-on-every-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required on every request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Authentication">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apisession" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apilogin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/login
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apilogout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/logout
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-and-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and actions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="State and actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apistate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apirun" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apistop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiconfigcomponentname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/config/component/&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apiconfigcomponentname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/config/component/&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiconfigtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/config/text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiconfigcheck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/config/check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apiconfigtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/config/text
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup-components-activators-sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup: components, activators, sequences
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Setup: components, activators, sequences">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apicatalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/catalog
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisetup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#components-and-activators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components and activators
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#servo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Servo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Servo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiservoentrynameindexn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/servo?entry=&lt;name&gt;&amp;index=&lt;n&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiservogo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/servo/go
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiservosave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/servo/save
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sounds
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sounds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apisounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundsplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/play
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundslipsync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/lipsync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#banks-create-rename-remove" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Banks: create, rename, remove
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundsdelete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisoundsfilebankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sounds/file?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apisoundsuploadbankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/sounds/upload?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apimouthbankfile-and-put-apimouthbankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/mouth?bank=…&amp;file=… and PUT /api/mouth?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plays
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plays">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apistats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiplayscsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/plays.csv
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apimark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/mark
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Log">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apilogsincen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/log?since=&lt;n&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apilogstreamsincen-server-sent-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/log/stream?since=&lt;n&gt; (server-sent events)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Backups">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apibackups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/backups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apibackups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/backups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apibackupsdownloadkindname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/backups/download?kind=…&amp;name=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restoring-takes-two-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restoring takes two steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Updates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Updates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiupdate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiupdatechannel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/update/channel
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recipes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recipes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup-and-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backups and Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../raspberry-pi-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raspberry Pi Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio-player/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_10" id="__nav_4_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Classes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Component Classes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/dispenser-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispenser Interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/single-stepper-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingleStepperDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/two-motor-card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TwoMotorCardDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Conventions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#required-on-every-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required on every request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Authentication">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apisession" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apilogin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/login
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apilogout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/logout
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-and-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and actions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="State and actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apistate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apirun" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apistop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiconfigcomponentname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/config/component/&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apiconfigcomponentname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/config/component/&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiconfigtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/config/text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiconfigcheck" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/config/check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apiconfigtext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/config/text
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup-components-activators-sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup: components, activators, sequences
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Setup: components, activators, sequences">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apicatalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/catalog
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisetup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#components-and-activators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components and activators
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#servo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Servo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Servo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiservoentrynameindexn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/servo?entry=&lt;name&gt;&amp;index=&lt;n&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiservogo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/servo/go
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiservosave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/servo/save
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sounds
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sounds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apisounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundsplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/play
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundslipsync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/lipsync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#banks-create-rename-remove" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Banks: create, rename, remove
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apisoundsdelete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/sounds/delete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apisoundsfilebankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/sounds/file?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#put-apisoundsuploadbankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PUT /api/sounds/upload?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apimouthbankfile-and-put-apimouthbankfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/mouth?bank=…&amp;file=… and PUT /api/mouth?bank=…&amp;file=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plays
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plays">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apistats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiplayscsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/plays.csv
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apimark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/mark
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Log">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apilogsincen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/log?since=&lt;n&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apilogstreamsincen-server-sent-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/log/stream?since=&lt;n&gt; (server-sent events)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Backups">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apibackups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/backups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apibackups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/backups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apibackupsdownloadkindname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/backups/download?kind=…&amp;name=…
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restoring-takes-two-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restoring takes two steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Updates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Updates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiupdate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiupdatechannel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/update/channel
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recipes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recipes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="web-api">Web API<a class="headerlink" href="#web-api" title="Permanent link">&para;</a></h1>
+<p>The <a href="../web-ui/">web page</a> is a thin client over a JSON API served by the same process on the same port (8080). Everything the page does goes through the endpoints below, so a script, Home Assistant, or a button box can do the same.</p>
+<div class="admonition warning">
+<p class="admonition-title">Status of this API</p>
+<p>This is the page's own API, documented as it is. It is not versioned, and it can change between releases when the page changes. Actions are addressed by <strong>name and position in a list</strong>, so adding an action to a component can shift the numbers: always read <code>GET /api/state</code> first and find the action by its <code>label</code>. There is no API token yet; see <a href="#authentication">Authentication</a>.</p>
+</div>
+<h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base URL</td>
+<td><code>http://&lt;machine&gt;:8080/api/</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td>JSON in, JSON out (<code>Content-Type</code> is not checked on requests). A few endpoints return files or a stream, noted below.</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>A non-2xx status and <code>{"error": "A sentence you can show a person."}</code>.</td>
+</tr>
+<tr>
+<td>Size limits</td>
+<td>JSON bodies up to 2 MB. Sound uploads up to 60 MB.</td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>Every response is <code>Cache-Control: no-store</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="required-on-every-request">Required on every request<a class="headerlink" href="#required-on-every-request" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>Host</code></strong> must be an IP address, <code>localhost</code>, <code>*.local</code>, the machine's own name, or a name listed in <code>web.hosts</code>. Anything else gets <code>403</code> (a defence against DNS rebinding). Connecting by IP address always works.</li>
+<li><strong>Changing requests</strong> (<code>POST</code> and <code>PUT</code>) must also send the header <code>X-Goblin: 1</code>. If an <code>Origin</code> header is present, it must match <code>Host</code>. Without the custom header the answer is <code>403 "The request did not come from this page."</code>. <code>GET</code> needs neither.</li>
+</ul>
+<h3 id="status-codes">Status codes<a class="headerlink" href="#status-codes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>Done.</td>
+</tr>
+<tr>
+<td>400</td>
+<td>The request was wrong (bad value, unknown name in the body, invalid config, and so on).</td>
+</tr>
+<tr>
+<td>401</td>
+<td>Password mode, and no valid session.</td>
+</tr>
+<tr>
+<td>403</td>
+<td>Host, <code>Origin</code> or <code>X-Goblin</code> check failed, or plugins can't be restored without a password.</td>
+</tr>
+<tr>
+<td>404</td>
+<td>No such endpoint, component, action, bank, sound or staged backup.</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Busy or conflicting: something else is running, the components are reloading, another change is being applied, or the config file changed since you read it. Try again shortly.</td>
+</tr>
+<tr>
+<td>413</td>
+<td>Request too large.</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Too many wrong passwords.</td>
+</tr>
+<tr>
+<td>500</td>
+<td>The machine failed to do it (a servo that can't be reached, a config that didn't load, ...).</td>
+</tr>
+<tr>
+<td>502</td>
+<td>The release list couldn't be fetched from GitHub.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="authentication">Authentication<a class="headerlink" href="#authentication" title="Permanent link">&para;</a></h2>
+<p>With the default <code>web.auth: none</code> there is nothing to do. Anyone who can reach the port can call everything.</p>
+<p>With <code>web.auth: password</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># log in; the answer sets the cookie goblin_session (12 hours, HttpOnly)</span>
+curl<span class="w"> </span>-c<span class="w"> </span>jar<span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Goblin: 1'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"password":"…"}'</span><span class="w"> </span>http://goblin.local:8080/api/login
+<span class="c1"># then send the cookie on every call</span>
+curl<span class="w"> </span>-b<span class="w"> </span>jar<span class="w"> </span>http://goblin.local:8080/api/state
+</code></pre></div>
+<p>Wrong guesses are limited to 5 a minute per address (<code>429</code>). Sessions end after 12 hours or when the machine restarts (<code>401</code>: log in again).</p>
+<h3 id="get-apisession"><code>GET /api/session</code><a class="headerlink" href="#get-apisession" title="Permanent link">&para;</a></h3>
+<p>Who and what this is. Works without logging in; before login in password mode it reveals only <code>version</code>, <code>auth</code> and <code>logged_in</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.0.132"</span><span class="p">,</span><span class="w"> </span><span class="nt">"host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"goblin-pi"</span><span class="p">,</span><span class="w"> </span><span class="nt">"addresses"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"192.168.1.50"</span><span class="p">],</span><span class="w"> </span><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="mi">8080</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"auth"</span><span class="p">:</span><span class="w"> </span><span class="s2">"none"</span><span class="p">,</span><span class="w"> </span><span class="nt">"logged_in"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"banner"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Anyone on this network can open this page. …"</span><span class="p">}</span>
+</code></pre></div>
+<h3 id="post-apilogin"><code>POST /api/login</code><a class="headerlink" href="#post-apilogin" title="Permanent link">&para;</a></h3>
+<p>Body <code>{"password": "…"}</code>. <code>200 {"ok": true}</code> and the cookie, <code>401</code> for a wrong password, <code>429</code> when throttled. With <code>auth: none</code> it just answers <code>{"ok": true}</code>.</p>
+<h3 id="post-apilogout"><code>POST /api/logout</code><a class="headerlink" href="#post-apilogout" title="Permanent link">&para;</a></h3>
+<p>Ends the session and clears the cookie. <code>{"ok": true}</code>.</p>
+<h2 id="state-and-actions">State and actions<a class="headerlink" href="#state-and-actions" title="Permanent link">&para;</a></h2>
+<h3 id="get-apistate"><code>GET /api/state</code><a class="headerlink" href="#get-apistate" title="Permanent link">&para;</a></h3>
+<p>Everything the page draws: what is running and every component with its actions.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"busy"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"playing"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"reloading"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"entries"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sequences"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sequences"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">     </span><span class="nt">"actions"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Play greet"</span><span class="p">,</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sequence"</span><span class="p">,</span><span class="w"> </span><span class="nt">"stoppable"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}]},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"card_dispenser"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Card Dispenser"</span><span class="p">,</span>
+<span class="w">     </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beam BLOCKED   pick idle   exit idle   last result: -"</span><span class="p">,</span>
+<span class="w">     </span><span class="nt">"actions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">       </span><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Beam Check (until stopped)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run"</span><span class="p">,</span><span class="w"> </span><span class="nt">"stoppable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
+<span class="w">       </span><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Pick Motor: Coil Check"</span><span class="p">,</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run"</span><span class="p">,</span><span class="w"> </span><span class="nt">"stoppable"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
+<span class="w">     </span><span class="p">]}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>busy</code></td>
+<td>Label of the test action running now, or <code>null</code>. Only one at a time.</td>
+</tr>
+<tr>
+<td><code>playing</code></td>
+<td>Name of the sequence playing now, or <code>null</code>. Sequences can overlap other sequences' triggers but not test actions that use the same hardware.</td>
+</tr>
+<tr>
+<td><code>reloading</code></td>
+<td><code>true</code> while a saved config is being applied. Most calls answer <code>409</code> meanwhile.</td>
+</tr>
+<tr>
+<td><code>entries[].name</code></td>
+<td>The component's name in the config. <strong>Use this in other calls.</strong> Two entries are not components: <code>Sequences</code> (first) and <code>sounds</code>, the sound player (last; it has the Browse Sounds and mouth editor actions).</td>
+</tr>
+<tr>
+<td><code>entries[].title</code></td>
+<td>The friendly name (<code>display_name</code>, or the tidied name). For display only.</td>
+</tr>
+<tr>
+<td><code>entries[].status</code></td>
+<td>One line of live state, or <code>""</code>.</td>
+</tr>
+<tr>
+<td><code>actions[].label</code></td>
+<td>The action's full name, as the machine's menu shows it.</td>
+</tr>
+<tr>
+<td><code>actions[].kind</code></td>
+<td><code>run</code> (starts and finishes by itself, or until stopped), <code>sequence</code>, <code>servo</code> (see <a href="#servo">Servo</a>), <code>lipsync</code>, <code>browse</code>, <code>mouth</code> (these three belong to the <a href="#sounds">sounds</a> endpoints), <code>config</code> (see <a href="#settings">Settings</a>), <code>terminal</code> (needs a keyboard; can't be run here).</td>
+</tr>
+<tr>
+<td><code>actions[].stoppable</code></td>
+<td><code>true</code> if <code>POST /api/stop</code> ends it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apirun"><code>POST /api/run</code><a class="headerlink" href="#post-apirun" title="Permanent link">&para;</a></h3>
+<p>Start an action. Body: <code>{"entry": "&lt;entries[].name&gt;", "index": &lt;position in that entry's actions&gt;}</code>.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Goblin: 1'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"entry":"Sequences","index":0}'</span><span class="w"> </span>http://goblin.local:8080/api/run<span class="w">   </span><span class="c1"># play greet</span>
+</code></pre></div>
+<p>Answers <code>{"ok": true}</code> <strong>as soon as it has started</strong>; it does not wait for the action to finish. Poll <code>GET /api/state</code> (<code>busy</code> / <code>playing</code> becoming <code>null</code>) or watch the <a href="#log">log</a>.</p>
+<ul>
+<li><code>kind: sequence</code>: starts the sequence, as a trigger would. A second trigger while it plays is ignored by the machine.</li>
+<li><code>kind: run</code>: <code>409</code> if another test action is running or a sequence is playing.</li>
+<li>Other kinds: <code>400</code> ("has its own page" / "needs a terminal").</li>
+</ul>
+<h3 id="post-apistop"><code>POST /api/stop</code><a class="headerlink" href="#post-apistop" title="Permanent link">&para;</a></h3>
+<p>Stops the running test action (if stoppable) and any sound. <code>{"ok": true}</code>, also when nothing was running. A playing sequence is cut short too: it stops before its next step and is logged as <code>stopped</code>.</p>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
+<h3 id="get-apiconfigcomponentname"><code>GET /api/config/component/&lt;name&gt;</code><a class="headerlink" href="#get-apiconfigcomponentname" title="Permanent link">&para;</a></h3>
+<p>The component's settings, as the page's form shows them. <code>&lt;name&gt;</code> is <code>entries[].name</code> (the sound player's settings, <code>sounds_dir</code> and <code>mouth_tracks</code>, are <code>sounds</code>; it has no <code>display_name</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"card_dispenser"</span><span class="p">,</span><span class="w"> </span><span class="nt">"prefix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"components.card_dispenser"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"settings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">   </span><span class="p">{</span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"display_name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Card Dispenser"</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Name shown in the menu and web page"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"set"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">},</span>
+<span class="w">   </span><span class="p">{</span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"dispense_delay"</span><span class="p">,</span><span class="w"> </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Seconds to wait between cards when dealing several"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"set"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">600</span><span class="p">]}</span>
+<span class="w"> </span><span class="p">]}</span>
+</code></pre></div>
+<p><code>set</code> says whether the key is in the config file; <code>value</code> is what it has there, <code>default</code> what applies otherwise. <code>limit</code> is <code>[min, max]</code> when the setting has an allowed range. A key in the file that isn't a known setting is listed with <code>default: null</code>.</p>
+<h3 id="put-apiconfigcomponentname"><code>PUT /api/config/component/&lt;name&gt;</code><a class="headerlink" href="#put-apiconfigcomponentname" title="Permanent link">&para;</a></h3>
+<p>Change settings and reload the machine. Body:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"dispense_delay"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"display_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Left Dispenser"</span><span class="p">},</span><span class="w"> </span><span class="nt">"reset"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"step_rate"</span><span class="p">]}</span>
+</code></pre></div>
+<p><code>values</code> are new values (each must be the same type as the default and inside <code>limit</code>); <code>reset</code> lists keys to take out of the file so the default applies. An empty <code>display_name</code> resets it. Comments in the config file are kept and the old file is saved as <code>config.yml.bak</code>. On success <code>{"ok": true, "message": "Saved. The new settings are in use."}</code>. If the new config doesn't load, the old one is put back and the answer is <code>400</code> with the reason.</p>
+<h3 id="get-apiconfigtext"><code>GET /api/config/text</code><a class="headerlink" href="#get-apiconfigtext" title="Permanent link">&para;</a></h3>
+<p>The whole config file: <code>{"text": "…", "path": "/home/goblin/config.yml", "stamp": "a63b0cf13d4f8ae8"}</code>.</p>
+<h3 id="post-apiconfigcheck"><code>POST /api/config/check</code><a class="headerlink" href="#post-apiconfigcheck" title="Permanent link">&para;</a></h3>
+<p>Check a config without saving it. Body <code>{"text": "…"}</code>. Answer <code>{"ok": false, "findings": [{"level": "error" | "warning", "text": "…"}]}</code>; <code>ok</code> is false when there is at least one error.</p>
+<h3 id="put-apiconfigtext"><code>PUT /api/config/text</code><a class="headerlink" href="#put-apiconfigtext" title="Permanent link">&para;</a></h3>
+<p>Replace the whole config and reload. Body <code>{"text": "…", "stamp": "&lt;from GET /api/config/text&gt;"}</code>. A config with errors is not saved (<code>400</code>). If the file changed since <code>stamp</code> was read, <code>409</code> and nothing is written (this protects edits made from the menu or by hand). Without <code>stamp</code> the check is skipped. Answer as for settings.</p>
+<h2 id="setup-components-activators-sequences">Setup: components, activators, sequences<a class="headerlink" href="#setup-components-activators-sequences" title="Permanent link">&para;</a></h2>
+<p>These endpoints edit the config file, so nothing needs a text editor. Every change is checked first: one that would add an error (a pin another part already uses, an unknown action, a missing sound bank) is refused with <code>400</code> and a <code>findings</code> list, and the file is left alone. A change that passes is saved (the old file is kept as <code>.bak</code>) and the machine reloads. They refuse with <code>409</code> while something is running or if the file changed since it was read.</p>
+<h3 id="get-apicatalog"><code>GET /api/catalog</code><a class="headerlink" href="#get-apicatalog" title="Permanent link">&para;</a></h3>
+<p>What can be added: <code>{"kinds": {"dispenser": [...], "animatronic": [...], "activator": [...]}}</code>. Each class has <code>class</code>, <code>plugin</code>, <code>doc</code>, <code>fields</code> (<code>key</code>, <code>default</code>, <code>text</code>, <code>limit</code>, <code>pin</code>, <code>channel</code>) and, for components, <code>actions</code> (<code>name</code>, <code>doc</code>, <code>args</code> with <code>name</code>, <code>type</code>, <code>required</code>, <code>default</code>).</p>
+<h3 id="get-apisetup"><code>GET /api/setup</code><a class="headerlink" href="#get-apisetup" title="Permanent link">&para;</a></h3>
+<p><code>{"stamp", "components", "activators", "sequences", "banks"}</code>. Components list <code>name</code>, <code>title</code>, <code>type</code>, <code>class</code>, <code>settings</code> and <code>used_by</code> (the sequences that use them). <code>sequences</code> maps each name to its <a href="../configuration/#sequences">timeline</a>, <code>{"sounds", "blocks"}</code>.</p>
+<h3 id="components-and-activators">Components and activators<a class="headerlink" href="#components-and-activators" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/components</code></td>
+<td><code>{"name", "kind": "dispenser" or "animatronic", "class", "settings": {}}</code></td>
+</tr>
+<tr>
+<td><code>POST /api/components/rename</code></td>
+<td><code>{"name", "new_name"}</code>; sequences that use it are updated</td>
+</tr>
+<tr>
+<td><code>POST /api/components/delete</code></td>
+<td><code>{"name"}</code>; refused while a sequence uses it</td>
+</tr>
+<tr>
+<td><code>POST /api/activators</code></td>
+<td><code>{"name", "class", "sequence", "settings": {}}</code></td>
+</tr>
+<tr>
+<td><code>PUT /api/activators/&lt;name&gt;</code></td>
+<td><code>{"sequence", "values": {}, "reset": []}</code></td>
+</tr>
+<tr>
+<td><code>POST /api/activators/delete</code></td>
+<td><code>{"name"}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="sequences">Sequences<a class="headerlink" href="#sequences" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Body and answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/sequences/check</code></td>
+<td><code>{"sequence"}</code> answers <code>{"findings": [{"block": "2", "level": "error" or "warning", "text"}]}</code>; <code>block</code> can also be <code>"sounds"</code> or <code>""</code>. Nothing is saved.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences</code></td>
+<td><code>{"name", "sequence"}</code> creates one.</td>
+</tr>
+<tr>
+<td><code>PUT /api/sequences/&lt;name&gt;</code></td>
+<td><code>{"sequence", "stamp"}</code> replaces it; <code>stamp</code> is from <code>GET /api/setup</code>.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences/rename</code></td>
+<td><code>{"name", "new_name"}</code>; activators that play it follow.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences/delete</code></td>
+<td><code>{"name"}</code>; refused while an activator plays it.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences/run</code></td>
+<td><code>{"sequence"}</code> tries it without saving. Not written to the play log. <code>POST /api/stop</code> ends it.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences/to_yaml</code></td>
+<td><code>{"sequence"}</code> answers <code>{"text"}</code>.</td>
+</tr>
+<tr>
+<td><code>POST /api/sequences/from_yaml</code></td>
+<td><code>{"text"}</code> answers <code>{"sequence"}</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="servo">Servo<a class="headerlink" href="#servo" title="Permanent link">&para;</a></h2>
+<p>Servo "Adjust" actions have <code>kind: servo</code>. They need the hardware, so they answer <code>409</code> while an action or a sequence is running.</p>
+<h3 id="get-apiservoentrynameindexn"><code>GET /api/servo?entry=&lt;name&gt;&amp;index=&lt;n&gt;</code><a class="headerlink" href="#get-apiservoentrynameindexn" title="Permanent link">&para;</a></h3>
+<p><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mouth servo"</span><span class="p">,</span><span class="w"> </span><span class="nt">"angle"</span><span class="p">:</span><span class="w"> </span><span class="mi">70</span><span class="p">,</span><span class="w"> </span><span class="nt">"top"</span><span class="p">:</span><span class="w"> </span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="nt">"sent"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"marks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"closed"</span><span class="p">,</span><span class="w"> </span><span class="nt">"config_key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mouth_closed_angle"</span><span class="p">,</span><span class="w"> </span><span class="nt">"current"</span><span class="p">:</span><span class="w"> </span><span class="mi">70</span><span class="p">},</span>
+<span class="w">           </span><span class="p">{</span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"o"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"open"</span><span class="p">,</span><span class="w"> </span><span class="nt">"config_key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mouth_open_angle"</span><span class="p">,</span><span class="w"> </span><span class="nt">"current"</span><span class="p">:</span><span class="w"> </span><span class="mi">180</span><span class="p">}]}</span>
+</code></pre></div>
+<code>sent</code> is <code>false</code> until the servo has been moved at least once; <code>angle</code> is then only a starting point.</p>
+<h3 id="post-apiservogo"><code>POST /api/servo/go</code><a class="headerlink" href="#post-apiservogo" title="Permanent link">&para;</a></h3>
+<p>Move it. Body <code>{"entry": "animatronic_body", "index": 8, "angle": 120}</code> → <code>{"angle": 120}</code>. The angle is rounded to a whole number and limited to 0 to <code>top</code>.</p>
+<h3 id="post-apiservosave"><code>POST /api/servo/save</code><a class="headerlink" href="#post-apiservosave" title="Permanent link">&para;</a></h3>
+<p>Write marked angles to the config and reload. Body <code>{"entry": …, "index": …, "marked": {"mouth_open_angle": 120}}</code>, keyed by <code>marks[].config_key</code>. Answer as for settings.</p>
+<h2 id="sounds">Sounds<a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h2>
+<h3 id="get-apisounds"><code>GET /api/sounds</code><a class="headerlink" href="#get-apisounds" title="Permanent link">&para;</a></h3>
+<p><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"banks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"greetings"</span><span class="p">,</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"random"</span><span class="p">,</span><span class="w"> </span><span class="nt">"mouth_tracks"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"sounds"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello_01.wav"</span><span class="p">,</span><span class="w"> </span><span class="nt">"seconds"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.4</span><span class="p">,</span><span class="w"> </span><span class="nt">"mouth"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}]}],</span>
+<span class="w"> </span><span class="nt">"lip_sync"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"entry"</span><span class="p">:</span><span class="w"> </span><span class="s2">"animatronic_body"</span><span class="p">,</span><span class="w"> </span><span class="nt">"index"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Lip-Sync"</span><span class="p">}]}</span>
+</code></pre></div>
+<code>lip_sync</code> lists the actions that can move a mouth while a sound plays; pass its <code>entry</code> and <code>index</code> to <code>sounds/lipsync</code>.</p>
+<h3 id="post-apisoundsplay"><code>POST /api/sounds/play</code><a class="headerlink" href="#post-apisoundsplay" title="Permanent link">&para;</a></h3>
+<p>Play a sound. Body <code>{"bank": "greetings", "file": "hello_01.wav"}</code> → <code>{"ok": true}</code> (returns when playback has started).</p>
+<h3 id="post-apisoundslipsync"><code>POST /api/sounds/lipsync</code><a class="headerlink" href="#post-apisoundslipsync" title="Permanent link">&para;</a></h3>
+<p>Body <code>{"entry": "…", "index": n, "bank": "…", "file": "…"}</code> → <code>{"ok": true}</code>.</p>
+<h3 id="banks-create-rename-remove">Banks: create, rename, remove<a class="headerlink" href="#banks-create-rename-remove" title="Permanent link">&para;</a></h3>
+<p>These edit <code>audio_player.sound_banks</code> in the config (comments kept, old file saved as <code>config.yml.bak</code>) and reload the machine, so each answers like a settings save: <code>{"ok": true, "message": "Saved. The new settings are in use."}</code>. They answer <code>409</code> while an action or sequence is running. A bank name is 1 to 40 letters, digits, spaces, <code>_</code> or <code>-</code>, starting with a letter or digit; names are compared ignoring case.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Body</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/sounds/bank</code></td>
+<td><code>{"name": "goodbyes", "mode": "random"}</code></td>
+<td><code>mode</code> is <code>sequential</code> (default) or <code>random</code>. Its folder is created when the machine reloads. <code>409</code> if the name is taken.</td>
+</tr>
+<tr>
+<td><code>POST /api/sounds/bank/rename</code></td>
+<td><code>{"name": "goodbyes", "new_name": "farewells"}</code></td>
+<td>Renames the folder, keeps the bank's place in the file, and updates <code>bank_name</code> and <code>sound_types</code> in every sequence that plays it. <code>409</code> if the new name or its folder already exists. If the reload fails, the config and the folder are put back.</td>
+</tr>
+<tr>
+<td><code>POST /api/sounds/bank/delete</code></td>
+<td><code>{"name": "goodbyes", "delete_files": false}</code></td>
+<td><code>409</code> while any sequence still plays the bank (the message names them). The sound files stay on disk unless <code>delete_files</code> is true.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apisoundsdelete"><code>POST /api/sounds/delete</code><a class="headerlink" href="#post-apisoundsdelete" title="Permanent link">&para;</a></h3>
+<p><code>{"bank", "file"}</code> deletes one sound and its saved mouth track. <code>409</code> if a sequence plays that exact sound by name (<code>bank/file</code>) or while something is running; <code>404</code> if it is not there. <code>{"ok": true, "message": ...}</code>.</p>
+<h3 id="get-apisoundsfilebankfile"><code>GET /api/sounds/file?bank=…&amp;file=…</code><a class="headerlink" href="#get-apisoundsfilebankfile" title="Permanent link">&para;</a></h3>
+<p>Downloads the sound (<code>application/octet-stream</code>).</p>
+<h3 id="put-apisoundsuploadbankfile"><code>PUT /api/sounds/upload?bank=…&amp;file=…</code><a class="headerlink" href="#put-apisoundsuploadbankfile" title="Permanent link">&para;</a></h3>
+<p>Add or replace a sound. The <strong>body is the raw file</strong> (not JSON, not multipart); the bank must exist. The name may use letters, digits, spaces and <code>. _ ( ) + -</code> and must end in <code>.mp3</code>, <code>.wav</code> or <code>.flac</code>. Up to 60 MB.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Goblin: 1'</span><span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>--data-binary<span class="w"> </span>@hello_10.wav<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'http://goblin.local:8080/api/sounds/upload?bank=greetings&amp;file=hello_10.wav'</span>
+<span class="c1"># {"ok": true, "replaced": false}</span>
+</code></pre></div>
+<h3 id="get-apimouthbankfile-and-put-apimouthbankfile"><code>GET /api/mouth?bank=…&amp;file=…</code> and <code>PUT /api/mouth?bank=…&amp;file=…</code><a class="headerlink" href="#get-apimouthbankfile-and-put-apimouthbankfile" title="Permanent link">&para;</a></h3>
+<p>The mouth track of a sound. <code>GET</code> → <code>{"seconds": 2.4, "step": 0.05, "levels": [0, 0.3, …], "loudness": [0.1, …], "saved": true}</code>: <code>levels</code> is the track in use (one value, 0 to 1, per <code>step</code> seconds), <code>loudness</code> the sound's own volume curve, <code>saved</code> whether a hand-edited track exists. <code>PUT</code> with <code>{"levels": [0, 0.3, …]}</code> saves a new one → <code>{"ok": true}</code>.</p>
+<h2 id="plays">Plays<a class="headerlink" href="#plays" title="Permanent link">&para;</a></h2>
+<h3 id="get-apistats"><code>GET /api/stats</code><a class="headerlink" href="#get-apistats" title="Permanent link">&para;</a></h3>
+<p>Play counts from the <a href="../backup-and-updates/">play log</a>. <code>?since=&lt;UTC ISO time, like 2026-12-01T00:00:00&gt;</code> sets the start of a custom range: <code>in_range</code>, <code>per_sequence</code> and <code>by_status</code> count plays from then on (without it, all plays).</p>
+<p><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/var/lib/goblin-speaks/plays.db"</span><span class="p">,</span><span class="w"> </span><span class="nt">"today"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"last_7_days"</span><span class="p">:</span><span class="w"> </span><span class="mi">86</span><span class="p">,</span><span class="w"> </span><span class="nt">"total"</span><span class="p">:</span><span class="w"> </span><span class="mi">1204</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"since"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"in_range"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"per_sequence"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"greet"</span><span class="p">,</span><span class="w"> </span><span class="mi">1204</span><span class="p">]],</span>
+<span class="w"> </span><span class="nt">"by_status"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"finished"</span><span class="p">:</span><span class="w"> </span><span class="mi">1190</span><span class="p">,</span><span class="w"> </span><span class="nt">"stopped"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"last_play"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-21T20:14:02Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sequence"</span><span class="p">:</span><span class="w"> </span><span class="s2">"greet"</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"refill_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-14T09:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"since_refill"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span class="nt">"clock_unsynced"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
+</code></pre></div>
+<code>enabled: false</code> (with zeros) when the play log can't be opened. <code>clock_unsynced</code> is <code>true</code> if some plays were logged before the clock was set.</p>
+<h3 id="get-apiplayscsv"><code>GET /api/plays.csv</code><a class="headerlink" href="#get-apiplayscsv" title="Permanent link">&para;</a></h3>
+<p>Every logged play as a CSV download.</p>
+<h3 id="post-apimark"><code>POST /api/mark</code><a class="headerlink" href="#post-apimark" title="Permanent link">&para;</a></h3>
+<p>Record a marker in the play log, such as a refill. Body <code>{"label": "refill"}</code> (up to 60 characters; empty is <code>400</code>) → <code>{"ok": true}</code>.</p>
+<h2 id="log">Log<a class="headerlink" href="#log" title="Permanent link">&para;</a></h2>
+<h3 id="get-apilogsincen"><code>GET /api/log?since=&lt;n&gt;</code><a class="headerlink" href="#get-apilogsincen" title="Permanent link">&para;</a></h3>
+<p>The machine's output after line number <code>n</code>: <code>{"lines": [[17, "&gt; Play greet"], [18, "&lt; Play greet finished"]], "last": 18}</code>. Start with <code>since=0</code>, then pass the returned <code>last</code>.</p>
+<h3 id="get-apilogstreamsincen-server-sent-events"><code>GET /api/log/stream?since=&lt;n&gt;</code> (server-sent events)<a class="headerlink" href="#get-apilogstreamsincen-server-sent-events" title="Permanent link">&para;</a></h3>
+<p>The same lines live, as <code>text/event-stream</code>: each event is <code>id: &lt;n&gt;</code> and <code>data: &lt;JSON string of the line&gt;</code>, with a <code>: keep-alive</code> comment every 15 seconds. Reconnect with <code>since=</code> the last id you saw.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-N<span class="w"> </span>http://goblin.local:8080/api/log/stream?since<span class="o">=</span><span class="m">0</span>
+</code></pre></div>
+<h2 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h2>
+<p>Backups are described in <a href="../backup-and-updates/">Backup and updates</a>.</p>
+<h3 id="get-apibackups"><code>GET /api/backups</code><a class="headerlink" href="#get-apibackups" title="Permanent link">&para;</a></h3>
+<p><code>{"backups": [{"name": "goblin-2026-12-21.zip", "kind": "saved" | "automatic", "bytes": 482113, "modified": 1766325000.0}]}</code>, newest first. <code>saved</code> ones are in the account's <code>~/backups</code>, <code>automatic</code> ones are the safety copies the machine makes before a restore, update or migration.</p>
+<h3 id="post-apibackups"><code>POST /api/backups</code><a class="headerlink" href="#post-apibackups" title="Permanent link">&para;</a></h3>
+<p>Make one. Body <code>{"sounds": true}</code> (default true) → <code>{"name": "goblin-….zip", "kind": "saved"}</code>.</p>
+<h3 id="get-apibackupsdownloadkindname"><code>GET /api/backups/download?kind=…&amp;name=…</code><a class="headerlink" href="#get-apibackupsdownloadkindname" title="Permanent link">&para;</a></h3>
+<p>Download a backup file.</p>
+<h3 id="restoring-takes-two-steps">Restoring takes two steps<a class="headerlink" href="#restoring-takes-two-steps" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Stage</strong> it: <code>POST /api/restore/stage</code> with <code>{"kind": "saved", "name": "…"}</code>, or <code>POST /api/restore/upload</code> with the zip as the raw body. The answer says what's inside and what would change:
+   <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"token"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Zk3…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"created"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-21T09:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"goblin-pi"</span><span class="p">,</span><span class="w"> </span><span class="nt">"app_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.0.131"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"allow_plugins"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"part"</span><span class="p">:</span><span class="w"> </span><span class="s2">"config"</span><span class="p">,</span><span class="w"> </span><span class="nt">"in_backup"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"now"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"part"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sounds"</span><span class="p">,</span><span class="w"> </span><span class="err">…</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"part"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plugins"</span><span class="p">,</span><span class="w"> </span><span class="err">…</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"part"</span><span class="p">:</span><span class="w"> </span><span class="s2">"data"</span><span class="p">,</span><span class="w"> </span><span class="err">…</span><span class="p">}]}</span>
+</code></pre></div>
+   Only the newest staged backup is kept, for 10 minutes.</li>
+<li><strong>Apply</strong> it: <code>POST /api/restore/apply</code> with <code>{"token": "Zk3…", "only": ["config", "sounds"]}</code> (<code>only</code> optional; omit for everything in the backup). The current config, plugins and play log are backed up first, then the machine reloads. Answer <code>{"ok": true, "message": "Restored. …"}</code>.</li>
+</ol>
+<p><code>plugins</code> is code the machine would run, so it is restored through the API <strong>only when <code>web.auth</code> is <code>password</code></strong> (<code>allow_plugins</code> says so); otherwise <code>403</code>. Use <code>goblin-speaks restore</code> on the machine instead.</p>
+<h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
+<p>The API says whether there is a newer release. It cannot install one: use <code>goblin-speaks update</code> on the machine.</p>
+<h3 id="get-apiupdate"><code>GET /api/update</code><a class="headerlink" href="#get-apiupdate" title="Permanent link">&para;</a></h3>
+<p><code>{"channel": "stable", "pin": null, "installed": "0.0.131", "available": "v0.0.140", "state": "available", "error": null}</code>. <code>state</code> is <code>current</code>, <code>available</code>, <code>newer</code> (than the channel has), <code>none</code> (nothing published on the channel), <code>development</code> (not a released build) or <code>unknown</code> (GitHub could not be reached; see <code>error</code>). With <code>update.pin</code> set, <code>available</code> is the pinned release. The answer from GitHub is kept for 15 minutes; <code>?refresh=1</code> asks again.</p>
+<h3 id="post-apiupdatechannel"><code>POST /api/update/channel</code><a class="headerlink" href="#post-apiupdatechannel" title="Permanent link">&para;</a></h3>
+<p><code>{"channel": "stable"}</code> or <code>{"channel": "prerelease"}</code> saves <code>update.channel</code> in the config. Nothing is reloaded. → <code>{"ok": true, "was": "…", "stamp": "…"}</code>, the config's stamp before and after.</p>
+<h2 id="recipes">Recipes<a class="headerlink" href="#recipes" title="Permanent link">&para;</a></h2>
+<p>Play a sequence by name (find its index, then run it):</p>
+<div class="highlight"><pre><span></span><code><span class="nv">B</span><span class="o">=</span>http://goblin.local:8080
+<span class="nv">idx</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span><span class="nv">$B</span>/api/state<span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
+<span class="s1">import json,sys</span>
+<span class="s1">s=json.load(sys.stdin)</span>
+<span class="s1">e=next(e for e in s["entries"] if e["name"]=="Sequences")</span>
+<span class="s1">print(next(i for i,a in enumerate(e["actions"]) if a["label"]=="Play greet"))'</span><span class="k">)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Goblin: 1'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"entry\":\"Sequences\",\"index\":</span><span class="nv">$idx</span><span class="s2">}"</span><span class="w"> </span><span class="nv">$B</span>/api/run
+</code></pre></div>
+<p>Wait for it to finish:</p>
+<div class="highlight"><pre><span></span><code><span class="k">while</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span><span class="nv">$B</span>/api/state<span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json,sys;print(json.load(sys.stdin)["playing"])'</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span>None<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.5<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+</code></pre></div>
+<p>Mark a refill from a button box or cron: <code>curl -s -H 'X-Goblin: 1' -d '{"label":"refill"}' $B/api/mark</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "navigation.sections", "navigation.top", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

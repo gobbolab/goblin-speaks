@@ -1,0 +1,2390 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Full reference for the Goblin Speaks test menu, the full-screen console for testing and configuring a machine.">
+      
+      
+      
+      
+        <link rel="prev" href="../cli/">
+      
+      
+        <link rel="next" href="../web-ui/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Menu - Goblin Speaks Penny Arcade Framework</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#menu" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-header__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Goblin Speaks Penny Arcade Framework
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Menu
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Goblin Speaks Penny Arcade Framework" class="md-nav__button md-logo" aria-label="Goblin Speaks Penny Arcade Framework" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Goblin Speaks Penny Arcade Framework
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Machine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build a Machine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../goblin-speaks-example/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goblin Speaks Example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../serial-numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Serial Numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Hardware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Card Dispensers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Card Dispensers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/card-dispensers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing a Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Motor Card Dispenser
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Two-Motor Card Dispenser
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/bom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bill of Materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/printing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Printing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assembly Steps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/animations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wiring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software and Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/revision-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revision 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hardware/two-motor-card-dispenser/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-animatronic-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Animatronic Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-head/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Head
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/goblin-speaks-coin-reader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coin Reader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Software
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menu
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#starting-and-leaving" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting and leaving
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Layout">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-logs-opening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The log's opening
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scrolling-the-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scrolling the log
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running actions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actions-by-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Actions by component
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Actions by component">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#animatronic-body-gs_body" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Animatronic body (gs_body)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#card-dispensers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Card dispensers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugins
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edit-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Config
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set Angles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#browse-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse Sounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lip-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lip-Sync
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edit-mouth-movements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Mouth Movements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-mouse-and-a-dropped-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse and a dropped connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup-and-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backups and Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../raspberry-pi-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raspberry Pi Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio-player/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_10" id="__nav_4_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Classes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Component Classes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/dispenser-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispenser Interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/single-stepper-dispenser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingleStepperDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../component-classes/two-motor-card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TwoMotorCardDispenser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#starting-and-leaving" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting and leaving
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Layout">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-logs-opening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The log's opening
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scrolling-the-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scrolling the log
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running actions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actions-by-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Actions by component
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Actions by component">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#animatronic-body-gs_body" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Animatronic body (gs_body)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#card-dispensers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Card dispensers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugins
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edit-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Config
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set Angles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#browse-sounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browse Sounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lip-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lip-Sync
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edit-mouth-movements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Mouth Movements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-mouse-and-a-dropped-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse and a dropped connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="menu">Menu<a class="headerlink" href="#menu" title="Permanent link">&para;</a></h1>
+<p><code>goblin-speaks menu</code> opens a full-screen console built from your config. Use it to test each component, play your sequences, tune servo angles and mouth movements, and edit settings, without touching the YAML by hand.</p>
+<div class="highlight"><pre><span></span><code>goblin-speaks<span class="w"> </span>stop
+sudo<span class="w"> </span>-u<span class="w"> </span>goblin<span class="w"> </span>-H<span class="w"> </span>goblin-speaks<span class="w"> </span>menu
+</code></pre></div>
+<p>The menu needs an interactive terminal: from a pipe or a script it prints a message and exits with an error. It is keyboard only; see <a href="#the-mouse-and-a-dropped-connection">the mouse and a dropped connection</a>.</p>
+<h2 id="starting-and-leaving">Starting and leaving<a class="headerlink" href="#starting-and-leaving" title="Permanent link">&para;</a></h2>
+<p>Only one copy of Goblin Speaks can hold the motors and sensors. If another one is already running, usually the background service, the menu says so and asks whether to stop it: <code>y</code> stops it and carries on; anything else leaves it running and exits. The menu also ignores itself and its own parent processes when it looks. Run from inside the service's own tmux session (<code>tmux a</code>), it refuses instead, because stopping the service would close that very terminal: leave it with <code>Ctrl+B</code> then <code>D</code> first.</p>
+<p>When you leave the menu (<code>q</code>), and also if it could not start, it offers to start the service again. The default is yes.</p>
+<p>Activators under <code>activators</code> stay live while the menu is open, so a coin or button press runs its sequence and shows in the log.</p>
+<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>┌ Components ───────┐┌ Actions ───────────────────────────────┐
+│ Sequences         ││ Beam Check (until stopped)             │
+│ card_dispenser    ││ Pick Motor: Coil Check                 │
+│ sounds            ││ ...                                    │
+└───────────────────┘├ Status ────────────────────────────────┤
+                     │ beam clear   pick idle   exit idle     │
+┌ Log ─────────────────────────────────────────────────────────┐
+│ &gt; Dispense One Card                                          │
+└──────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Components</strong> (left)</td>
+<td><strong>Sequences</strong>, if any are configured, then each component that offers tests, then <strong>Sounds</strong>.</td>
+</tr>
+<tr>
+<td><strong>Actions</strong> (right)</td>
+<td>The actions of the highlighted component. The last one is always <strong>Edit Config</strong>.</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>One line of live state, refreshed twice a second, for components that report one. The card dispenser shows the beam, both motors and the last result; the animatronic body shows each servo's channel and last angle. Components with nothing to report show <code>-</code>.</td>
+</tr>
+<tr>
+<td><strong>Log</strong></td>
+<td>Everything the machine prints, including sequences started by an activator while you test, and what each action started and finished. Holds the last 2000 lines.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-logs-opening">The log's opening<a class="headerlink" href="#the-logs-opening" title="Permanent link">&para;</a></h3>
+<p>The log opens with the version, then a short summary of what was loaded: the components and their classes, the sound files in each bank (and whether the bank makes mouth tracks), the activators and the sequences. Any error or warning printed while loading follows under <strong>While loading</strong>; the rest of the loading output is left out. See <a href="#scrolling-the-log">Scrolling the log</a> to read back through it.</p>
+<h2 id="keys">Keys<a class="headerlink" href="#keys" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Up, Down</td>
+<td>Move in the current list</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>In Components: go to its actions. In Actions: run the highlighted one. On a running stoppable action: stop it</td>
+</tr>
+<tr>
+<td>Left, Right</td>
+<td>Switch between the two lists</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>Cycle Components, Actions, Log. With the log focused, Up, Down, Page Up and Page Down scroll it</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Stop the running action, and any sound that is playing</td>
+</tr>
+<tr>
+<td><code>[</code> , <code>]</code></td>
+<td>Scroll the log up / down a page, from any pane</td>
+</tr>
+<tr>
+<td>q</td>
+<td>Quit. Stops the running action and any sound first</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scrolling-the-log">Scrolling the log<a class="headerlink" href="#scrolling-the-log" title="Permanent link">&para;</a></h3>
+<p>The log follows new output. To read back, press <code>[</code> from any pane (<code>]</code> goes forward), or press Tab until the Log border is highlighted and use the arrows, Page Up and Page Down. Left or Right returns to the lists.</p>
+<h2 id="running-actions">Running actions<a class="headerlink" href="#running-actions" title="Permanent link">&para;</a></h2>
+<p>Selecting an action runs it in the background, writes <code>&gt; name</code> to the log and <code>&lt; name finished</code> when it ends. Whatever it prints goes to the log, and an error is logged as <code>Error: ...</code> instead of closing the menu.</p>
+<ul>
+<li><strong>One at a time.</strong> While an action runs it is marked in the list: a <strong>■</strong> and "(Enter or Esc stops)" if it can be stopped, or <strong>…</strong> if it runs to the end. Choosing anything else says <code>Busy with '...'. Press Esc to stop it first.</code></li>
+<li><strong>While a sequence plays</strong> (for example one started by a coin), actions that move hardware, the angle screens and Lip-Sync are refused with a message naming the sequence; wait for it to end. Sequence plays, Edit Config and the mouth-track editor still open.</li>
+<li><strong>Stoppable actions</strong> run until you press Enter on them again or Esc (for example Mouth Flap and the dispenser's Beam Check). Esc on an action that cannot be interrupted says so; it finishes on its own.</li>
+<li><strong>Esc also silences the audio</strong>, whether or not an action is running.</li>
+<li>The status line under <strong>Sequences</strong> is the play count: plays today, in total, since the last <code>goblin-speaks stats --mark refill</code>, and the time of the last one. Plays started from the menu are counted too.</li>
+<li><strong>Play actions</strong> under <strong>Sequences</strong> run the whole sequence, exactly as an activator would, and obey the <a href="../configuration/#sequences">one sequence at a time</a> rule.</li>
+<li><strong>Interactive actions.</strong> A component that only has the older <code>test()</code> method gets one <strong>Run test</strong> action. The screen steps aside while it asks its questions in the terminal, then comes back. Ctrl+C or end of input there logs "Stopped.".</li>
+<li><strong>Screens.</strong> Some actions open a full screen instead of running: Edit Config, Browse Sounds, Edit Mouth Movements, Lip-Sync and the Set Angles screens, described below.</li>
+</ul>
+<h2 id="actions-by-component">Actions by component<a class="headerlink" href="#actions-by-component" title="Permanent link">&para;</a></h2>
+<h3 id="sequences">Sequences<a class="headerlink" href="#sequences" title="Permanent link">&para;</a></h3>
+<p>One <strong>Play <em>name</em></strong> action per sequence in the config.</p>
+<h3 id="sounds">sounds<a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browse Sounds</td>
+<td>Opens the <a href="#browse-sounds">sound browser</a>: pick a bank, then play any sound in it. Only shown when there is at least one bank.</td>
+</tr>
+<tr>
+<td>Edit Mouth Movements</td>
+<td>Opens the <a href="#edit-mouth-movements">mouth movement screens</a>. Only shown when there is at least one bank.</td>
+</tr>
+<tr>
+<td>Edit Config</td>
+<td>Edits the <code>audio_player</code> settings.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="animatronic-body-gs_body">Animatronic body (<code>gs_body</code>)<a class="headerlink" href="#animatronic-body-gs_body" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arm Sweep</td>
+<td>Moves the arm from <code>arm_start</code> to <code>arm_end</code> and back once.</td>
+</tr>
+<tr>
+<td>Arm Start</td>
+<td>Moves the arm to <code>arm_start</code> and leaves it there.</td>
+</tr>
+<tr>
+<td>Arm End</td>
+<td>Moves the arm to <code>arm_end</code> and leaves it there.</td>
+</tr>
+<tr>
+<td>Mouth Open</td>
+<td>Moves the mouth to <code>mouth_open_angle</code> and leaves it there.</td>
+</tr>
+<tr>
+<td>Mouth Close</td>
+<td>Moves the mouth to <code>mouth_closed_angle</code> and leaves it there.</td>
+</tr>
+<tr>
+<td>Mouth Flap</td>
+<td>Flaps the mouth until you press Enter or Esc, then closes it.</td>
+</tr>
+<tr>
+<td>Arm and Mouth Test</td>
+<td>The arm sweep for <code>arm_test_duration</code> seconds, then the flapping mouth for <code>mouth_test_duration</code> seconds.</td>
+</tr>
+<tr>
+<td>I2C Check</td>
+<td>Looks at the servo board the way <code>i2cdetect -y 1</code> does, and further: it lists the devices on the I2C bus, finds the board (a PCA9685, address 0x40) and reads its PWM frequency, whether it is asleep, and the pulse it is sending to the arm and mouth channels. A board that shows 200 Hz or asleep has been reset since the program set it up, usually by the servos' power dropping out. A channel with "no pulse" has been sent nothing since then. It cannot tell whether a servo is plugged in.</td>
+</tr>
+<tr>
+<td>Set Mouth Angles</td>
+<td>Opens the <a href="#set-angles">servo angle screen</a> to find <code>mouth_closed_angle</code> and <code>mouth_open_angle</code>.</td>
+</tr>
+<tr>
+<td>Set Arm Angles</td>
+<td>The same for the arm, to find <code>arm_start</code> and <code>arm_end</code>.</td>
+</tr>
+<tr>
+<td>Lip-Sync</td>
+<td>Opens the <a href="#lip-sync">sound picker</a> and plays the chosen sound with the mouth following it. Only shown when the audio player is loaded.</td>
+</tr>
+<tr>
+<td>Edit Config</td>
+<td>Edits the body's settings.</td>
+</tr>
+</tbody>
+</table>
+<p>The body's settings are described in <a href="../../components/goblin-speaks-animatronic-body/">Animatronic Body</a>.</p>
+<h3 id="card-dispensers">Card dispensers<a class="headerlink" href="#card-dispensers" title="Permanent link">&para;</a></h3>
+<p>The actions depend on the class.</p>
+<ul>
+<li><strong><code>single_stepper</code></strong> has the base dispenser's test: it asks how many items to dispense, then dispenses them.</li>
+<li><strong><code>two_motor_card</code></strong> offers <a href="../../hardware/two-motor-card-dispenser/calibration/#first-run">hardware checks</a>:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Beam Check (until stopped)</td>
+<td>Shows the beam sensor live. Stoppable.</td>
+</tr>
+<tr>
+<td>Pick Motor: Coil Check / Exit Motor: Coil Check</td>
+<td>Energises each coil in turn so you can check wiring and direction.</td>
+</tr>
+<tr>
+<td>Pick Motor: Move Test / Exit Motor: Move Test</td>
+<td>Moves that motor a fixed distance forward and back (the distance is in the label).</td>
+</tr>
+<tr>
+<td>Dispense One Card</td>
+<td>A full dispense with the beam, as a sequence would do it.</td>
+</tr>
+<tr>
+<td>Run Both Motors (until stopped, beam not used)</td>
+<td>Runs both motors continuously. Stoppable.</td>
+</tr>
+</tbody>
+</table>
+<p>Each check waits for a card that is being dealt, and turns both motors off when it ends. The status line shows the beam, both motors and the last result.</p>
+<h3 id="plugins">Plugins<a class="headerlink" href="#plugins" title="Permanent link">&para;</a></h3>
+<p>A plugin offers whatever its <code>test_actions()</code> returns, or <strong>Run test</strong> if it only has <code>test()</code>. See <a href="../plugins/">the plugin pages</a> and the <a href="../component-classes/dispenser-interface/#optional-methods-test_actions-status-and-config_fields">Dispenser Interface</a>.</p>
+<h2 id="edit-config">Edit Config<a class="headerlink" href="#edit-config" title="Permanent link">&para;</a></h2>
+<p>Every component ends with an <strong>Edit Config</strong> action. It opens a table of that component's settings: the name, the value in use, the default and what it does. Settings you have set in <code>config.yml</code> are shown in bold green; the rest show the default. The <code>audio</code> entry edits <code>audio_player</code>; every other component edits <code>components.&lt;name&gt;</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enter</td>
+<td>Edit the highlighted setting. Type numbers, <code>true</code>/<code>false</code>, lists like <code>[17, 18, 27, 22]</code>, or text</td>
+</tr>
+<tr>
+<td>a</td>
+<td>Add a setting that is not listed</td>
+</tr>
+<tr>
+<td>d</td>
+<td>Reset to the default (removes it from the file)</td>
+</tr>
+<tr>
+<td>s</td>
+<td>Save to <code>/etc/goblin-speaks/config.yml</code></td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Close (press twice to discard unsaved changes)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A value is rejected at the prompt if its type does not match the default (a number where a list belongs, for example), or if it is outside the built-in component's range (servo channels, pins, angles, pulse widths and distances). The same checks run when a component loads, so a hand-edited file with, say, <code>arm_pin: zero</code> is refused at start-up with the setting named, not later in the middle of a sequence.</li>
+<li>Saving <strong>reloads the components</strong> in the menu straight away (plugins are read from disk again too): a running action is stopped, the pins are released and everything is rebuilt from the new file. If the new settings cannot load (a bad pin, say), the previous file is restored and loaded again, and the log says so. If even that fails, the log says nothing is loaded; quit with <code>q</code>, fix the file and start the menu again. While it reloads, actions answer "Reloading the configuration; try again in a moment."</li>
+<li>The background service is a separate process: run <code>goblin-speaks stop</code> then <code>goblin-speaks start</code> to apply a change there.</li>
+<li>Saving keeps your <strong>comments and layout</strong> and keeps the previous copy as <code>config.yml.bak</code>. After a save the log lists anything the config check finds; an error stops the reload, and the previous file is put back. The new file is written beside the old one and renamed over it, so a power cut mid-save cannot leave half a file.</li>
+<li>The package gives the <code>goblin</code> account the <code>/etc/goblin-speaks</code> folder and its <code>config.yml</code>, so the menu can save and keep a backup beside it. On a machine set up before that, a save is refused with a hint: run <code>sudo chown goblin /etc/goblin-speaks /etc/goblin-speaks/config.yml</code> once (installing an update does it too), or open the menu with <code>sudo</code>.</li>
+<li>All built-in components list every setting with its default. A plugin shows the keys already in your file unless it defines <code>config_fields()</code>; add others with <code>a</code>. <code>type</code> and <code>class</code> are not editable here.</li>
+<li>If the config file is not valid YAML, or is not a set of <code>name: value</code> settings, the editor does not open and the log says why. A section left blank in the file (<code>audio_player:</code> with nothing under it) is filled in when you save.</li>
+<li>Sequences and activators are edited in the file directly.</li>
+</ul>
+<h2 id="set-angles">Set Angles<a class="headerlink" href="#set-angles" title="Permanent link">&para;</a></h2>
+<p>Set Mouth Angles and Set Arm Angles open a screen that names the servo and the channel the config expects it on (<code>mouth_pin</code> or <code>arm_pin</code>), with the angle in large digits, a gauge from 0 to 180 degrees showing where the servo is and the angles you have marked, and a <strong>Controls</strong> box at the bottom listing the keys, each highlighted apart from what it does.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left / Right</td>
+<td>Move 1 degree down / up.</td>
+</tr>
+<tr>
+<td>Down / Up</td>
+<td>Move 10 degrees.</td>
+</tr>
+<tr>
+<td><code>g</code></td>
+<td>Type an angle and press Enter to go there; Esc cancels the typing.</td>
+</tr>
+<tr>
+<td><code>c</code> / <code>o</code> (mouth) or <code>s</code> / <code>e</code> (arm)</td>
+<td>Mark the current angle as closed / open, or start / end.</td>
+</tr>
+<tr>
+<td><code>t</code></td>
+<td>Swap between the two marked angles, to check them.</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Save the marked angles to the config and close.</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Close without saving. If angles are marked, it asks first; Esc again throws them away.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The servo is not told an angle until the first move, so it does not jump when you open the screen; the screen says so until then. If the servo cannot be reached, the screen does not open and the log says so.</li>
+<li>Enter writes the marked values under the component in the config the same way Edit Config does (comments kept, previous copy kept as <code>config.yml.bak</code>), then reloads the components so the new angles are in use at once. The servo stays where you left it. The log lists what was saved next to the old values.</li>
+<li>Without saving, the log lists the angles you marked ("Not saved"). If the file cannot be written, the log says why and lists the values so you can enter them by hand.</li>
+<li>Take care not to push a servo against its stop, which can strain it; approach each limit in single degrees.</li>
+</ul>
+<h2 id="browse-sounds">Browse Sounds<a class="headerlink" href="#browse-sounds" title="Permanent link">&para;</a></h2>
+<p>Under <strong>sounds</strong>. Opens the same picker as Lip-Sync, with every bank (not only those that make mouth tracks) and, for each sound, its length in seconds. Enter on a bank opens it; Enter on a sound plays it, as an action named <strong>Play: <em>bank</em> / <em>sound</em></strong> in the log. The picker stays open above the log, so you can listen to the sounds one after another. The keys are the same as in <a href="#lip-sync">Lip-Sync</a>: Esc stops the sound that is playing, then goes back from a bank to the bank list, then closes; <code>q</code> closes. The mouth does not move.</p>
+<h2 id="lip-sync">Lip-Sync<a class="headerlink" href="#lip-sync" title="Permanent link">&para;</a></h2>
+<p>The body's <strong>Lip-Sync</strong> action opens a picker above the log: first the sound banks that make mouth tracks (banks with <code>mouth_tracks</code> off are left out, with a hint on how to turn it on if none remain), each with its number of sounds; then the sounds in the one you choose, each marked <strong>track</strong> or <strong>no track (the mouth will flap)</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Up, Down</td>
+<td>Move</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>On a bank: open it. On a sound: play it, moving the mouth with it. The picker stays open</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>While a sound plays: stop it. Otherwise, in a bank's sounds: back to the banks; in the banks: close</td>
+</tr>
+<tr>
+<td>q</td>
+<td>Close</td>
+</tr>
+</tbody>
+</table>
+<p>The picker stays open after a sound, and the log underneath stays visible, so you can try one track after another without going back through the menu. Each play runs as an ordinary action named <strong>Lip-Sync: <em>bank</em> / <em>sound</em></strong>, so it appears in the log. Choosing another sound while one plays says the menu is busy; press Esc to stop it first. Use it to judge the sync and tune <code>mouth_sync_offset</code> (close the picker, save the setting and try again).</p>
+<h2 id="edit-mouth-movements">Edit Mouth Movements<a class="headerlink" href="#edit-mouth-movements" title="Permanent link">&para;</a></h2>
+<p>Under <strong>sounds</strong>. Opens a list of every bank, each with whether it is making mouth tracks, and the sounds under it, each marked <strong>track</strong> or <strong>no track</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Up, Down</td>
+<td>Move</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>On a sound: open the mouth editor for it</td>
+</tr>
+<tr>
+<td>g</td>
+<td>On a bank or one of its sounds: turn making tracks on or off for that bank. Saves <code>mouth_tracks</code> for the bank to the config (comments kept, <code>.bak</code> kept) and makes any missing tracks straight away; the list is busy until that is done</td>
+</tr>
+<tr>
+<td>Esc, q</td>
+<td>Close</td>
+</tr>
+</tbody>
+</table>
+<p>The mouth editor itself, with its keys, is described under <a href="../audio-player/#editing-mouth-movements">Editing Mouth Movements</a> in the audio player page. Saving a track there takes effect in the menu at once; the background service needs a restart.</p>
+<h2 id="the-mouse-and-a-dropped-connection">The mouse and a dropped connection<a class="headerlink" href="#the-mouse-and-a-dropped-connection" title="Permanent link">&para;</a></h2>
+<p>The menu does not turn on the mouse unless you run <code>goblin-speaks menu --mouse</code>. A full-screen program asks your terminal for special modes, such as sending a code for every mouse movement, and switches them off when it exits. If the connection breaks (SSH dropping, a closed laptop), the switch-off never arrives, and the terminal then fills with text like <code>[&lt;35;129;18M</code> when you move the mouse. The menu therefore asks for as little as it can (it also asks the terminal not to send focus reports), and it sends the switch-off codes again when it ends.</p>
+<p>Nothing can reach a terminal that is already disconnected, so if one does go wrong, type <code>reset</code> and press Enter (it works even with the junk on screen), or run:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">printf</span><span class="w"> </span><span class="s1">'\033[?1000l\033[?1003l\033[?1006l\033[?1015l\033[?1004l\033[?2004l'</span>
+</code></pre></div>
+<p>There is no need to close the terminal. <code>--mouse</code> turns clicking on, at the price of that risk.</p>
+<p>A menu that is told its terminal has closed stops any running test and exits by itself within about 5 seconds. <code>goblin-speaks stop</code> clears any that were left behind; see <a href="../cli/#stop"><code>stop</code></a>.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "navigation.sections", "navigation.top", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
