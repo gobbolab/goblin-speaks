@@ -210,8 +210,11 @@ async function sequencesView(arg) {
     } else if (Array.isArray(SEQ.seq)) {
       body.append(h("p", { class: "bad" }, "This is a list of steps, which is not a valid sequence. Press YAML, rewrite it with “sounds” and “blocks”, and save."));
     } else body.append(timelineBox());
+    const scrolled = () => [".tlscroll", ".scroll", ".tlpanel"].map((s) => editor.querySelector(s));
+    const at = scrolled().map((e) => e && [e.scrollLeft, e.scrollTop]);          // each redraw rebuilds the timeline
     editor.replaceChildren(h("div", { class: "head" }, h("div", { class: "row" }, h("h2", {}, SEQ.name), SEQ.isNew ? h("span", { class: "badge run" }, "new") : null), buttons), loose, body);
     applyFindings(); drawButtons();
+    scrolled().forEach((e, i) => { if (e && at[i]) { e.scrollLeft = at[i][0]; e.scrollTop = at[i][1]; } });
   };
   const drawButtons = () => {
     const errors = seqErrors(), dirty = seqDirty(), busy = !!(S.busy || S.playing), old = Array.isArray(SEQ.seq);

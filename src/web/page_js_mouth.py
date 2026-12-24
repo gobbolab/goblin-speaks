@@ -7,15 +7,11 @@ MOUTH_JS = r"""
 // ---------- mouth editor ----------
 const MOUTH_DROP = 46, MOUTH_DRAG = 130;      // how far the drawn jaw opens, and the pixels of drag from shut to wide
 const MOUTH_FACE = `<svg viewBox="0 0 200 240" role="img" aria-label="Mouth preview">
-<path d="M46 82 4 46l20 64 28 10zM154 82l42-36-20 64-28 10z" fill="#5f9e4a"/>
-<path d="M100 22c44 0 66 34 66 76 0 22-6 36-14 52H48c-8-16-14-30-14-52 0-42 22-76 66-76z" fill="#77b85c"/>
-<ellipse cx="74" cy="88" rx="15" ry="11" fill="#f4e58a"/><ellipse cx="126" cy="88" rx="15" ry="11" fill="#f4e58a"/>
-<circle cx="76" cy="89" r="5" fill="#1b1d12"/><circle cx="124" cy="89" r="5" fill="#1b1d12"/>
-<path d="M54 68l34 12M146 68l-34 12" stroke="#3f6b31" stroke-width="7" stroke-linecap="round"/>
-<path d="M100 88l13 34-13 8-13-8z" fill="#5f9e4a"/>
-<rect class="cavity" x="56" y="146" width="88" height="3" fill="#2a0d12"/>
-<path d="M56 146h88l-9 11-8-11-9 8-9-8H91l-9 8-9-8-8 11z" fill="#efe9d2"/>
-<g class="jaw"><path d="M48 149h8l9-10 8 10 10-7 9 7h16l10-7 9 7 8-10 9 10h8c-6 30-28 50-52 50s-46-20-52-50z" fill="#6aa852"/></g>
+<path d="M100 22c42 0 62 34 62 78 0 22-5 36-12 50H50c-7-14-12-28-12-50 0-44 20-78 62-78z" fill="#aab1c0"/>
+<ellipse cx="74" cy="90" rx="10" ry="6" fill="#4a5163"/><ellipse cx="126" cy="90" rx="10" ry="6" fill="#4a5163"/>
+<path d="M100 96l8 28h-16z" fill="#969eaf"/>
+<rect class="cavity" x="62" y="146" width="76" height="3" fill="#2a1418"/>
+<g class="jaw"><path d="M50 149h100c-6 30-27 50-50 50s-44-20-50-50z" fill="#9ca4b5"/></g>
 </svg>`;
 
 async function openMouth(box, bank, file) {
@@ -49,6 +45,7 @@ async function openMouth(box, bank, file) {
     openText.textContent = "Open " + Math.round(level * 100) + "%";
     clock.textContent = t.toFixed(2) + " / " + length.toFixed(2) + " s";
     playButton.textContent = source ? "❚❚ Pause" : "▶ Play";
+    marker.style.left = t / length * 100 + "%";
     const w = canvas.clientWidth * devicePixelRatio, ht = canvas.clientHeight * devicePixelRatio;
     if (canvas.width !== w || canvas.height !== ht) { canvas.width = w; canvas.height = ht; }
     const c = canvas.getContext("2d"), n = levels.length, bw = w / n;
@@ -111,13 +108,19 @@ async function openMouth(box, bank, file) {
   canvas.addEventListener("pointermove", (e) => { if (painting) paint(e); });
   for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => { painting = false; });
 
-  const ruler = h("div", { class: "mouthruler", title: "Click or drag to go to a moment" });
+  const marker = h("i", { class: "mouthat" }), hover = h("i", { class: "mouthhover" });
+  const ruler = h("div", { class: "mouthruler" }, marker, hover);
   for (let s = 0, every = Math.max(1, Math.ceil(length / 15)); s < length; s += every) ruler.append(h("span", { style: "left:" + s / length * 100 + "%" }, s + " s"));
   let scrubbing = false;
   const scrub = (e) => { const r = ruler.getBoundingClientRect(); guard(() => seek((e.clientX - r.left) / r.width * length)); };
   ruler.addEventListener("pointerdown", (e) => { scrubbing = true; ruler.setPointerCapture(e.pointerId); scrub(e); });
   ruler.addEventListener("pointermove", (e) => { if (scrubbing) scrub(e); });
   for (const k of ["pointerup", "pointercancel"]) ruler.addEventListener(k, () => { scrubbing = false; });
+  ruler.addEventListener("pointermove", (e) => {          // where a click would go
+    const r = ruler.getBoundingClientRect(), share = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    hover.style.left = share * 100 + "%"; hover.textContent = (share * length).toFixed(2) + " s";
+    hover.classList.toggle("end", share > 0.85);
+  });
 
   brush.addEventListener("change", draw);
   const key = (e) => {
@@ -138,7 +141,7 @@ async function openMouth(box, bank, file) {
       h("div", { class: "mouthside" }, face, openText, h("label", { class: "row small muted" }, "Drag changes", brush)),
       h("div", { class: "mouthmain" },
         h("p", { class: "muted small", style: "margin:0 0 8px" }, "Drag the face down to open the mouth or up to close it, at the moment shown. Or drag across the bars (" + step + " s each); the dim ones are how loud the sound is. Space plays and pauses, the arrow keys move 0.5 s (with Shift, 1 s)."),
-        ruler, canvas,
+        h("div", { class: "small mouthhint" }, "▼ Click or drag on the time bar to move to that point"), ruler, canvas,
         h("div", { class: "row mouthmove" }, move("−1 s", -1, "Back 1 second"), move("−0.5 s", -0.5, "Back half a second"), move("‹", -step, "Back one bar"), playButton,
           move("›", step, "Forward one bar"), move("+0.5 s", 0.5, "Forward half a second"), move("+1 s", 1, "Forward 1 second"), clock),
         h("div", { class: "row", style: "margin-top:8px" },

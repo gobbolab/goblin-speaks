@@ -38,7 +38,7 @@ The page stays off if it cannot tell how you want it protected: the `web` settin
 
 A face moves its mouth with the track while the sound plays. The sound plays in your browser, not on the machine, so you can pause and step through it exactly.
 
-* **Moving around:** play and pause, back and forward 1 s, 0.5 s or one bar (0.05 s), or click the time ruler. Space plays and pauses; the arrow keys move 0.5 s, or 1 s with Shift.
+* **Moving around:** play and pause, back and forward 1 s, 0.5 s or one bar (0.05 s), or click or drag on the time bar above the bars (it shows the time you are pointing at). Space plays and pauses; the arrow keys move 0.5 s, or 1 s with Shift.
 * **Changing the mouth:** drag the face down to open it or up to close it at the moment shown (**Drag changes** sets how much of the sound that covers), or drag across the bars. **Undo** takes back one drag at a time.
 * **Save** keeps the track. To try it on the goblin itself, use **Lip-sync** on the sound.
 

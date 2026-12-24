@@ -319,11 +319,16 @@ function startFields(q, it) {        // when a block starts
   if (kind === "several") kinds.push(["several", "When several things end"]);
   const change = (v) => {
     const L = layout(q), now = placeBlock(it, L, q).left;          // where it is, at the latest
+    // Offer the choice nearest to where it is: the first sound or block in the list would likely overlap, the change
+    // would be undone, and the one wanted could never be picked
+    const near = (end) => { const p = L.pos.find((x) => x.at + (end ? x.hi : 0) >= now - 0.05) || L.pos[L.pos.length - 1]; return p && p.bank; };
+    const lane = lanes().find((l) => inLane(l, it));
+    const before = lastIn(q, others.filter((b) => lane && inLane(lane, b))) || others[0];
     delete it.with; delete it.after; delete it.wait;
-    if (v === "with") it.with = track[0];
-    else if (v === "end") it.after = track[0];
+    if (v === "with") it.with = near(false);
+    else if (v === "end") it.after = near(true);
     else if (v === "all") it.after = "sounds";
-    else if (v === "block") it.after = nameFor(q, others[0]);
+    else if (v === "block") it.after = nameFor(q, before);
     else if (v === "several") it.after = targets;
     else if (now > 0) it.wait = Math.ceil((now + 0.1) * 2) / 2;    // stays put: at 0 it would likely overlap
     edited();
