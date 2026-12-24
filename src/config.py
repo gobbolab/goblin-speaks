@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 CONFIG_PATH = Path("/etc/goblin-speaks/config.yml")
-CONFIG_VERSION = 2      # the newest config format this release reads; see config_migrations.py
+CONFIG_VERSION = 3      # the newest config format this release reads; see config_migrations.py
 
 
 

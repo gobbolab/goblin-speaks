@@ -15,9 +15,9 @@ The sidebar lists the same things as the menu, plus the tools. On a phone it fol
 
 | Page | What it does |
 | --- | --- |
-| **Dashboard** | Play a sequence with one tap, see the play counts (today, 7 days, total, since the last refill), **Mark refill**, and jump to any component with its live status. |
+| **Dashboard** | Play a sequence with one tap, see the play counts (today, 7 days, total, since the last refill), **Mark refill**, and jump to any component with its live status. **+ New sequence**, **+ Add component** and **+ Add activator** are here, as is editing and removing activators. |
 | **Each component** (card dispenser, animatronic body, …) | Its status, its test actions with **Run** and **Stop**, **Adjust…** for servo angles (a slider, step buttons and mark buttons), and its settings as a form with changed values highlighted. **Save and reload** keeps your comments. |
-| **Sounds** | The sound player, which is part of the machine rather than a component: its **Settings** (the sounds folder, mouth tracks), and the banks as tabs, with **+ New bank**, **Rename** and **Remove** for the one shown. Renaming also renames its folder and updates the sequences that play it; removing is refused while a sequence still plays the bank, and asks whether to delete its sound files too (they are kept by default). Each change saves the config (keeping your comments) and reloads the machine. For each sound: play, lip-sync, download, delete (with its saved mouth track; refused while a sequence plays that exact sound by name), upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and edit a sound's mouth track by dragging across its bars. |
+| **Sound Manager** | The sound player, which is part of the machine rather than a component: its **Settings** (the sounds folder, mouth tracks), and the banks as tabs, with **+ New bank**, **Rename** and **Remove** for the one shown. Renaming also renames its folder and updates the sequences that play it; removing is refused while a sequence still plays the bank, and asks whether to delete its sound files too (they are kept by default). Each change saves the config (keeping your comments) and reloads the machine. For each sound: play, lip-sync, download, delete (with its saved mouth track; refused while a sequence plays that exact sound by name), upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and edit a sound's mouth track by dragging across its bars. |
 | **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
 | **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine, or **Restore from a backup file…** to pick one from your computer (it is read as soon as you choose it, and you confirm what to restore before anything changes). |
 | **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
@@ -58,16 +58,17 @@ Whatever the password setting, the page:
 
 Do not open the port on your router. Install [Tailscale](https://tailscale.com/kb/1031/install-a-linux-client) on the Pi and on your laptop or phone; the machine then has a private address that works from anywhere, and nobody else can reach it. Add that name to `web.hosts` if the page refuses it.
 
-## Setup and Sequences
+## Components, activators and sequences
 
-Under Tools, **Setup** adds, duplicates, renames and removes components and activators, and **Sequences** is an editor for the steps a machine runs. Neither needs the config file to be edited by hand.
+The menu lists every component and every sequence, then the tools: **Backup**, **Config**, **Sound Manager** and **Updates**. New components, activators and sequences are added from the dashboard; a component’s own page duplicates, renames or removes it; a sequence opens in its timeline editor. None of this needs the config file to be edited by hand.
 
 * **Adding a component:** choose its kind and class, name it and fill in its settings. Settings left alone use their defaults. A pin another part already uses is refused, with the reason.
+* **Copying the config:** the **Config** page has **Copy to clipboard**.
 * **Editing a sequence:** a sequence opens as a **timeline**, with the sounds on a pinned lane at the top and the components under it. A component can have several lanes: the goblin body has a Mouth lane and an Arm lane, so the mouth can move while the arm is held still. Click a block to change it, or an empty spot in a lane to add one. A block's left edge is exactly when it starts and its width is how long it lasts, so short ones are narrow: click a block to see its name. An action that knows roughly how long it takes, such as dealing a card, is drawn solid for the fastest case and hatched up to the slowest, worked out from the component's settings. Anything else with no known length is a small marker. Use **−**, **Fit** and **+** to zoom.
-    * **Sounds:** each bank in a `Play Sounds` list is its own box, laid end to end (saved as one `sound:` step). A box's solid part is the shortest sound in the bank and the hatched part is how much longer another pick could run. The seconds ruler is the *latest possible* time, since sounds are picked at random. A sound can also be started at a number of seconds, on its own.
-    * **When a block starts:** at a number of seconds (drag it sideways), when a sound starts or ends, or when all the sounds end, each with an optional extra number of seconds.
-    * **How long a block runs:** a number of seconds (drag its grip), or the same as the sounds. The mouth and arm actions can follow one sound or a run of them, so the mouth can follow the words in three banks while the arm moves in only one.
-* The **Steps** button shows the same sequence as plain step cards, and **YAML** as text. A sequence the timeline cannot draw (a blocking sound, a delay that is not a number, a sound step after the first, an unusual reference) opens as step cards. **Run** tries the steps without saving them, **Stop** ends them, and **Save and reload** writes the config.
+    * **Sounds:** each bank in the `sounds` list is its own box in the Sounds lane, laid end to end. A box's solid part is the shortest sound in the bank and the hatched part is how much longer another pick could run. The seconds ruler is the *latest possible* time, since sounds are picked at random. Further sounds can be started on their own.
+    * **When a block starts:** at a number of seconds, when a sound starts or ends, when all the sounds end, or when another block ends, each with an optional extra number of seconds (or drag the block sideways).
+    * **How long a block runs:** a number of seconds (drag its grip), or along with the sounds, from one of them to another.
+* The timeline is the only view, and shows every sequence exactly as the [config file](configuration.md#sequences) holds it. A problem is listed above it and outlined in red; click it to open the block. **YAML** shows the text, for copying a sequence or pasting one in. **Run** tries the sequence without saving it, **Stop** ends it, and **Save and reload** writes the config.
 * Saving checks everything first and keeps the previous file as a `.bak`. The page warns before you leave with unsaved changes.
 
 Not available yet: continuing past a step that fails, and reordering the banks of a sound sequence in place (remove one and add it again).
@@ -77,6 +78,7 @@ Not available yet: continuing past a step that fails, and reordering the banks o
 ```yaml
 web:
   enabled: true        # false: no web page
+  title: Lobby goblin  # the name of this machine, shown under "Goblin Speaks" and in the browser tab
   auth: none           # none or password
   bind: 0.0.0.0        # 127.0.0.1 to listen only on the machine itself
   port: 8080

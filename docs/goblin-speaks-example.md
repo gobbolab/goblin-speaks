@@ -42,14 +42,10 @@ components:
 
 sequences:
   fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - component: goblin_body
-      action: animate
-      args:
-        audio_data: $audio_data
-    - component: card_dispenser
-      action: dispense
+    sounds: [pre_fortune, fortune, post_fortune]
+    blocks:
+      - {component: goblin_body, action: animate, during: sounds}
+      - {component: card_dispenser, action: dispense, after: sounds}
 ```
 
 ### Sound Banks
@@ -74,8 +70,8 @@ See the [Configuration](software/configuration.md) page for the full set of comp
 
 ### Sequence
 
-The `fortune` sequence runs through three steps:
+The `fortune` sequence is a timeline:
 
-1. The `sound` step plays one sound from each of `pre_fortune`, `fortune`, and `post_fortune` in order, and captures the result as `$audio_data`: the total playback duration, plus when each sound starts.
-2. `goblin_body.animate` runs the body's animation routine for the duration in `$audio_data`, so the goblin's mouth and arm move for exactly as long as it's speaking.
-3. `card_dispenser.dispense` pushes out a single fortune card once the show finishes.
+1. `sounds` plays one sound from each of `pre_fortune`, `fortune`, and `post_fortune`, one after another.
+2. `goblin_body.animate` moves the body `during` those sounds, so the goblin's mouth and arm move for exactly as long as it's speaking.
+3. `card_dispenser.dispense` starts `after` the sounds, and pushes out a single fortune card once the show finishes.

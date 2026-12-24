@@ -2,9 +2,10 @@ import inspect
 import threading
 import time
 from config import Config
+from sequence import timeline
 
 
-STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the end of its current step
+STOP_WAIT_S = 2.0       # how long shutdown lets a running sequence reach the end of what it is doing
 
 
 class SequencePlayer:
@@ -82,9 +83,7 @@ class SequencePlayer:
             return "stopped"
 
         print(f"Starting sequence '{sequence_name}'...")
-        outputs = {}
-        for i, step in enumerate(sequence):
-            self._run_step(step, outputs, str(i + 1))
+        self._perform(timeline.load(sequence))
         if self._interrupt.is_set():
             print(f"Sequence '{sequence_name}' stopped early: {'shutting down' if self._halt.is_set() else 'stopped'}.")
             return "stopped"
@@ -92,13 +91,13 @@ class SequencePlayer:
         return "finished"
 
     def stop_current(self):
-        """End the sequence that is playing, or the draft being tried, after the step it is in (a delay ends at once)."""
+        """End the sequence that is playing, or the draft being tried: nothing further starts, and waits end at once."""
         self._interrupt.set()
 
-    def run_steps(self, steps, label="draft"):
-        """Run a list of steps that is not one of the configured sequences, such as one being edited. It is checked
-        first, like any sequence, and is not counted in the play log. Returns "finished" or "stopped"."""
-        self._check(steps)
+    def run_draft(self, sequence, label="draft"):
+        """Run a sequence that is not one of the configured ones, such as one being edited. It is checked first,
+        like any sequence, and is not counted in the play log. Returns "finished" or "stopped"."""
+        self._check(sequence)
         with self._running_lock:            # the motors and the speaker are shared, so a trigger waits for the next time
             if self._running is not None:
                 raise ValueError(f"The sequence '{self._running}' is playing. Wait for it to end.")
@@ -108,175 +107,284 @@ class SequencePlayer:
             if self._halt.is_set():
                 return "stopped"
             print(f"Running the {label}...")
-            outputs = {}
-            for i, step in enumerate(steps):
-                self._run_step(step, outputs, str(i + 1))
+            self._perform(timeline.load(sequence))
             return "stopped" if self._interrupt.is_set() else "finished"
         finally:
             with self._running_lock:
                 self._running = None
 
-    def _check(self, steps, prefix="", available=frozenset()):
-        """Check every step, including those inside parallel groups, before running any: the components and
-        actions exist, and every $reference names an output that an earlier step makes.
-        Returns the names of the outputs that exist after these steps."""
-        available = set(available)
-        for i, step in enumerate(steps):
-            available |= self._check_step(step, f"{prefix}{i + 1}", available)
-        return available
+    # ----- checking -----
 
-    def _check_step(self, step, label, available):
-        if not isinstance(step, dict):
-            raise ValueError(f"Sequence step {label} must be a map of fields, got {step!r}")
-        self._check_references(step.get('delay'), label, available)
-        if 'parallel' in step:
-            branches = step['parallel']
-            if not isinstance(branches, list) or not branches:
-                raise ValueError(f"Sequence step {label}: 'parallel' needs a list of steps")
-            produced = set()
-            for i, branch in enumerate(branches):       # the steps of a group cannot use each other's outputs
-                produced |= self._check_step(branch, f"{label}.{i + 1}", available)
-            return produced
-        if 'sound' in step:
-            self._check_sound(step, label, available)
-            output = step.get('output')
-            return {output} if output else set()
-        component_name = step.get('component')
-        component = self._get_component(label, component_name)
-        self._validate_action(label, component, component_name, step.get('action'))
-        args = step.get('args', {})
-        if not isinstance(args, dict):
-            raise ValueError(f"Sequence step {label}: 'args' must be a map of names to values, got {args!r}")
-        self._check_arguments(label, component_name, step['action'], getattr(component, step['action']), args)
-        self._check_references(args, label, available)
-        output = step.get('output')
-        return {output} if output else set()
+    def _check(self, sequence):
+        """Raise ValueError for the first thing wrong with a sequence, before any of it runs."""
+        for label, message in self.problems(sequence):
+            where = f"Block {label}: " if label.isdigit() else "The sounds: " if label else ""
+            raise ValueError(where + message)
 
-    SOUND_KEYS = {'sound', 'block', 'output', 'delay'}
-
-    def _check_sound(self, step, label, available):
-        """A `sound:` step: a bank, 'bank/file', or a list of them to play one after another."""
-        extra = [key for key in step if key not in self.SOUND_KEYS]
+    def problems(self, sequence):
+        """[(where, message)] for everything wrong: where is a block's number from 1, "sounds", or "" for the
+        sequence as a whole. One message for each place."""
+        try:
+            sequence = timeline.load(sequence)
+        except ValueError as error:
+            return [("", str(error))]
+        found = []
+        extra = [key for key in sequence if key not in timeline.SEQUENCE_KEYS]
         if extra:
-            raise ValueError(f"Sequence step {label}: a sound step takes sound, block, output and delay, not "
-                             f"'{extra[0]}'")
-        if self.audio is None:
-            raise ValueError(f"Sequence step {label}: there is no audio player, so it cannot play a sound")
-        value = step['sound']
-        items = value if isinstance(value, list) else [value]
-        if not items or not all(isinstance(item, str) and item.strip() for item in items):
-            raise ValueError(f"Sequence step {label}: 'sound' must be a sound bank like fortune, one sound like "
-                             "fortune/greeting, or a list of them")
-        if not isinstance(step.get('block', False), bool):
-            raise ValueError(f"Sequence step {label}: 'block' must be true or false")
-        self._check_references(value, label, available)
+            found.append(("", f"a sequence takes 'sounds' and 'blocks', not '{extra[0]}'"))
+        track = []
+        try:
+            track = self._check_track(sequence.get('sounds'))
+        except ValueError as error:
+            found.append(("sounds", str(error)))
+        blocks = sequence.get('blocks') or []
+        if not isinstance(blocks, list):
+            return found + [("", "'blocks' must be a list")]
+
+        names = {}
+        for number, block in enumerate(blocks, 1):
+            name = block.get('name') if isinstance(block, dict) else None
+            if name is None:
+                continue
+            if not isinstance(name, str) or not name or name == timeline.ALL or name in track:
+                found.append((str(number), f"'{name}' cannot be a block's name: it must be text that is not "
+                              "'sounds' or one of the sounds"))
+            elif name in names:
+                found.append((str(number), f"two blocks are named '{name}'"))
+            else:
+                names[name] = block
+        for number, block in enumerate(blocks, 1):
+            try:
+                self._check_block(block, track, names)
+            except ValueError as error:
+                found.append((str(number), str(error)))
+        for number, block in enumerate(blocks, 1):
+            if isinstance(block, dict) and self._waits_for_itself(block, names):
+                found.append((str(number), "it is 'after' a block that is, in the end, after this one"))
+        return found
+
+    def _check_track(self, value):
+        """The banks of the sounds that play one after another."""
+        refs = timeline.as_list(value)
+        if not all(isinstance(r, str) and r.strip() and not r.startswith('$') for r in refs):
+            raise ValueError("'sounds' is a list of sound banks like fortune, or single sounds like fortune/greeting")
+        if refs and self.audio is None:
+            raise ValueError("there is no audio player, so no sound can play")
+        return [timeline.bank_of(r) for r in refs]
+
+    def _check_block(self, block, track, names):
+        if not isinstance(block, dict):
+            raise ValueError(f"a block must be a map of fields, got {block!r}")
+        is_sound = 'sound' in block
+        allowed = timeline.SOUND_BLOCK_KEYS if is_sound else timeline.COMPONENT_BLOCK_KEYS
+        extra = [key for key in block if key not in allowed]
+        if extra:
+            raise ValueError(f"a {'sound' if is_sound else 'component'} block takes {', '.join(allowed)}, "
+                             f"not '{extra[0]}'")
+        self._check_start(block, track, names)
+        if is_sound:
+            ref = block['sound']
+            if not isinstance(ref, str) or not ref.strip() or ref.startswith('$'):
+                raise ValueError("'sound' must be a sound bank like fortune, or one sound like fortune/greeting")
+            if self.audio is None:
+                raise ValueError("there is no audio player, so it cannot play a sound")
+            return
+        component_name = block.get('component')
+        component = self._get_component(component_name)
+        self._validate_action(component, component_name, block.get('action'))
+        args = block.get('args', {})
+        if not isinstance(args, dict):
+            raise ValueError(f"'args' must be a map of names to values, got {args!r}")
+        self._check_arguments(f"{component_name}.{block['action']}", getattr(component, block['action']), args,
+                              'during' in block)
+        if 'during' in block:
+            self._check_during(block, track)
+
+    def _check_start(self, block, track, names):
+        wait = block.get('wait', 0)
+        if isinstance(wait, bool) or not isinstance(wait, (int, float)) or wait < 0:
+            raise ValueError(f"'wait' must be a number of seconds, got {wait!r}")
+        if 'with' in block and 'after' in block:
+            raise ValueError("use 'with' or 'after', not both")
+        if 'with' in block and block['with'] not in track:
+            raise ValueError(f"'with' names a sound in 'sounds', and '{block['with']}' is not one")
+        if 'after' in block:
+            targets = timeline.as_list(block['after'])
+            if not targets:
+                raise ValueError("'after' names nothing")
+            for target in targets:
+                if target == timeline.ALL and track:
+                    continue
+                if not isinstance(target, str) or (target not in track and target not in names):
+                    raise ValueError(f"'after' names a sound, 'sounds' or a block's name, and '{target}' is none of them")
 
     @staticmethod
-    def _check_arguments(label, component_name, action_name, method, args):
+    def _during_banks(block, track):
+        return track if block['during'] == timeline.ALL else timeline.as_list(block['during'])
+
+    def _check_during(self, block, track):
+        if any(key in block for key in timeline.START_KEYS):
+            raise ValueError("a block with 'during' starts with its sounds, so it takes no 'with', 'after' or 'wait'")
+        banks = self._during_banks(block, track)
+        if not banks or not track or any(bank not in track for bank in banks):
+            raise ValueError(f"'during' names sounds in 'sounds', got {block['during']!r}")
+        first = track.index(banks[0])
+        if [track.index(bank) for bank in banks] != list(range(first, first + len(banks))):
+            raise ValueError("'during' must be sounds that play one after another, in order; use another block "
+                             "for a later one")
+
+    @staticmethod
+    def _waits_for_itself(block, names):
+        seen, todo = [], list(timeline.as_list(block.get('after')))
+        while todo:
+            target = todo.pop()
+            other = names.get(target) if isinstance(target, str) else None
+            if other is None or any(other is s for s in seen):
+                continue
+            if other is block:
+                return True
+            seen.append(other)
+            todo += timeline.as_list(other.get('after'))
+        return False
+
+    @staticmethod
+    def _check_arguments(name, method, args, follows):
         """The names in 'args' are ones the action takes, and the ones it cannot do without are given."""
+        for value in args.values():
+            if timeline.has_reference(value):
+                raise ValueError(f"'{value}': there are no $results; use 'during', 'with' or 'after'")
+        if 'during' in args:
+            raise ValueError("'during' belongs to the block, beside 'action', not in its args")
         try:
             parameters = inspect.signature(method).parameters
         except (TypeError, ValueError):         # something that cannot be inspected: find out when it runs
             return
-        named = {name: p for name, p in parameters.items()
+        named = {key: p for key, p in parameters.items()
                  if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)}
         takes_any = any(p.kind is p.VAR_KEYWORD for p in parameters.values())
-        unknown = [name for name in args if name not in named]
+        unknown = [key for key in args if key not in named]
         if unknown and not takes_any:
-            raise ValueError(f"Sequence step {label}: {component_name}.{action_name} has no argument "
-                             f"'{unknown[0]}'. It takes: {', '.join(named) or 'no arguments'}")
-        missing = [name for name, p in named.items() if p.default is p.empty and name not in args]
+            raise ValueError(f"{name} has no argument '{unknown[0]}'. It takes: {', '.join(named) or 'no arguments'}")
+        if follows and 'audio_data' not in named and not takes_any:
+            raise ValueError(f"{name} cannot follow the sounds, so it takes no 'during'")
+        if follows and ('audio_data' in args or 'duration' in args):
+            raise ValueError(f"{name} lasts as long as its 'during' sounds, so it takes no audio_data or duration")
+        given = set(args) | ({'audio_data'} if follows else set())
+        missing = [key for key, p in named.items() if p.default is p.empty and key not in given]
         if missing:
-            raise ValueError(f"Sequence step {label}: {component_name}.{action_name} needs "
-                             f"'{missing[0]}' in its args")
+            raise ValueError(f"{name} needs '{missing[0]}' in its args")
+        if {'audio_data', 'duration'} <= set(named) and not given & {'audio_data', 'duration'}:
+            raise ValueError(f"{name} needs to know how long: give the block 'during', or 'duration' in its args")
 
-    def _check_references(self, value, label, available):
-        if isinstance(value, str) and value.startswith('$'):
-            name = value[1:].split('.')[0]
-            if name not in available:
-                raise ValueError(
-                    f"Sequence step {label}: '{value}' uses the output '{name}', which no earlier step makes "
-                    f"(steps running side by side cannot use each other's outputs). "
-                    f"Available here: {sorted(available)}")
-        elif isinstance(value, list):
-            for item in value:
-                self._check_references(item, label, available)
-        elif isinstance(value, dict):
-            for item in value.values():
-                self._check_references(item, label, available)
+    # ----- running -----
 
-    def _run_step(self, step, outputs, label):
-        if self._interrupt.is_set() or not self._wait(step, outputs, label):
-            return
-        if 'parallel' in step:
-            self._run_parallel(step['parallel'], outputs, label)
-            return
-
-        if 'sound' in step:
-            self._play_sound(step, outputs, label)
-            return
-        component_name = step.get('component')
-        action_name = step.get('action')
-        component = self._get_component(label, component_name)
-        resolved_args = self._resolve_args(step.get('args', {}), outputs)
-
-        print(f"  Step {label}: {component_name}.{action_name}({resolved_args})")
-        result = getattr(component, action_name)(**resolved_args)
-
-        output_name = step.get('output')
-        if output_name:
-            outputs[output_name] = result
-
-    def _play_sound(self, step, outputs, label):
-        value = self._resolve_value(step['sound'], outputs)
-        block = bool(step.get('block', False))
-        print(f"  Step {label}: sound {value}")
-        if isinstance(value, list):
-            result = self.audio.play_sequence(value, block=block)
-        else:
-            from audio.audio_player import split_ref
-            bank, file_name = split_ref(value)
-            result = self.audio.play(bank, file_name, block=block)
-        if step.get('output'):
-            outputs[step['output']] = result
-
-    def _wait(self, step, outputs, label):
-        """Hold the step back for its 'delay' seconds: a number, a $reference, or a list of those added together
-        (for example ["$fortune.ends.pre", 0.5]). False if shutdown came first."""
-        if 'delay' not in step:
-            return True
-        delay = self._resolve_value(step['delay'], outputs)
-        if isinstance(delay, list):
-            if not delay or any(isinstance(d, bool) or not isinstance(d, (int, float)) for d in delay):
-                raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
-            delay = sum(delay)
-        if isinstance(delay, bool) or not isinstance(delay, (int, float)) or delay < 0:
-            raise ValueError(f"Sequence step {label}: delay must be a number of seconds, got {delay!r}")
-        if delay:
-            print(f"  Step {label}: waiting {delay:.1f} s")
-            return not self._interrupt.wait(delay)
-        return True
-
-    def _run_parallel(self, branches, outputs, label):
-        """Run the branches at the same time. All of them finish; the first error is then raised."""
+    def _perform(self, sequence):
+        """Start the sounds, and each block at its moment. All of it finishes; the first error is then raised."""
+        refs = timeline.as_list(sequence.get('sounds'))
+        blocks = sequence.get('blocks') or []
+        track = [timeline.bank_of(r) for r in refs]
+        played = None
+        began = time.monotonic()
+        if refs:
+            print(f"  Sounds: {', '.join(refs)}")
+            played = self.audio.play_sequence(list(refs), block=False)
         errors = []
+        states = [{"done": threading.Event(), "ok": False, "at": began} for _ in blocks]
+        by_name = {block['name']: states[i] for i, block in enumerate(blocks) if 'name' in block}
 
-        def run(branch, branch_label):
+        def run(number, block, state):
             try:
-                self._run_step(branch, outputs, branch_label)
-            except Exception as error:      # the other branches must not be left running unseen
-                print(f"  Step {branch_label} failed: {type(error).__name__}: {error}")
+                if self._wait_for_start(block, track, played, began, by_name):
+                    self._run_block(number, block, track, played)
+                    state["ok"] = not self._interrupt.is_set()
+            except Exception as error:      # the other blocks must not be left running unseen
+                print(f"  Block {number} failed: {type(error).__name__}: {error}")
                 errors.append(error)
+            finally:
+                state["at"] = time.monotonic()
+                state["done"].set()
 
-        threads = [threading.Thread(target=run, args=(branch, f"{label}.{i + 1}"), daemon=True)
-                   for i, branch in enumerate(branches)]
-        print(f"  Step {label}: {len(threads)} steps in parallel")
+        threads = [threading.Thread(target=run, args=(i + 1, block, states[i]), daemon=True)
+                   for i, block in enumerate(blocks)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join()
         if errors:
             raise errors[0]
+        if played is not None:              # the sequence lasts until its sounds are over
+            self._interrupt.wait(max(0.0, began + float(played) - time.monotonic()))
+
+    def _wait_for_start(self, block, track, played, began, by_name):
+        """Wait until it is the block's turn. False if it should not run: stopped, or what it follows failed."""
+        def sound_time(table, bank):
+            times = getattr(played, table, {})
+            if bank not in times:
+                raise ValueError(f"the sound '{bank}' did not play, so nothing can be timed by it")
+            return began + times[bank]
+
+        moment = began
+        if 'during' in block:
+            moment = began + self._window(played, self._during_banks(block, track))[0]
+        elif 'with' in block:
+            moment = sound_time('starts', block['with'])
+        for target in timeline.as_list(block.get('after')):
+            if target == timeline.ALL:
+                moment = max(moment, began + float(played))
+            elif target in track:
+                moment = max(moment, sound_time('ends', target))
+            else:
+                state = by_name[target]
+                while not state["done"].wait(0.05):
+                    if self._interrupt.is_set():
+                        return False
+                if not state["ok"]:
+                    return False
+                moment = max(moment, state["at"])
+        remaining = moment + block.get('wait', 0) - time.monotonic()
+        if remaining > 0 and self._interrupt.wait(remaining):
+            return False
+        return not self._interrupt.is_set()
+
+    def _run_block(self, number, block, track, played):
+        if 'sound' in block:
+            from audio.audio_player import split_ref
+            print(f"  Block {number}: sound {block['sound']}")
+            result = self.audio.play(*split_ref(block['sound']), block=False)
+            self._interrupt.wait(float(result or 0))
+            return
+        component_name, action_name = block['component'], block['action']
+        args = dict(block.get('args', {}))
+        print(f"  Block {number}: {component_name}.{action_name}({args if args else ''})"
+              + (f" during {', '.join(self._during_banks(block, track))}" if 'during' in block else ""))
+        if 'during' in block:
+            args['audio_data'] = self._stretch(played, self._during_banks(block, track))
+        getattr(self._get_component(component_name), action_name)(**args)
+
+    @staticmethod
+    def _window(played, banks):
+        """(start, end) seconds, within the sounds, of the stretch these banks play."""
+        starts = [played.starts[b] for b in banks if b in played.starts]
+        ends = [played.ends[b] for b in banks if b in played.ends]
+        if not starts or not ends:
+            raise ValueError(f"none of the sounds {', '.join(banks)} played")
+        return min(starts), max(ends)
+
+    @classmethod
+    def _stretch(cls, played, banks):
+        """The sound result for just that stretch of the sounds, timed from its own start."""
+        from audio.audio_player import PlayedSequence
+        from audio.envelope import MouthTrack, STEP
+        start, end = cls._window(played, banks)
+        mouth = played.mouth
+        if mouth is not None:
+            step = getattr(mouth, 'step', STEP)
+            part = MouthTrack(mouth[round(start / step):round(end / step)])
+            part.step = step
+            mouth = part
+        spans = [(bank, a - start, b - start) for bank, a, b in played.spans if a >= start - 1e-9 and b <= end + 1e-9]
+        starts = {bank: at - start for bank, at in played.starts.items() if start - 1e-9 <= at < end}
+        return PlayedSequence(end - start, starts, mouth, spans)
 
     def _get_sequence(self, sequence_name):
         if sequence_name not in self._sequences:
@@ -286,69 +394,28 @@ class SequencePlayer:
             )
         return self._sequences[sequence_name]
 
-    def _get_component(self, label, component_name):
+    def _get_component(self, component_name):
         if component_name == 'audio' and 'audio' not in self.components:
-            raise ValueError(f"Sequence step {label}: sounds are no longer a component. Write the step as "
-                             "'sound: <bank>' (or 'sound: <bank>/<file>', or a list of banks); "
-                             "'goblin-speaks migrate' converts a config.")
+            raise ValueError("sounds are no longer a component. Put the bank in 'sounds', or write a block "
+                             "'sound: <bank>'.")
         if component_name not in self.components:
             raise ValueError(
-                f"Sequence step {label} references unknown component '{component_name}'. "
+                f"there is no component '{component_name}' (unknown component). "
                 f"Available: {list(self.components.keys())}"
             )
         return self.components[component_name]
 
-    def _validate_action(self, label, component, component_name, action_name):
+    def _validate_action(self, component, component_name, action_name):
         if not isinstance(action_name, str) or not action_name:
-            raise ValueError(f"Sequence step {label}: component '{component_name}' needs an 'action'")
+            raise ValueError(f"component '{component_name}' needs an 'action'")
         if action_name.startswith('_') or not callable(getattr(component, action_name, None)):
-            raise ValueError(
-                f"Sequence step {label}: component '{component_name}' "
-                f"has no action '{action_name}'"
-            )
-
-    def _resolve_args(self, raw_args, outputs):
-        resolved = {}
-        for key, value in raw_args.items():
-            resolved[key] = self._resolve_value(value, outputs)
-        return resolved
-
-    def _resolve_value(self, value, outputs):
-        if isinstance(value, str) and value.startswith('$'):
-            ref_name, *path = value[1:].split('.')
-            if ref_name not in outputs:
-                raise ValueError(
-                    f"Sequence references output '${ref_name}' "
-                    f"but it has not been produced yet. "
-                    f"Available: {list(outputs.keys())}"
-                )
-            result = outputs[ref_name]
-            for part in path:       # $audio_data.starts.post_fortune
-                result = self._look_up(result, part, value)
-            return result
-        if isinstance(value, list):
-            return [self._resolve_value(v, outputs) for v in value]
-        if isinstance(value, dict):
-            return {key: self._resolve_value(v, outputs) for key, v in value.items()}
-        return value
-
-    @staticmethod
-    def _look_up(result, part, reference):
-        if isinstance(result, dict) and part in result:
-            return result[part]
-        if isinstance(result, (list, tuple)) and part.isdigit() and int(part) < len(result):
-            return result[int(part)]
-        if not part.startswith('_') and hasattr(result, part):
-            return getattr(result, part)
-        options = list(result) if isinstance(result, dict) else \
-            [name for name in dir(result) if not name.startswith('_')]
-        raise ValueError(f"'{reference}': there is no '{part}' in the output. Available: {options}")
+            raise ValueError(f"component '{component_name}' has no action '{action_name}'")
 
     def shutdown(self):
         if getattr(self, '_shut_down', False):      # safe to call twice
             return
         self._shut_down = True
-        self._halt.set()                    # a running sequence stops after the step it is in
+        self._halt.set()                    # a running sequence starts nothing more
         self._interrupt.set()
         end = time.monotonic() + STOP_WAIT_S
         while self._running is not None and time.monotonic() < end:

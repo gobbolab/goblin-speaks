@@ -74,6 +74,7 @@ class Controller:
     def state(self):
         player = self.player
         return {
+            "title": str(config_module.Config().get("web.title", "") or ""),     # tells machines on one network apart
             "busy": self._current[0] if self._current else None,
             "playing": player.running,
             "reloading": self.reloading,
@@ -159,18 +160,18 @@ class Controller:
                         self._current = None
         threading.Thread(target=work, daemon=True, name="web-action").start()
 
-    def run_steps(self, steps):
-        """Try a list of steps that is not saved (from the sequence editor). Checked first; runs in the background."""
+    def run_draft(self, sequence):
+        """Try a sequence that is not saved (from the sequence editor). Checked first; runs in the background."""
         self._guard()
-        if not isinstance(steps, list) or not steps:
-            raise WebError("There are no steps to run.")
-        self._hardware_free("trying these steps")
+        if not isinstance(sequence, dict) or not (sequence.get("sounds") or sequence.get("blocks")):
+            raise WebError("There is nothing to run.")
+        self._hardware_free("trying this sequence")
         player = self.player
         try:
-            player._check(steps)
+            player._check(sequence)
         except ValueError as error:
             raise WebError(str(error))
-        self._start(Action("Try the steps", lambda: player.run_steps(steps)))
+        self._start(Action("Try the sequence", lambda: player.run_draft(sequence)))
         return {"ok": True}
 
     def stop(self):

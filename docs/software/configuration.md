@@ -13,10 +13,10 @@ The Goblin Speaks machine is configured through a single YAML file located at `/
 The first line of the file is its format version:
 
 ```yaml
-config_version: 1
+config_version: 3
 ```
 
-A file without it is read as version 0, the format before the number existed, and works unchanged. When a release changes the format, it raises the number and `goblin-speaks migrate` brings your file up to date. It keeps your comments, keeps the old file as `config.yml.bak`, and never runs by itself. A file from a newer release than the one installed is refused, with a message to update.
+A file without it is read as version 0, the format before the number existed, and works unchanged. When a release changes the format, it raises the number and `goblin-speaks migrate` brings your file up to date. Sequences are the exception: since version 3 they are [timelines](#sequences), and a file that still has lists of steps must be rewritten by hand. It keeps your comments, keeps the old file as `config.yml.bak`, and never runs by itself. A file from a newer release than the one installed is refused, with a message to update.
 
 `goblin-speaks check` looks for mistakes without touching any hardware, and the machine runs the same check every time it starts. Any error stops the start, and each error is listed with its place in the file; warnings are printed and the machine goes on. It checks:
 
@@ -24,7 +24,7 @@ A file without it is read as version 0, the format before the number existed, an
 - sections and settings are known. A mistyped name such as `trigger_pn` is reported with a suggestion, where it would otherwise be ignored and the default used;
 - values have the right type and are within the limits each built-in component loads with;
 - every component's `type` and `class` exist, as built-ins or plugins;
-- sequences: each step's component, action and argument names, `$references` and `delay`, and activators naming a sequence that exists;
+- sequences: each block's component, action and argument names and when it starts, and activators naming a sequence that exists;
 - no two things use the same GPIO pin, and the arm and mouth do not share a servo channel;
 - every sound bank a sequence plays is defined, its folder exists and it has sounds.
 
@@ -158,91 +158,57 @@ web:
 
 ## Sequences
 
-The `sequences` section defines named sequences of steps that the machine can execute. Each key under `sequences` is a sequence name you choose, mapped to an ordered list of steps. Steps within a sequence run in order from top to bottom.
+A sequence is what the machine does when it is triggered, written as a timeline: the sounds that play one after another, and blocks that each say when they start. Each key under `sequences` is a name you choose.
 
 ```yaml
 sequences:
   fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - component: goblin_body
-      action: animate
-      args:
-        audio_data: $audio_data
-    - component: card_dispenser
-      action: dispense
+    sounds: [pre_fortune, fortune, post_fortune]
+    blocks:
+      - component: goblin_body            # moves for as long as the sounds play
+        action: animate
+        during: sounds
+      - component: card_dispenser         # starts as the post_fortune sound begins
+        action: dispense
+        with: post_fortune
 ```
 
-Defining multiple named sequences lets a single machine support more than one routine — for example a full `fortune` sequence and a shorter `greeting` sequence — which can be wired up to different [activators](#activators). The [test menu](menu.md) lists every sequence defined in `sequences` so you can run each one individually.
+| Field | Description |
+|-------|-------------|
+| `sounds` | Played one after another, from the start. Each is a sound bank (`fortune`) or one sound in a bank (`fortune/greeting`). |
+| `blocks` | Everything else: component actions, and any further sounds. Their order in the list does not matter. |
 
-Only one sequence runs at a time, because they share the motors, servos and speaker. A trigger that arrives while a sequence is playing (a coin, or a play from the menu) is ignored and the log says so. When the machine is stopped, a running sequence finishes the step it is in and starts no more (a `delay` is cut short).
+The web page's [timeline editor](web-ui.md#setup-and-sequences) reads and writes exactly this, so anything written here by hand can be edited there.
 
-### Step Fields
+Defining several sequences lets one machine have more than one routine, for example a full `fortune` and a shorter `greeting`, each wired to its own [activator](#activators). The [test menu](menu.md) lists every sequence so you can run each one.
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `component` | Yes | The name of a component declared in `components`. |
-| `action` | Yes | The method to call on the component. |
-| `args` | No | A map of keyword arguments to pass to the action method. |
-| `output` | No | A variable name to capture the action's return value for use by later steps. |
-| `delay` | No | Seconds to wait before the step starts. A number, a reference such as `$audio_data.starts.post_fortune`, or a list that adds them up, such as `[$audio_data.ends.pre_fortune, 0.5]`. |
+Only one sequence runs at a time, because they share the motors, servos and speaker. A trigger that arrives while a sequence is playing (a coin, or a play from the menu) is ignored and the log says so. A sequence lasts until every block is done and its sounds are over. When the machine is stopped, nothing further starts and waits are cut short.
 
-A step can instead be a `parallel` group, described under [Running steps at the same time](#running-steps-at-the-same-time), or a sound step:
+### Blocks
 
-### Sound steps
+| Field | Description |
+|-------|-------------|
+| `component`, `action` | What to do: a component declared in `components`, and one of its [actions](#available-actions). |
+| `args` | A map of arguments for the action. |
+| `sound` | Instead of `component` and `action`: one more sound (`bank` or `bank/file`), which may overlap the others. |
+| `name` | A name, so another block can start `after` this one. |
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `sound` | Yes | A sound bank (`fortune`), one sound in a bank (`fortune/greeting`), or a list of these to play one after another. |
-| `block` | No | `true` to wait for the sound to finish before the next step. Default `false`. |
-| `output` | No | A variable name for the result: the total length in seconds, with `.starts.<bank>` and `.ends.<bank>` (when each bank's sound begins and ends) and `.mouth`. |
-| `delay` | No | Seconds to wait before the step starts. |
+### When a block starts
 
-```yaml
-- sound: [pre_fortune, fortune, post_fortune]
-  output: audio_data
-```
+A block starts at once unless it says otherwise.
 
-See [Playing sounds](audio-player.md#playing-sounds).
+| Field | The block starts |
+|-------|------------------|
+| `wait: 2.5` | 2.5 seconds in. |
+| `with: post_fortune` | when that sound in `sounds` starts. |
+| `after: pre_fortune` | when that sound is over. |
+| `after: sounds` | when all the sounds are over. |
+| `after: deal` | when the block named `deal` is done. A list, such as `[deal, sounds]`, waits for all of them. |
+| `during: [pre_fortune, fortune]` | with the first of those sounds. The action lasts as long as they do: it is given that stretch as its `audio_data`. `during: sounds` is all of them. |
 
-### Variable References
+`wait` can be added to `with` or `after`, as that many seconds more. `during` takes none of the others, its sounds must be ones that play one after another, and the action must take `audio_data`.
 
-Steps can pass data to later steps using the `output` field and `$variable` references. When a step declares `output: audio_data`, its return value is stored under the name `audio_data`. Later steps can reference it with `$audio_data` in their `args`. The name is yours to choose.
-
-In the example above:
-
-1. The `sound` step returns the total duration of the queued sounds, along with more (see below), and stores it as `$audio_data`.
-2. The `goblin_body.animate` step receives `$audio_data` as its `audio_data` argument, so the animatronic runs for exactly as long as the audio plays.
-
-Variable references work inside lists as well. Every step is checked before a sequence starts anything moving: a `$reference` to an output no earlier step makes is an error, so is a step with no `action`, an argument name the action does not take, or a required argument that is missing, and the steps of a `parallel` group cannot use each other's outputs (they run at the same time, so the order is not fixed). Outputs made inside a group are available to the steps after it.
-
-An output can hold more than one value. A `sound` step returns a result that is the total length in seconds when used as a number, which is what `$audio_data` gives you, and that also has named parts. Add a dot and a name to pick one out: `$audio_data.starts.<bank>` is the second at which that bank's sound begins, `$audio_data.ends.<bank>` the second it is over, and `$audio_data.mouth` is the [lip-sync](audio-player.md#lip-sync) track. A name that does not exist is an error that lists the ones that do.
-
-### Running steps at the same time
-
-Steps normally run one after another. A `parallel` step starts all of the steps listed under it together and finishes when the last one does; the step after the group waits for it.
-
-```yaml
-sequences:
-  fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - parallel:
-        - component: goblin_body            # moves for as long as the sounds play
-          action: animate
-          args:
-            audio_data: $audio_data
-        - component: card_dispenser         # starts as the post_fortune sound begins
-          action: dispense
-          delay: $audio_data.starts.post_fortune
-```
-
-- `delay` works on any step, inside a group or not. Use a number for a fixed wait, or a reference to line it up with a sound (pick a different bank to start earlier or later). The dispenser takes a moment to pick and eject, so the card appears a little after it starts; adjust until it lands where you want.
-- Every step in the whole sequence is checked before anything runs, so a typo inside a group stops the sequence at the start instead of halfway through.
-- If a step in a group fails, the others carry on to the end and the error is then reported, as it would be for a failing step on its own.
-- Outputs from before a group can be used by every step in it. Outputs made by steps inside a group are available after the group, not to its siblings.
-- Only run steps in parallel that use different hardware. The dispenser, animatronic and audio do not share anything.
-- In error messages and the log, steps in a group are numbered like `2.1` and `2.2`.
+Every block is checked before anything moves. A block that fails does not stop the others, but whatever is `after` it does not run; the error is reported once the rest are done. Only let blocks overlap if they use different hardware. In messages and the log, blocks are numbered in the order they are listed.
 
 ### Available Actions
 
@@ -252,9 +218,9 @@ Each component type exposes different actions you can call from a sequence:
 
 | Action | Args | Returns | Description |
 |--------|------|---------|-------------|
-| `animate` | `audio_data` (the audio result, or a number of seconds) | — | Run `lip_sync` and `move_arm` together for as long as the audio lasts; the arm ends at its start angle. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. `duration` is the old name for the argument and still works. |
-| `lip_sync` | `audio_data` (the audio result, or a number of seconds); `during` (optional: a bank or list of banks) | — | Move only the mouth for as long as the audio lasts: with the words when the audio has a mouth track, flapping otherwise. The mouth ends closed. With `during`, it moves only while those banks of the sound step play, and rests between them. |
-| `move_arm` | `audio_data` (the audio result, or a number of seconds); `during` (optional: a bank or list of banks) | — | Move only the arm, sweeping back and forth for as long as the audio lasts. It stays wherever the sweep stopped; follow it with `reset_arm`. With `during`, it moves only while those banks play. |
+| `animate` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Run `lip_sync` and `move_arm` together for as long as the audio lasts; the arm ends at its start angle. With the audio result, the `gs_body` moves its mouth with the sound ([lip-sync](audio-player.md#lip-sync)); with a plain number it flaps. |
+| `lip_sync` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Move only the mouth for as long as the audio lasts: with the words when the audio has a mouth track, flapping otherwise. The mouth ends closed. |
+| `move_arm` | `audio_data` (from the block's `during`), or `duration` in seconds | — | Move only the arm, sweeping back and forth for as long as the audio lasts. It stays wherever the sweep stopped; follow it with `reset_arm`. |
 | `reset_arm` | — | — | Move the arm smoothly back to its start angle (`arm_start`), from wherever it is. |
 
 **Dispenser**
@@ -286,12 +252,8 @@ activators:
 
 sequences:
   fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - component: goblin_body
-      action: animate
-      args:
-        audio_data: $audio_data
-    - component: card_dispenser
-      action: dispense
+    sounds: [pre_fortune, fortune, post_fortune]
+    blocks:
+      - {component: goblin_body, action: animate, during: sounds}
+      - {component: card_dispenser, action: dispense, after: sounds}
 ```

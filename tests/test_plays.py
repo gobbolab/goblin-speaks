@@ -96,7 +96,8 @@ def test_player_records_plays(tmp_path):
 
     log = PlayLog(tmp_path / "p.db")
     player = SequencePlayer({"p": Part()}, plays=log)
-    player._sequences = {"ok": [{"component": "p", "action": "go"}], "bad": [{"component": "p", "action": "boom"}]}
+    player._sequences = {"ok": {"blocks": [{"component": "p", "action": "go"}]},
+                        "bad": {"blocks": [{"component": "p", "action": "boom"}]}}
     player.play("ok", "menu")
     with pytest.raises(RuntimeError):
         player.play("bad", "button")

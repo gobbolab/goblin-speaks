@@ -7,6 +7,7 @@ import zipfile
 import pytest
 
 import config
+from config_check import check_data
 from plays import PlayLog
 from test_actions import AdjustAction, LipSyncAction
 from web import auth
@@ -65,12 +66,12 @@ class Player:
     def status(self):
         return self.plays.status_text()
 
-    def _check(self, steps):
-        if any(step == {"bad": 1} for step in steps):
-            raise ValueError("Sequence step 1: nope")
+    def _check(self, sequence):
+        if {"bad": 1} in sequence.get("blocks", []):
+            raise ValueError("Block 1: nope")
 
-    def run_steps(self, steps, label="draft"):
-        self.played.append(("draft", steps))
+    def run_draft(self, sequence, label="draft"):
+        self.played.append(("draft", sequence))
 
     def stop_current(self):
         self.stopped_current = True
@@ -168,6 +169,14 @@ def test_changes_need_the_custom_header_and_a_matching_origin(server):
     assert status == 403
     status, _, _ = call(server, "POST", "/api/stop", {}, headers={"Origin": f"http://127.0.0.1:{server.port}"})
     assert status == 200
+
+
+def test_the_machine_has_the_title_the_config_gives_it(server):
+    config.Config._instance._config = {"web": {"title": "Lobby goblin"}}
+    assert call(server, "GET", "/api/state")[1]["title"] == "Lobby goblin"
+    config.Config._instance._config = {}
+    assert call(server, "GET", "/api/state")[1]["title"] == ""
+    assert any(f.path == "web.title" for f in check_data({"config_version": 3, "web": {"title": 5}}))
 
 
 def test_page_and_banner(server):
@@ -700,9 +709,9 @@ components:
     speed: 5
 sequences:
   greet:
-    - {sound: greetings/hello}
-    - parallel:
-        - {sound: [fortunes, greetings]}
+    sounds: [fortunes, greetings]
+    blocks:
+      - {sound: greetings/hello}
 """
 
 
@@ -778,7 +787,7 @@ def test_the_sound_player_is_its_own_entry_with_its_own_settings(server, machine
 # ---------------------------------------------------------------------------------------------- setup: components, activators, sequences
 
 SETUP_CONFIG = """# my machine
-config_version: 2
+config_version: 3
 audio_player:
   sound_banks: {greet: {mode: random}, fortune: {mode: sequential}}
 components:
@@ -788,12 +797,12 @@ activators:
   coin: {type: gpiozero_button, sequence: fortune, trigger_pin: 21}
 sequences:
   fortune:
-    - {sound: [greet, fortune], output: a}
-    - parallel:
-        - {component: body, action: animate, args: {audio_data: $a}}
-        - {component: dealer, action: dispense, delay: $a.starts.fortune}
+    sounds: [greet, fortune]
+    blocks:
+      - {component: body, action: animate, during: [greet, fortune]}
+      - {component: dealer, action: dispense, with: fortune}
   hello:
-    - {sound: greet}
+    sounds: [greet]
 """
 
 
@@ -866,7 +875,7 @@ def test_remove_and_rename_a_component(setup, machine):
     assert "card_dealer" in text and "component: card_dealer" in text and "component: dealer" not in text
     assert text.index("card_dealer") < text.index("body:")                  # keeps its place
     config.Config._instance = None
-    machine["path"].write_text(machine["path"].read_text().replace("component: card_dealer, action: dispense, delay: $a.starts.fortune", "component: body, action: animate, args: {audio_data: 1}"))
+    machine["path"].write_text(machine["path"].read_text().replace("component: card_dealer, action: dispense, with: fortune", "component: body, action: animate, args: {duration: 1}"))
     assert call(setup, "POST", "/api/components/delete", {"name": "card_dealer"})[0] == 200
     assert "card_dealer" not in machine["path"].read_text()
     assert call(setup, "POST", "/api/components/delete", {"name": "nope"})[0] == 404
@@ -887,32 +896,33 @@ def test_activators(setup, machine):
     assert call(setup, "POST", "/api/activators/delete", {"name": "coin"})[0] == 404
 
 
-def test_checking_steps_names_every_bad_step(setup):
-    steps = [{"sound": ["greet", "nope"], "output": "a"},
-             {"component": "ghost", "action": "dispense"},
-             {"parallel": [{"component": "body", "action": "animate", "args": {"audio_dat": 1}},
-                           {"component": "dealer", "action": "dispense", "delay": "$zzz"}]},
-             {"component": "dealer", "action": "dispense", "args": {"count": "$a"}}]
-    found = call(setup, "POST", "/api/sequences/check", {"steps": steps})[1]["findings"]
-    by_step = {f["step"]: f["text"] for f in found}
-    assert "no sound bank 'nope'" in by_step["1"] and "unknown component 'ghost'" in by_step["2"]
-    assert "audio_dat" in by_step["3.1"] and "'$zzz'" in by_step["3.2"]
-    assert "4" not in by_step                                       # $a exists: step 1 makes it, even though step 1 has a problem
-    good = [{"sound": "greet", "output": "a"}, {"component": "body", "action": "animate", "args": {"audio_data": "$a"}}]
-    assert call(setup, "POST", "/api/sequences/check", {"steps": good})[1]["findings"] == []
-    assert call(setup, "POST", "/api/sequences/check", {"steps": "no"})[0] == 400
+def test_checking_a_sequence_names_every_bad_block(setup):
+    sequence = {"sounds": ["greet", "nope"],
+                "blocks": [{"component": "ghost", "action": "dispense"},
+                           {"component": "body", "action": "animate", "args": {"audio_dat": 1}},
+                           {"component": "dealer", "action": "dispense", "after": "zzz"},
+                           {"component": "dealer", "action": "dispense", "with": "greet"}]}
+    found = call(setup, "POST", "/api/sequences/check", {"sequence": sequence})[1]["findings"]
+    by_block = {f["block"]: f["text"] for f in found}
+    assert "no sound bank 'nope'" in by_block["sounds"] and "unknown component" in by_block["1"]
+    assert "audio_dat" in by_block["2"] and "'zzz'" in by_block["3"]
+    assert "4" not in by_block
+    good = {"sounds": ["greet"], "blocks": [{"component": "body", "action": "animate", "during": "sounds"}]}
+    assert call(setup, "POST", "/api/sequences/check", {"sequence": good})[1]["findings"] == []
+    assert call(setup, "POST", "/api/sequences/check", {"sequence": "no"})[0] == 400
 
 
 def test_saving_creating_renaming_and_deleting_sequences(setup, machine):
-    steps = [{"sound": "greet"}, {"component": "dealer", "action": "dispense", "args": {"count": 2}}]
-    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "steps": steps})[0] == 200
-    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "steps": steps})[0] == 409
-    assert call(setup, "POST", "/api/sequences", {"name": "bad/name", "steps": steps})[0] == 400
-    assert "extra one" in machine["path"].read_text() and "# the card dealer" in machine["path"].read_text()
-    bad = call(setup, "PUT", "/api/sequences/extra%20one", {"steps": [{"component": "ghost", "action": "x"}]})
+    sequence = {"sounds": ["greet"], "blocks": [{"component": "dealer", "action": "dispense", "args": {"count": 2}}]}
+    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "sequence": sequence})[0] == 200
+    assert call(setup, "POST", "/api/sequences", {"name": "extra one", "sequence": sequence})[0] == 409
+    assert call(setup, "POST", "/api/sequences", {"name": "bad/name", "sequence": sequence})[0] == 400
+    text = machine["path"].read_text()
+    assert "extra one" in text and "# the card dealer" in text
+    bad = call(setup, "PUT", "/api/sequences/extra%20one", {"sequence": {"blocks": [{"component": "ghost", "action": "x"}]}})
     assert bad[0] == 400 and "ghost" in bad[1]["error"]
-    assert call(setup, "PUT", "/api/sequences/extra%20one", {"steps": [{"sound": "fortune"}]})[0] == 200
-    assert call(setup, "PUT", "/api/sequences/missing", {"steps": []})[0] == 404
+    assert call(setup, "PUT", "/api/sequences/extra%20one", {"sequence": {"sounds": ["fortune"]}})[0] == 200
+    assert call(setup, "PUT", "/api/sequences/missing", {"sequence": {}})[0] == 404
     assert call(setup, "POST", "/api/sequences/rename", {"name": "fortune", "new_name": "hello"})[0] == 409
     assert call(setup, "POST", "/api/sequences/rename", {"name": "fortune", "new_name": "tell"})[0] == 200
     assert "sequence: tell" in machine["path"].read_text()                  # the coin follows it
@@ -924,35 +934,41 @@ def test_saving_creating_renaming_and_deleting_sequences(setup, machine):
 def test_a_stale_sequence_save_is_refused(setup, machine):
     stamp = call(setup, "GET", "/api/setup")[1]["stamp"]
     machine["path"].write_text(machine["path"].read_text() + "\n# edited by hand\n")
-    assert call(setup, "PUT", "/api/sequences/hello", {"steps": [{"sound": "greet"}], "stamp": stamp})[0] == 409
+    body = {"sequence": {"sounds": ["greet"]}, "stamp": stamp}
+    assert call(setup, "PUT", "/api/sequences/hello", body)[0] == 409
 
 
-def test_trying_steps_runs_them_and_checks_first(setup, machine):
-    assert call(setup, "POST", "/api/sequences/run", {"steps": []})[0] == 400
-    assert call(setup, "POST", "/api/sequences/run", {"steps": [{"bad": 1}]})[0] == 400
-    assert call(setup, "POST", "/api/sequences/run", {"steps": [{"sound": "greet"}]})[0] == 200
+def test_trying_a_sequence_runs_it_and_checks_first(setup, machine):
+    assert call(setup, "POST", "/api/sequences/run", {"sequence": {}})[0] == 400
+    assert call(setup, "POST", "/api/sequences/run", {"sequence": {"blocks": [{"bad": 1}]}})[0] == 400
+    assert call(setup, "POST", "/api/sequences/run", {"sequence": {"sounds": ["greet"]}})[0] == 200
     deadline = time.time() + 3
     while not [p for p in machine["player"].played if p[0] == "draft"] and time.time() < deadline:
         time.sleep(0.02)
-    assert ("draft", [{"sound": "greet"}]) in machine["player"].played
+    assert ("draft", {"sounds": ["greet"]}) in machine["player"].played
     call(setup, "POST", "/api/stop")
     assert machine["player"].stopped_current is True
 
 
-def test_steps_to_yaml_and_back(setup):
-    steps = [{"sound": ["greet", "fortune"], "output": "a"}, {"parallel": [{"sound": "greet"}]}]
-    text = call(setup, "POST", "/api/sequences/to_yaml", {"steps": steps})[1]["text"]
-    assert "sound: [greet, fortune]" in text
-    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": text})[1]["steps"] == steps
-    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "mine:\n  - sound: greet\n"})[1]["steps"] == [{"sound": "greet"}]
-    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "a: [unclosed"})[0] == 400
-    assert call(setup, "POST", "/api/sequences/from_yaml", {"text": "just text"})[0] == 400
+def test_a_sequence_to_yaml_and_back(setup):
+    sequence = {"sounds": ["greet", "fortune"], "blocks": [{"sound": "greet", "after": "sounds"}]}
+    text = call(setup, "POST", "/api/sequences/to_yaml", {"sequence": sequence})[1]["text"]
+    assert "sounds: [greet, fortune]" in text
+
+    def load(text):
+        return call(setup, "POST", "/api/sequences/from_yaml", {"text": text})
+    assert load(text)[1]["sequence"] == sequence
+    assert load("mine:\n  sounds: [greet]\n")[1]["sequence"] == {"sounds": ["greet"]}
+    assert load("mine:\n  - sound: greet\n")[0] == 400
+    assert load("a: [unclosed")[0] == 400
+    assert load("just text")[0] == 400
 
 
 def test_yaml_with_odd_values_is_refused_not_a_crash(setup):
     def load(text):
         return call(setup, "POST", "/api/sequences/from_yaml", {"text": text})
     assert load("- null\n")[0] == 400
-    assert load("- {component: x, action: y, delay: 2024-01-01}\n")[0] == 400
-    assert load("- {parallel: [5]}\n")[0] == 400
-    assert load("- {sound: hi}\n")[1]["steps"] == [{"sound": "hi"}]
+    assert load("blocks: [{component: x, action: y, wait: 2024-01-01}]\n")[0] == 400
+    assert load("blocks: [5]\n")[0] == 400
+    assert load("blocks: &a [{args: *a}]\n")[0] == 400
+

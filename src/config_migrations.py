@@ -11,46 +11,18 @@ def _from_0(file):
     return []
 
 
-def _sound_steps(steps):
-    for step in steps if isinstance(steps, list) else []:
-        if isinstance(step, dict):
-            if 'parallel' in step:
-                yield from _sound_steps(step['parallel'])
-            else:
-                yield step
-
-
 def _from_1(file):
-    """Version 2 plays sounds with `sound:` steps. The old form, `component: audio` with the action play or
-    play_sequence, becomes `sound: bank` / `sound: bank/file` / `sound: [bank, bank]`, with `block`, `output` and
-    `delay` kept. A step that cannot be turned into one is left alone, and listed."""
-    notes = []
-    sequences = file.data.get('sequences')
-    for name, steps in (sequences.items() if isinstance(sequences, dict) else []):
-        for index, step in enumerate(_sound_steps(steps), 1):
-            if step.get('component') != 'audio':
-                continue
-            args = step.get('args') or {}
-            action = step.get('action')
-            if action == 'play' and isinstance(args.get('bank_name'), str) and set(args) <= {'bank_name', 'file_name', 'block'}:
-                ref = args['bank_name'] + (f"/{args['file_name']}" if isinstance(args.get('file_name'), str) else '')
-            elif action == 'play_sequence' and isinstance(args.get('sound_types'), list) and set(args) <= {'sound_types', 'block'}:
-                ref = list(args['sound_types'])
-            else:
-                notes.append(f"sequences.{name}: step {index} plays audio in a way that has no new form; "
-                             "rewrite it as 'sound: <bank>' by hand")
-                continue
-            block = args.get('block')
-            for key in ('component', 'action', 'args'):
-                step.pop(key, None)
-            step.insert(0, 'sound', ref)
-            if block is not None:
-                step.insert(1, 'block', block)
-            notes.append(f"sequences.{name}: step {index} is now 'sound: {ref}'")
-    return notes
+    """Version 2 played sounds with `sound:` steps. Sequences are not converted: a list of steps is invalid, and
+    `goblin-speaks check` says so."""
+    return []
 
 
-MIGRATIONS = {0: _from_0, 1: _from_1}       # version it starts from -> step to the next version
+def _from_2(file):
+    """Version 3 writes a sequence as a timeline of `sounds` and `blocks`. As above, only the number changes."""
+    return []
+
+
+MIGRATIONS = {0: _from_0, 1: _from_1, 2: _from_2}       # version it starts from -> step to the next version
 
 
 def migrate(file):

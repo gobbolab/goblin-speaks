@@ -1,4 +1,5 @@
 """The web page: one HTML document with its style and script, so that there is nothing else to serve or install."""
+from .logo import LOGO_SVG
 from .page_css import CSS
 from .page_js import JS
 
@@ -10,7 +11,7 @@ PAGE = """<!DOCTYPE html>
 <style>""" + CSS + """</style></head><body>
 <div id="app">
   <aside id="side">
-    <div class="brand"><span class="logo">G</span><span>Goblin Speaks</span></div>
+    <div class="brand">""" + LOGO_SVG + """<div class="who"><div class="name">Goblin Speaks <span id="brandver"></span></div><div id="machine"></div></div></div>
     <nav id="nav"></nav>
     <div class="sidefoot" id="ver"></div>
   </aside>

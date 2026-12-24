@@ -1,9 +1,13 @@
 # The format of this file. 'goblin-speaks migrate' brings an older file up to date; 'goblin-speaks check' finds mistakes.
-config_version: 2
+config_version: 3
 
 # Optional: custom plugins directory (default: ~/.goblin-speaks/plugins)
 # plugins:
 #   directory: ~/.goblin-speaks/plugins
+
+# The web page. The title is shown under "Goblin Speaks", to tell machines on one network apart.
+# web:
+#   title: Lobby goblin
 
 # Which releases `goblin-speaks update` installs: stable (default) or prerelease (every build)
 # update:
@@ -65,34 +69,24 @@ components:
 
 sequences:
   fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - component: goblin_body
-      action: animate
-      args:
-        audio_data: $audio_data
-    - component: card_dispenser
-      action: dispense
+    sounds: [pre_fortune, fortune, post_fortune]   # one after another
+    blocks:
+      - component: goblin_body
+        action: animate
+        during: sounds             # for as long as the sounds play
+      - component: card_dispenser
+        action: dispense
+        after: sounds              # or  with: post_fortune  to deal while it speaks
   greeting:
-    - sound: activation
+    sounds: [activation]
 
-# Deal the card while the post_fortune sound plays, with the body moving throughout:
-#  fortune:
-#    - sound: [pre_fortune, fortune, post_fortune]
-#      output: audio_data
-#    - parallel:
-#        - component: goblin_body
-#          action: animate
-#          args:
-#            audio_data: $audio_data
-#        - component: card_dispenser
-#          action: dispense
-#          delay: $audio_data.starts.post_fortune
-
-# Play a specific sound file and block until it finishes:
-#  - sound: activation/greeting
-#    block: true
+# A block starts at once unless it says otherwise:
+#   wait: 2              that many seconds in (with 'with' or 'after', that many more)
+#   with: fortune        when that sound starts
+#   after: fortune       when that sound is over; 'after: sounds' for all of them
+#   after: deal          when the block with 'name: deal' is done
+#   during: [pre_fortune, fortune]     along with those sounds
 #
-# Block until an entire sound sequence finishes:
-#  - sound: [pre_fortune, fortune, post_fortune]
-#    block: true
+# A block can also be one more sound, which may overlap the others:
+#   - sound: activation/greeting
+#     with: fortune

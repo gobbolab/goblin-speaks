@@ -8,13 +8,14 @@ import re
 import yaml
 
 import config_check
+from sequence import timeline
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError, plain
 from .controller import WebError
 from . import catalog
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
 SEQUENCE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,39}")
-MAX_STEPS = 200
+MAX_BLOCKS = 200
 
 
 class Setup:
@@ -56,8 +57,7 @@ class Setup:
 
     @staticmethod
     def _used_by(sequences, component):
-        return sorted(n for n, steps in sequences.items()
-                      if any(step.get("component") == component for step in config_check._walk_steps(steps)))
+        return sorted(n for n, q in sequences.items() if component in timeline.components_of(q))
 
     # -- the one way to change things ------------------------------------------------------------------
     def _change(self, mutate, expected=None):
@@ -160,10 +160,8 @@ class Setup:
             if new_name in section:
                 raise WebError(f"There is already a component called '{new_name}'.", 409)
             self._rename_key(section, name, new_name)
-            for steps in (file.data.get("sequences") or {}).values():
-                for step in config_check._walk_steps(steps):
-                    if step.get("component") == name:
-                        step["component"] = new_name
+            for sequence in (file.data.get("sequences") or {}).values():
+                timeline.rename_component(sequence, name, new_name)
         return self._change(mutate)
 
     # -- activators ------------------------------------------------------------------------------------
@@ -203,37 +201,35 @@ class Setup:
         return self._change(mutate)
 
     # -- sequences -------------------------------------------------------------------------------------
-    def _steps(self, steps):
-        if not isinstance(steps, list) or len(steps) > MAX_STEPS:
-            raise WebError(f"A sequence is a list of up to {MAX_STEPS} steps.")
-        count = [0]
-
-        def walk(items, depth):
-            for step in items:
-                count[0] += 1
-                if not isinstance(step, dict) or count[0] > MAX_STEPS * 2 or depth > 4:
-                    raise WebError("Every step must be a map of fields, and groups may not nest deeper than that.")
-                if isinstance(step.get("parallel"), list):
-                    walk(step["parallel"], depth + 1)
-        walk(steps, 0)
+    def _sequence(self, sequence):
+        """A sequence from the page: the right shape, a sensible size, and only plain JSON values."""
+        if not isinstance(sequence, dict):
+            raise WebError("A sequence has 'sounds' and 'blocks'.")
+        blocks, sounds = sequence.get("blocks") or [], sequence.get("sounds") or []
+        if not isinstance(blocks, list) or not isinstance(sounds, (list, str)):
+            raise WebError("'sounds' and 'blocks' must be lists.")
+        if len(blocks) > MAX_BLOCKS or len(sounds) > MAX_BLOCKS:
+            raise WebError(f"A sequence has up to {MAX_BLOCKS} sounds and {MAX_BLOCKS} blocks.")
+        if not all(isinstance(block, dict) for block in blocks):
+            raise WebError("Every block must be a map of fields.")
         try:
-            return json.loads(json.dumps(steps))           # only plain JSON values (no dates or binary from YAML)
-        except (TypeError, ValueError):
-            raise WebError("The steps may only hold text, numbers, true/false and lists or maps of them.")
+            return json.loads(json.dumps(sequence))        # only plain JSON values (no dates or binary from YAML)
+        except (TypeError, ValueError, RecursionError):
+            raise WebError("A sequence may only hold text, numbers, true/false and lists or maps of them.")
 
-    def check(self, steps):
-        """Every problem in the steps, each with the step it belongs to."""
-        steps = self._steps(steps)
+    def check(self, sequence):
+        """Every problem in the sequence, each with the block it belongs to."""
+        sequence = self._sequence(sequence)
         data = plain(self._file().data)
         try:
-            problems = config_check.check_steps(data, steps)
+            problems = config_check.check_sequence(data, sequence)
         except ImportError as error:
             raise WebError(f"The component code could not be loaded ({error}).", 500)
-        return {"findings": [{"step": label, "level": level, "text": text} for label, level, text in problems]}
+        return {"findings": [{"block": where, "level": level, "text": text} for where, level, text in problems]}
 
-    def save_sequence(self, name, steps, create=False, stamp=None):
+    def save_sequence(self, name, sequence, create=False, stamp=None):
         name = self._name(name, "The name", SEQUENCE_NAME)
-        steps = self._steps(steps)
+        sequence = self._sequence(sequence)
 
         def mutate(file, data):
             exists = name in (data.get("sequences") or {})
@@ -241,7 +237,7 @@ class Setup:
                 raise WebError(f"There is already a sequence called '{name}'.", 409)
             if not create and not exists:
                 raise WebError(f"There is no sequence '{name}'.", 404)
-            file.set("sequences", name, steps)
+            file.set("sequences", name, sequence)
         return self._change(mutate, expected=stamp)
 
     def rename_sequence(self, name, new_name):
@@ -271,15 +267,19 @@ class Setup:
             file.unset("sequences", name)
         return self._change(mutate)
 
-    # -- trying and exchanging steps -------------------------------------------------------------------
-    def to_yaml(self, steps):
-        return {"text": yaml.safe_dump(self._steps(steps), sort_keys=False, default_flow_style=None, width=100)}
+    # -- trying and exchanging sequences ---------------------------------------------------------------
+    def to_yaml(self, sequence):
+        return {"text": yaml.safe_dump(self._sequence(sequence), sort_keys=False, default_flow_style=None, width=100)}
 
     def from_yaml(self, text):
         try:
-            steps = yaml.safe_load(str(text or "")) if str(text or "").strip() else []
+            value = yaml.safe_load(str(text or "")) if str(text or "").strip() else {}
         except yaml.YAMLError as error:
             raise WebError(f"That is not valid YAML: {error}")
-        if isinstance(steps, dict) and len(steps) == 1 and isinstance(next(iter(steps.values())), list):
-            steps = next(iter(steps.values()))              # a pasted `name: [steps]` is taken as its steps
-        return {"steps": self._steps(steps)}
+        if isinstance(value, dict) and len(value) == 1 and not set(value) & set(timeline.SEQUENCE_KEYS):
+            value = next(iter(value.values()))              # a pasted `name: ...` is taken as the sequence
+        try:
+            value = timeline.load(value)
+        except ValueError as error:
+            raise WebError(str(error))
+        return {"sequence": self._sequence(value)}

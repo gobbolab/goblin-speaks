@@ -26,7 +26,7 @@ sudo nano /etc/goblin-speaks/config.yml
 ```
 
 ```yaml
-config_version: 1
+config_version: 3
 
 activators:
   coin_reader:
@@ -41,8 +41,9 @@ components:
 
 sequences:
   deal:
-    - component: card_dispenser
-      action: dispense
+    blocks:
+      - component: card_dispenser
+        action: dispense
 ```
 
 Wire the [single-motor dispenser](components/goblin-speaks-card-dispenser.md) driver to the [pins listed here](software/component-classes/single-stepper-dispenser.md#gpio-pin-wiring), and the output of the [coin reader](components/goblin-speaks-coin-reader.md) to GPIO 21, sharing a ground with the Pi. Its build guide is not written yet.

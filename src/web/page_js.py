@@ -60,15 +60,26 @@ function form(title, text, ok, fields, danger) {
     try { inputs[0].focus(); } catch (e) {}
   });
 }
+// The page is usually plain http on the home network, where navigator.clipboard does not exist: fall back to a
+// hidden text box and the old copy command.
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return; } } catch (e) {}
+  const box = h("textarea", { style: "position:fixed;top:0;left:0;opacity:0" }); box.value = text;
+  document.body.append(box); box.select();
+  let ok = false; try { ok = document.execCommand("copy"); } finally { box.remove(); }
+  if (!ok) throw new Error("The browser would not copy. Select the text and press Ctrl+C or \u2318C.");
+}
 function when(iso) { try { return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } }
 
-let session = {}, S = { entries: [] }, renderId = 0, onState = null;
-const TOOLS = [["backups", "Backups"], ["config", "Config file"], ["sequences", "Sequences"], ["setup", "Setup"], ["sounds", "Sounds"], ["updates", "Updates"]];
+let session = {}, S = { entries: [] }, renderId = 0, onState = null, currentPage = "Dashboard";
+const TOOLS = [["backups", "Backup"], ["config", "Config"], ["sounds", "Sound Manager"], ["updates", "Updates"]];
 
 // ---------- routing and chrome ----------
 function route() { const p = (location.hash || "#/").slice(2).split("/"); return { page: p[0] || "dashboard", arg: decodeURIComponent(p.slice(1).join("/")) }; }
 function go(path) { if (location.hash === "#/" + path) render(); else location.hash = "#/" + path; }
 function components() { return (S.entries || []).filter((e) => e.name !== "Sequences" && e.name !== "sounds"); }
+function sequenceEntry() { return (S.entries || []).find((e) => e.name === "Sequences"); }
+function sequenceNames() { const e = sequenceEntry(); return e ? e.actions.map((a) => a.label.replace(/^Play /, "")) : []; }
 
 function drawNav() {
   const r = route(), nav = $("#nav"); nav.replaceChildren();
@@ -76,10 +87,21 @@ function drawNav() {
   nav.append(item("Dashboard", "", r.page === "dashboard"));
   nav.append(h("div", { class: "group" }, "Components"));
   for (const e of components()) nav.append(item(e.title || e.name, "c/" + enc(e.name), r.page === "c" && r.arg === e.name, S.busy && e.actions.some((a) => a.label === S.busy)));
+  nav.append(h("div", { class: "group" }, "Sequences"));
+  const names = sequenceNames();
+  if (SEQ.isNew && SEQ.name) names.push(SEQ.name);          // one being made, not saved yet
+  for (const n of names) {
+    const on = r.page === "sequences" && r.arg === n;
+    const button = item(n, "sequences/" + enc(n), on, S.playing === n);
+    if (n === SEQ.name && seqDirty()) button.append(h("span", { class: "badge run" }, "unsaved"));
+    nav.append(button);
+  }
   nav.append(h("div", { class: "group" }, "Tools"));
   for (const [id, label] of TOOLS) nav.append(item(label, id, r.page === id));
   if (session.auth === "password") nav.append(h("div", { class: "group" }, "Session"), h("button", { class: "navitem", on: { click: async () => { await api("POST", "logout"); location.reload(); } } }, "Log out"));
 }
+function drawBrand() { $("#machine").textContent = S.title || ""; }
+function tabTitle(page) { document.title = [page, S.title, "Goblin Speaks"].filter(Boolean).join(" · "); }
 function drawTop() {
   const pill = $("#pill"), busy = S.busy || S.playing || S.reloading;
   pill.className = busy ? "busy" : "idle";
@@ -90,7 +112,9 @@ async function poll() {
     const d = await api("GET", "state");
     const changed = JSON.stringify(d) !== JSON.stringify(S);
     S = d;
-    if (changed) { drawTop(); drawNav(); if (onState) onState(); }
+    if (changed) {
+      tabTitle(currentPage);
+      drawBrand(); drawTop(); drawNav(); if (onState) onState(); }
   } catch (e) {}
 }
 
@@ -98,13 +122,13 @@ async function render() {
   const id = ++renderId, view = $("#view"), r = route();
   onState = null; drawNav();
   const cur = components().find((e) => e.name === r.arg);
-  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sounds", sequences: "Sequences", setup: "Setup", config: "Config file", backups: "Backups", updates: "Updates" };
-  document.title = (titles[r.page] || "Goblin Speaks") + " · Goblin Speaks";
+  const titles = { dashboard: "Dashboard", c: cur ? (cur.title || cur.name) : r.arg, sounds: "Sound Manager", sequences: r.arg || "Sequences", config: "Config", backups: "Backup", updates: "Updates" };
+  currentPage = titles[r.page] || "Dashboard"; tabTitle(currentPage);
   $("#title").textContent = "";
   $("#drawer").style.display = r.page === "sounds" ? "none" : "";
-  $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config" || r.page === "sequences" || r.page === "setup") ? "pane" : "";
+  $("#view").className = (r.page === "dashboard" || r.page === "c" || r.page === "sounds" || r.page === "config" || r.page === "sequences") ? "pane" : "";
   try {
-    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, sequences: sequencesView, setup: setupView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
+    const content = await ({ dashboard: dashboardView, c: componentView, sounds: soundsView, sequences: sequencesView, config: configView, backups: backupsView, updates: updatesView }[r.page] || dashboardView)(r.arg);
     if (id === renderId) view.replaceChildren(content);
   } catch (e) { if (id === renderId) view.replaceChildren(h("div", { class: "card" }, h("b", { class: "bad" }, e.message))); }
 }
@@ -121,15 +145,20 @@ function showLogin() {
 
 // ---------- dashboard ----------
 async function dashboardView() {
-  const seq = (S.entries || []).find((e) => e.name === "Sequences");
-  const stats = h("div", { class: "card" }), seqBox = h("div", { class: "card" }), list = h("div", { class: "scroll" });
-  const drawSeq = () => seqBox.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Play a sequence"), S.playing ? h("span", { class: "badge run" }, "playing " + S.playing) : null),
-    h("div", { class: "body row" }, seq && seq.actions.length ? seq.actions.map((a, i) => h("button", { class: "lg" + (S.playing && a.label === "Play " + S.playing ? " primary" : ""), on: { click: () => guard(async () => { await api("POST", "run", { entry: "Sequences", index: i }); setTimeout(poll, 300); }) } }, "▶ " + a.label.replace(/^Play /, ""))) : h("span", { class: "muted" }, "No sequences are configured.")));
-  const drawComps = () => list.replaceChildren(...components().map((e) => h("div", { class: "item link", on: { click: () => go("c/" + enc(e.name)) } }, h("span", { class: "name" }, h("b", {}, e.title || e.name), h("span", { class: "muted" }, e.status || "")), h("span", { class: "muted" }, "›"))));
+  const stats = h("div", { class: "card" }), seqBox = h("div", { class: "card" }), list = h("div", { class: "scroll" }), acts = h("div", { class: "scroll" });
+  const add = (text, fn) => h("button", { class: "sm", on: { click: () => guard(fn) } }, text);
+  const drawSeq = () => {
+    const seq = sequenceEntry();
+    seqBox.replaceChildren(h("div", { class: "head" }, h("h2", {}, "Sequences"), h("span", { class: "row" }, S.playing ? h("span", { class: "badge run" }, "playing " + S.playing) : null, add("+ New sequence", newSequence))),
+      h("div", { class: "body row" }, seq && seq.actions.length ? seq.actions.map((a, i) => h("button", { class: "lg" + (S.playing && a.label === "Play " + S.playing ? " primary" : ""), on: { click: () => guard(async () => { await api("POST", "run", { entry: "Sequences", index: i }); setTimeout(poll, 300); }) } }, "▶ " + a.label.replace(/^Play /, ""))) : h("span", { class: "muted" }, "No sequences yet.")));
+  };
+  const drawComps = () => list.replaceChildren(...(components().length ? components().map((e) => h("div", { class: "item link", on: { click: () => go("c/" + enc(e.name)) } }, h("span", { class: "name" }, h("b", {}, e.title || e.name), h("span", { class: "muted" }, e.status || "")), h("span", { class: "muted" }, "›"))) : [h("div", { class: "body muted" }, "No components yet.")]));
   drawSeq(); drawComps(); onState = () => { drawSeq(); drawComps(); };
-  loadStats(stats);
+  loadStats(stats); loadActivators(acts);
   return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Dashboard"), h("p", {}, session.host ? session.host + (session.addresses && session.addresses.length ? " · " + session.addresses[0] : "") : "")), seqBox, stats,
-    h("div", { class: "card fill" }, h("div", { class: "head" }, h("h2", {}, "Components")), list));
+    h("div", { class: "cols" },
+      h("div", { class: "card fill", style: "flex:1;min-width:0" }, h("div", { class: "head" }, h("h2", {}, "Components"), add("+ Add component", () => openAdd("component"))), list),
+      h("div", { class: "card fill", style: "flex:1;min-width:0" }, h("div", { class: "head" }, h("h2", {}, "Activators"), add("+ Add activator", () => openAdd("activator"))), acts)));
 }
 async function loadStats(box) {
   try {
@@ -161,13 +190,13 @@ async function componentView(name) {
       if (a.kind === "run") btn = running ? (a.stoppable ? h("button", { class: "sm danger", on: { click: () => guard(() => api("POST", "stop")) } }, "■ Stop") : h("span", { class: "badge run" }, "running")) : h("button", { class: "sm primary", disabled: !!S.busy, on: { click: () => guard(async () => { await api("POST", "run", { entry: name, index: i }); setTimeout(poll, 250); }) } }, "▶ Run");
       else if (a.kind === "servo") btn = h("button", { class: "sm", on: { click: () => guard(() => openServo(name, i)) } }, "Adjust…");
       else if (a.kind === "terminal") btn = h("button", { class: "sm", disabled: true, title: "Run it from goblin-speaks menu" }, "Terminal only");
-      else btn = h("button", { class: "sm", on: { click: () => go("sounds") } }, "Sounds ›");
+      else btn = h("button", { class: "sm", on: { click: () => go("sounds") } }, "Sound Manager ›");
       return h("div", { class: "item", title: a.label }, h("span", { class: "name" }, h("span", {}, shortLabel(a.label)), until && a.kind === "run" ? h("span", { class: "muted small" }, "until stopped") : null, running ? h("span", { class: "badge run" }, "running") : null), btn);
     }));
   };
   drawActions(); onState = drawActions;
   loadSettings(settings, name, cur().title || name);
-  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, entry.title || name), h("span", { class: "muted mono small" }, "components." + name), status), h("div", { class: "cols" }, actions, settings));
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, entry.title || name), h("span", { class: "muted mono small" }, "components." + name), status, componentButtons(name)), h("div", { class: "cols" }, actions, settings));
 }
 function settingRow(s) {
   const kind = typeof s.default === "boolean" ? "bool" : typeof s.default === "number" ? "num" : typeof s.default === "string" ? "str" : "json";
@@ -240,7 +269,7 @@ async function soundsView() {
     if (!r) return;
     toast("Creating the bank and reloading…"); const res = await api("POST", "sounds/bank", r); soundBank = r.name.trim(); toast(res.message, "good"); await poll(); render(); });
   const addBtn = h("button", { class: "sm", on: { click: newBank } }, "+ New bank");
-  if (!data.banks.length) return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds")),
+  if (!data.banks.length) return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sound Manager")),
     h("div", { class: "card body" }, h("p", { class: "muted" }, "There are no sound banks yet."), addBtn));
   if (!data.banks.some((b) => b.name === soundBank)) soundBank = data.banks[0].name;
   const bank = data.banks.find((b) => b.name === soundBank), file = h("input", { type: "file", accept: ".mp3,.wav,.flac", multiple: true, style: "display:none" });
@@ -277,7 +306,7 @@ const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item
       h("button", { class: "sm ghost", on: { click: () => guard(async () => {
         if (!(await ask("Delete " + s.file + "?", "It is removed from the machine, with its mouth track. This cannot be undone.", "Delete", true))) return;
         await api("POST", "sounds/delete", { bank: bank.name, file: s.file }); toast("Deleted " + s.file + ".", "good"); render(); }) } }, "Delete")))) : [h("div", { class: "body muted" }, "No sounds in this bank yet.")];
-  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sounds")), mouth, settings,
+  return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sound Manager")), mouth, settings,
     h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length))), addBtn),
       h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), rename, remove, cfg, file, pick)),
     h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
@@ -313,10 +342,11 @@ async function configView() {
   const area = h("textarea", { spellcheck: "false" }); area.value = data.text;
   const found = h("div", { class: "findings" });
   const check = async () => { const r = await api("POST", "config/check", { text: area.value }); found.replaceChildren(...(r.findings.length ? r.findings.map((f) => h("div", { class: f.level === "error" ? "bad" : "warn" }, f.text)) : [h("div", { class: "good" }, "No problems found.")])); return r; };
-  return h("div", { style: "display:contents" }, pagehead("Config file", data.path),
+  return h("div", { style: "display:contents" }, pagehead("Config", data.path),
     h("div", { class: "card fill body", style: "padding:10px" }, h("p", { class: "muted small", style: "margin:0 0 8px" }, "Saving writes exactly this text, keeps the old file as .bak and reloads the machine. A file with errors is not saved, and neither is one that changed since you opened it."), area,
       h("div", { class: "row", style: "margin:14px 0" },
         h("button", { on: { click: () => guard(check) } }, "Check"),
+        h("button", { title: "Copy the whole file as shown here", on: { click: () => guard(async () => { await copyText(area.value); toast("Config copied to the clipboard.", "good"); }) } }, "Copy to clipboard"),
         h("button", { class: "primary", on: { click: () => guard(async () => { toast("Saving and reloading…"); const r = await api("PUT", "config/text", { text: area.value, stamp: data.stamp }); toast(r.message, "good"); data.stamp = (await api("GET", "config/text")).stamp; await check(); await poll(); }) } }, "Save and reload")), found));
 }
 
@@ -337,7 +367,7 @@ async function backupsView() {
         h("button", { on: { click: () => staged.replaceChildren() } }, "Cancel"))));
     staged.scrollIntoView();
   };
-  return h("div", {}, pagehead("Backups", "Config, sounds, plugins and the play log in one file."),
+  return h("div", {}, pagehead("Backup", "Config, sounds, plugins and the play log in one file."),
     h("div", { class: "card" }, h("h3", {}, "Make a backup"), h("div", { class: "row" }, h("label", { class: "row" }, sounds, " include sounds"),
       h("button", { class: "primary", on: { click: () => guard(async () => { toast("Making the backup…"); await api("POST", "backups", { sounds: sounds.checked }); toast("Done. Download it and keep a copy off the machine.", "good"); render(); }) } }, "Back up now"))),
     staged,
@@ -386,7 +416,8 @@ function startLog() {
 async function init() {
   session = await (await fetch("/api/session", { headers: { "X-Goblin": "1" } })).json();
   if (session.error) { document.body.textContent = session.error; return; }
-  $("#ver").textContent = (session.host ? session.host + " · " : "") + (/^v/.test(session.version) ? session.version : "v" + session.version);
+  $("#brandver").textContent = /^v/.test(session.version) ? session.version : "v" + session.version;
+  $("#ver").textContent = session.host || "";
   if (session.banner) { $("#banner").style.display = "block"; $("#banner").textContent = session.banner; }
   if (!session.logged_in) { showLogin(); return; }
   await poll(); drawTop();

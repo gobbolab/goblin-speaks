@@ -14,20 +14,19 @@ A machine is put together from a few kinds of components, each behind a common i
 
 The framework is modular all the way down: the built-in components are a starting point, and your own can be added as [plugins](https://gobbolab.github.io/goblin-speaks/software/plugins/), without changing the framework itself.
 
-One YAML file declares the components and the sequences they run when an activator fires. Steps can run side by side, wait, and pass results to later steps:
+One YAML file declares the components and the sequences they run when an activator fires. A sequence is a timeline: its sounds, and blocks that each say when they start:
 
 ```yaml
 sequences:
   fortune:
-    - sound: [pre_fortune, fortune, post_fortune]
-      output: audio_data
-    - parallel:
-        - component: goblin_body
-          action: animate
-          args: {audio_data: $audio_data}
-        - component: card_dispenser
-          action: dispense
-          delay: $audio_data.starts.post_fortune
+    sounds: [pre_fortune, fortune, post_fortune]
+    blocks:
+      - component: goblin_body            # moves for as long as the sounds play
+        action: animate
+        during: sounds
+      - component: card_dispenser         # starts as the post_fortune sound begins
+        action: dispense
+        with: post_fortune
 ```
 
 Built in: a full-screen test menu for every component, with servo angle finding and a lip-sync editor, and stable and prerelease update channels.

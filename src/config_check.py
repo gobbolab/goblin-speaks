@@ -13,6 +13,7 @@ import yaml
 
 from config import CONFIG_VERSION
 from config_file import check_type
+from sequence import timeline
 from settings import bad_limit
 
 ERROR, WARNING = "error", "warning"
@@ -120,15 +121,6 @@ class _ClassView:
         if not callable(function):
             return function
         return _Action(function, strip_self=not isinstance(raw, (staticmethod, classmethod)))
-
-
-def _walk_steps(steps):
-    for step in steps if isinstance(steps, list) else []:
-        if isinstance(step, dict):
-            if 'parallel' in step:
-                yield from _walk_steps(step['parallel'])
-            else:
-                yield step
 
 
 # ----- the checks -----
@@ -309,108 +301,72 @@ def _check_audio(data, findings):
     return counts
 
 
-def sound_banks_of(step):
-    """The banks a `sound:` step plays: 'fortune', 'fortune/greeting' or a list of them give the bank names."""
-    value = step.get('sound')
-    items = value if isinstance(value, list) else [value]
-    return [item.partition('/')[0] for item in items if isinstance(item, str)]
-
-
 def _check_bank_use(data, sequences, counts, findings):
     """Every bank a sequence plays exists, and has sounds."""
     known = set(_banks_and_sounds(data)[0])
-    for name, steps in sequences.items():
-        for step in _walk_steps(steps):
-            if 'sound' not in step:
-                continue
-            for bank in sound_banks_of(step):
-                if bank.startswith('$'):
-                    continue
-                path = f"sequences.{name}"
-                if bank not in known:
-                    findings.append(Finding(ERROR, path, f"plays the sound bank '{bank}', which is not defined "
-                                            "under audio_player.sound_banks", _suggest(bank, known)))
-                elif counts.get(bank) is None:
-                    findings.append(Finding(WARNING, path, f"the folder for sound bank '{bank}' does not exist yet",
-                                            "it is created empty when the machine starts"))
-                elif counts[bank] == 0:
-                    findings.append(Finding(WARNING, path, f"plays the sound bank '{bank}', which has no sounds"))
+    for name, sequence in sequences.items():
+        for bank in dict.fromkeys(timeline.bank_of(ref) for ref in timeline.sound_refs(sequence)):
+            path = f"sequences.{name}"
+            if bank not in known:
+                findings.append(Finding(ERROR, path, f"plays the sound bank '{bank}', which is not defined "
+                                        "under audio_player.sound_banks", _suggest(bank, known)))
+            elif counts.get(bank) is None:
+                findings.append(Finding(WARNING, path, f"the folder for sound bank '{bank}' does not exist yet",
+                                        "it is created empty when the machine starts"))
+            elif counts[bank] == 0:
+                findings.append(Finding(WARNING, path, f"plays the sound bank '{bank}', which has no sounds"))
 
 
-def _check_sequences(data, classes, findings):
+def _checker(classes):
+    """A player that can check a sequence against the component classes without building anything."""
     from sequence.player import SequencePlayer
-    sequences = data.get('sequences') or {}
-    if not isinstance(sequences, dict):
-        findings.append(Finding(ERROR, "sequences", "must be a map of names to lists of steps"))
-        return {}
     player = object.__new__(SequencePlayer)
     player.components = {name: _ClassView(cls) for name, cls in classes.items()}
     player.audio = object()         # the check needs to know that there is a sound player, not what it does
-    for name, steps in sequences.items():
-        if not isinstance(steps, list):
-            findings.append(Finding(ERROR, f"sequences.{name}", "must be a list of steps"))
-            continue
+    return player
+
+
+def _check_sequences(data, classes, findings):
+    sequences = data.get('sequences') or {}
+    if not isinstance(sequences, dict):
+        findings.append(Finding(ERROR, "sequences", "must be a map of names to sequences"))
+        return {}
+    player = _checker(classes)
+    for name, sequence in sequences.items():
+        path = f"sequences.{name}"
         try:
-            player._check(steps)
+            player._check(sequence)
         except ValueError as error:
-            findings.append(Finding(ERROR, f"sequences.{name}", str(error)))
+            findings.append(Finding(ERROR, path, str(error)))
     return sequences
 
 
-def check_steps(data, steps):
-    """Every problem in a list of steps, as [(step label, level, message)], not only the first one: for the sequence
-    editor, which marks each step that is wrong. `data` is the rest of the config, as plain dicts. The label is the
-    step's place, 1-based: "3", or "2.1" for the first step of the group that is step 2."""
-    registry = _registry()
-    classes = _check_components(data, registry, [], [])
-    player = object.__new__(_sequence_player())
-    player.components = {name: _ClassView(cls) for name, cls in classes.items()}
-    player.audio = object()
+def check_sequence(data, sequence):
+    """Every problem in a sequence, as [(where, level, message)], for the editor, which marks each block that is
+    wrong. `data` is the rest of the config, as plain dicts. where is a block's number from 1, "sounds" or ""."""
+    classes = _check_components(data, _registry(), [], [])
+    problems = [(where, ERROR, message) for where, message in _checker(classes).problems(sequence)]
     banks = set(_banks_and_sounds(data)[0])
-    problems = []
 
-    def say(label, message, level=ERROR):
-        prefix = f"Sequence step {label}: "
-        problems.append((label, level, message[len(prefix):] if message.startswith(prefix) else message))
+    def unknown(where, refs):
+        for bank in dict.fromkeys(timeline.bank_of(ref) for ref in refs):
+            if bank not in banks:
+                problems.append((where, ERROR, f"there is no sound bank '{bank}'"))
 
-    def visit(step, label, available):
-        """The outputs this step makes."""
-        if isinstance(step, dict) and isinstance(step.get('parallel'), list) and step['parallel']:
-            try:
-                player._check_references(step.get('delay'), label, available)
-            except ValueError as error:
-                say(label, str(error))
-            made = set()
-            for i, branch in enumerate(step['parallel'], 1):
-                made |= visit(branch, f"{label}.{i}", available)
-            return made
-        try:
-            made = player._check_step(step, label, available)
-        except ValueError as error:
-            say(label, str(error))
-            made = {step['output']} if isinstance(step, dict) and step.get('output') else set()
-        if isinstance(step, dict) and 'sound' in step:
-            for bank in sound_banks_of(step):
-                if bank and not bank.startswith('$') and bank not in banks:
-                    say(label, f"there is no sound bank '{bank}'", ERROR)
-        return made
-
-    if not isinstance(steps, list):
-        say("", "a sequence is a list of steps")
+    try:
+        sequence = timeline.load(sequence)
+    except ValueError:
         return problems
-    available = set()
-    for i, step in enumerate(steps, 1):
-        available |= visit(step, str(i), available)
+    unknown("sounds", timeline.sound_refs({"sounds": sequence.get("sounds")}))
+    blocks = sequence.get("blocks")
+    for number, block in enumerate(blocks if isinstance(blocks, list) else [], 1):
+        if isinstance(block, dict) and "sound" in block:
+            unknown(str(number), timeline.sound_refs(block))
     return problems
 
 
-def _sequence_player():
-    from sequence.player import SequencePlayer
-    return SequencePlayer
-
-
 BACKUP_KEYS = ("automatic", "keep", "sounds")
-WEB_KEYS = ("enabled", "auth", "bind", "port", "password_hash", "hosts")
+WEB_KEYS = ("enabled", "auth", "bind", "port", "password_hash", "hosts", "title")
 
 
 def _check_web(web, findings):
@@ -437,6 +393,8 @@ def _check_web(web, findings):
         findings.append(Finding(ERROR, "web.port", "must be a whole number from 1 to 65535"))
     if 'bind' in web and not isinstance(web['bind'], str):
         findings.append(Finding(ERROR, "web.bind", "must be an address such as 0.0.0.0 or 127.0.0.1"))
+    if web.get('title') is not None and not isinstance(web['title'], str):
+        findings.append(Finding(ERROR, "web.title", "must be text, the name of this machine"))
     if 'hosts' in web and not (isinstance(web['hosts'], list) and all(isinstance(h, str) for h in web['hosts'])):
         findings.append(Finding(ERROR, "web.hosts", "must be a list of names"))
 

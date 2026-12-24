@@ -159,7 +159,7 @@ These endpoints edit the config file, so nothing needs a text editor. Every chan
 What can be added: `{"kinds": {"dispenser": [...], "animatronic": [...], "activator": [...]}}`. Each class has `class`, `plugin`, `doc`, `fields` (`key`, `default`, `text`, `limit`, `pin`, `channel`) and, for components, `actions` (`name`, `doc`, `args` with `name`, `type`, `required`, `default`).
 
 ### `GET /api/setup`
-`{"stamp", "components", "activators", "sequences", "banks"}`. Components list `name`, `title`, `type`, `class`, `settings` and `used_by` (the sequences that use them). `sequences` maps each name to its list of steps.
+`{"stamp", "components", "activators", "sequences", "banks"}`. Components list `name`, `title`, `type`, `class`, `settings` and `used_by` (the sequences that use them). `sequences` maps each name to its [timeline](configuration.md#sequences), `{"sounds", "blocks"}`.
 
 ### Components and activators
 | Request | Body |
@@ -174,14 +174,14 @@ What can be added: `{"kinds": {"dispenser": [...], "animatronic": [...], "activa
 ### Sequences
 | Request | Body and answer |
 |---|---|
-| `POST /api/sequences/check` | `{"steps"}` answers `{"findings": [{"step": "2.1", "level": "error" or "warning", "text"}]}`. Nothing is saved. |
-| `POST /api/sequences` | `{"name", "steps"}` creates one. |
-| `PUT /api/sequences/<name>` | `{"steps", "stamp"}` replaces its steps; `stamp` is from `GET /api/setup`. |
+| `POST /api/sequences/check` | `{"sequence"}` answers `{"findings": [{"block": "2", "level": "error" or "warning", "text"}]}`; `block` can also be `"sounds"` or `""`. Nothing is saved. |
+| `POST /api/sequences` | `{"name", "sequence"}` creates one. |
+| `PUT /api/sequences/<name>` | `{"sequence", "stamp"}` replaces it; `stamp` is from `GET /api/setup`. |
 | `POST /api/sequences/rename` | `{"name", "new_name"}`; activators that play it follow. |
 | `POST /api/sequences/delete` | `{"name"}`; refused while an activator plays it. |
-| `POST /api/sequences/run` | `{"steps"}` tries steps without saving them. Not written to the play log. `POST /api/stop` ends it. |
-| `POST /api/sequences/to_yaml` | `{"steps"}` answers `{"text"}`. |
-| `POST /api/sequences/from_yaml` | `{"text"}` answers `{"steps"}`. |
+| `POST /api/sequences/run` | `{"sequence"}` tries it without saving. Not written to the play log. `POST /api/stop` ends it. |
+| `POST /api/sequences/to_yaml` | `{"sequence"}` answers `{"text"}`. |
+| `POST /api/sequences/from_yaml` | `{"text"}` answers `{"sequence"}`. |
 
 ## Servo
 

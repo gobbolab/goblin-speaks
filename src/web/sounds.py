@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 from audio import envelope
-from config_check import _walk_steps, sound_banks_of
+from sequence import timeline
 from config_file import ConfigChangedError, ConfigFile, ConfigWriteError
 from .controller import WebError
 
@@ -122,10 +122,8 @@ class Sounds:
         self.c._guard()
         audio, bank, path, _ = self._sound(bank_name, file)
         stem = os.path.splitext(file)[0]
-        users = sorted({seq for seq, step in self._uses(self._banks_file(), bank_name)
-                        for item in (step["sound"] if isinstance(step["sound"], list) else [step["sound"]])
-                        if isinstance(item, str) and item.split("/", 1)[0] == bank_name and item in
-                        (f"{bank_name}/{file}", f"{bank_name}/{stem}")})
+        users = sorted(seq for seq, sequence in self._sequences(self._banks_file())
+                       if {f"{bank_name}/{file}", f"{bank_name}/{stem}"} & set(timeline.sound_refs(sequence)))
         if users:
             raise WebError(f"The sequence{'s' if len(users) > 1 else ''} {', '.join(users)} play{'' if len(users) > 1 else 's'} "
                            f"'{file}' by name. Change that first.", 409)
@@ -182,15 +180,15 @@ class Sounds:
         return any(k.lower() == name.lower() for k in banks if k != ignore)
 
     @staticmethod
-    def _uses(file, bank):
-        """[(sequence name, step)] for every step that plays the bank."""
-        found = []
+    def _sequences(file):
         sequences = file.data.get("sequences")
-        for seq, steps in (sequences.items() if isinstance(sequences, dict) else []):
-            for step in _walk_steps(steps):
-                if "sound" in step and bank in sound_banks_of(step):
-                    found.append((seq, step))
-        return found
+        return list(sequences.items()) if isinstance(sequences, dict) else []
+
+    @classmethod
+    def _users(cls, file, bank):
+        """The sequences that play the bank."""
+        return sorted(name for name, sequence in cls._sequences(file)
+                      if bank in map(timeline.bank_of, timeline.sound_refs(sequence)))
 
     def _save_banks(self, file):
         try:
@@ -239,15 +237,8 @@ class Sounds:
             value = section[name]
             section.insert(position, new_name, value)
             del section[name]
-            def renamed(ref):
-                bank, slash, rest = str(ref).partition("/")
-                return new_name + slash + rest if bank == name else ref
-
-            for _, step in self._uses(file, name):
-                if isinstance(step["sound"], list):
-                    step["sound"][:] = [renamed(ref) for ref in step["sound"]]
-                else:
-                    step["sound"] = renamed(step["sound"])
+            for _, sequence in self._sequences(file):
+                timeline.rename_bank(sequence, name, new_name)
             file.dirty = True
             audio.stop()
             moved = os.path.isdir(old_dir)
@@ -270,7 +261,7 @@ class Sounds:
             file = self._banks_file()
             if name not in file.values(BANKS):
                 raise WebError(f"'{name}' is not in the config.", 404)
-            users = sorted({seq for seq, _ in self._uses(file, name)})
+            users = self._users(file, name)
             if users:
                 raise WebError(f"The sequence{'s' if len(users) > 1 else ''} {', '.join(users)} still "
                                f"{'play' if len(users) > 1 else 'plays'} '{name}'. Change that first.", 409)

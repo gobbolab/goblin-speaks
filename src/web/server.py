@@ -351,11 +351,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._note(f"removed activator '{data.get('name')}'")
                 return self._json(200, u.remove_activator(data.get("name")))
             if route == "sequences/check":
-                return self._json(200, u.check(body().get("steps")))
+                return self._json(200, u.check(body().get("sequence")))
             if route == "sequences":
                 data = body()
                 self._note(f"created sequence '{data.get('name')}'")
-                return self._json(200, u.save_sequence(data.get("name"), data.get("steps") or [], create=True))
+                return self._json(200, u.save_sequence(data.get("name"), data.get("sequence") or {}, create=True))
             if route == "sequences/rename":
                 data = body()
                 self._note(f"renamed sequence '{data.get('name')}' to '{data.get('new_name')}'")
@@ -365,9 +365,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._note(f"deleted sequence '{data.get('name')}'")
                 return self._json(200, u.delete_sequence(data.get("name")))
             if route == "sequences/run":
-                return self._json(200, c.run_steps(body().get("steps")))
+                return self._json(200, c.run_draft(body().get("sequence")))
             if route == "sequences/to_yaml":
-                return self._json(200, u.to_yaml(body().get("steps")))
+                return self._json(200, u.to_yaml(body().get("sequence")))
             if route == "sequences/from_yaml":
                 return self._json(200, u.from_yaml(body().get("text")))
             if route == "sounds/bank":
@@ -407,7 +407,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 name = unquote(route[len("sequences/"):])
                 data = body()
                 self._note(f"saved sequence '{name}'")
-                return self._json(200, u.save_sequence(name, data.get("steps"), stamp=data.get("stamp")))
+                return self._json(200, u.save_sequence(name, data.get("sequence"), stamp=data.get("stamp")))
             if route.startswith("activators/"):
                 name = unquote(route[len("activators/"):])
                 data = body()

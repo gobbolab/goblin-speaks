@@ -52,88 +52,46 @@ Each sound bank has an independent playback mode which is used when a specific f
 
 ## Playing Sounds
 
-The audio player is part of the machine itself, not one of its [components](configuration.md#components): there is nothing to declare for it, and it has its own `sound:` step in your [sequences](configuration.md#sequences). A `sound` step plays a bank, one sound in a bank, or a list of them. It takes the optional fields `block`, `output` and `delay`, and no `component`, `action` or `args`.
+The audio player is part of the machine itself, not one of its [components](configuration.md#components): there is nothing to declare for it. A [sequence](configuration.md#sequences) plays sounds in two ways: the `sounds` list, one after another from the start, and a `sound` block, which starts whenever it says and may overlap them.
 
 ### By Bank (Next Sound)
 
-`sound: <bank>` plays the next sound from the bank, chosen by the bank's playback mode.
+A bank name plays the next sound from the bank, chosen by the bank's playback mode.
 
 ```yaml
-- sound: fortune
+sounds: [fortune]
 ```
 
 ### By Filename
 
-`sound: <bank>/<file>` plays a specific sound. The file can be written as the full filename (`activation/greeting.wav`) or just the stem (`activation/greeting`).
+`<bank>/<file>` plays a specific sound. The file can be written as the full filename (`activation/greeting.wav`) or just the stem (`activation/greeting`).
 
 ```yaml
-- sound: activation/greeting
+sounds: [activation/greeting]
 ```
 
-### Sound Sequences
-
-A list plays one sound from each item in order; an item is a bank or a `bank/file`.
-This is useful for chaining sounds from different banks together to make full phrases or effects.
+### One After Another, and Over the Top
 
 ```yaml
-- sound: [pre_fortune, fortune, post_fortune]
+sounds: [activation, pre_fortune, fortune, post_fortune]   # each begins as the one before ends
+blocks:
+  - {sound: bell, with: fortune, wait: 1}                  # plays over them
 ```
 
-Unknown bank names in the sequence are skipped with a warning. Banks with no loaded sounds are also skipped silently.
+Unknown bank names are skipped with a warning. Banks with no loaded sounds are also skipped silently.
 
-### Blocking Playback
+### Timing Things to the Sounds
 
-A `sound` step is **non-blocking by default** — they return immediately while audio plays in the background. Set `block: true` to wait for playback to finish before returning.
-
-```yaml
-- sound: activation
-  block: true
-
-- sound: [pre_fortune, fortune, post_fortune]
-  block: true
-```
-
-### Capturing the Audio Data
-
-A sound step returns the total duration of the audio in seconds, and a list returns more than that (see the next section). Use `output` to capture the result for later steps — for example, to run an animation for exactly as long as the audio plays:
-
-```yaml
-- sound: [pre_fortune, fortune, post_fortune]
-  output: audio_data
-- component: goblin_body
-  action: animate
-  args:
-    audio_data: $audio_data
-```
-
-### Knowing When Each Sound Starts
-
-A list also records the second each bank's sound begins at, so another step can be timed to one of them. The second each one is over is `.ends.<bank>`. Reference them as `$audio_data.starts.<bank>` and `$audio_data.ends.<bank>`, or whatever name you gave `output`. This starts the dispenser as the `post_fortune` sound begins, while the animatronic runs for the whole thing (see [running steps at the same time](configuration.md#running-steps-at-the-same-time)):
-
-```yaml
-- sound: [pre_fortune, fortune, post_fortune]
-  output: audio_data
-- parallel:
-    - component: goblin_body
-      action: animate
-      args:
-        audio_data: $audio_data
-    - component: card_dispenser
-      action: dispense
-      delay: $audio_data.starts.post_fortune
-```
-
-A bank that was skipped (unknown, or with no sounds) has no start time and the reference is an error. If a bank is listed twice, its first sound is the one reported.
+Blocks can start `with` or `after` a sound, or last `during` some of them. See [when a block starts](configuration.md#when-a-block-starts). A sound that was skipped has no time, and a block that waits for it reports an error. If a bank is listed twice, its first sound is the one used.
 
 ### Lip-Sync
 
-Both actions also return `spans`: where each bank plays within the run, as `(bank, start, end)`. `lip_sync` and `move_arm` use it for `during: [bank, ...]`. They also return a **mouth track**, `$audio_data.mouth`: how far open the mouth should be, from 0 to 1, every 0.05 seconds, for the whole run of sounds. Pass the result straight to an animatronic's `animate` and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
+Playing sounds gives a **mouth track** as well as the timing: how far open the mouth should be, from 0 to 1, every 0.05 seconds. A block with `during` hands its action that stretch of it as `audio_data`, and a body that supports it moves its mouth with the sound instead of flapping. The `gs_body` does:
 
 ```yaml
 - component: goblin_body
   action: animate
-  args:
-    audio_data: $audio_data       # a number of seconds here flaps instead
+  during: sounds          # args: {duration: 3} here would flap instead
 ```
 
 How a track is made:
