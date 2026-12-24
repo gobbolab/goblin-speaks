@@ -6,7 +6,7 @@ description: Details on how to setup your Raspberry Pi to run Goblin Speaks.
 
 # Raspberry Pi Setup
 
-The software is designed to run on Raspberry Pi. A setup script is provided in the `linux/` directory which automates the installation and configuration process.
+This installs the software on the Raspberry Pi inside a [machine you have built](../components/overview.md). The machine needs a working audio output, since the audio player always loads. A setup script automates the installation.
 
 ## Running the Setup Script
 
@@ -26,7 +26,7 @@ The [`setup.sh`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/setup
 4. Installs the application in `/opt/goblin-speaks` and links it to `/usr/local/bin/goblin-speaks`
 5. Installs, enables and starts [`goblin.service`](https://github.com/gobbolab/goblin-speaks/blob/main/linux/goblin.service)
 
-It does not create `/etc/goblin-speaks/config.yml`; see [Getting Started](../getting-started.md).
+The first start creates an empty `/etc/goblin-speaks/config.yml` if there is none. Add your components, activators and sequences from the [web page](web-ui.md), or write them into the [config file](configuration.md).
 
 To install a pre-release on a new machine, which has no config file yet to say so, name the channel when running the script:
 

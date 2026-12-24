@@ -32,23 +32,17 @@ sequences:
         with: post_fortune
 ```
 
-Built in: a full-screen test menu for every component, with servo angle finding and a lip-sync editor, and stable and prerelease update channels.
+The running machine serves a web page for setting it up from a phone or laptop: components and activators, a timeline editor for sequences, sounds and mouth movements, backups and play counts. There is also a command line and a full-screen test menu for working over SSH.
 
 ## Documentation
 
 **https://gobbolab.github.io/goblin-speaks/**
 
-[Getting started](https://gobbolab.github.io/goblin-speaks/getting-started/) · [Configuration](https://gobbolab.github.io/goblin-speaks/software/configuration/) · [Components and hardware](https://gobbolab.github.io/goblin-speaks/components/overview/) · [The Goblin Speaks machine](https://gobbolab.github.io/goblin-speaks/goblin-speaks-example/)
+[Overview](https://gobbolab.github.io/goblin-speaks/) · [Configuration](https://gobbolab.github.io/goblin-speaks/software/configuration/) · [Components and hardware](https://gobbolab.github.io/goblin-speaks/components/overview/) · [The Goblin Speaks machine](https://gobbolab.github.io/goblin-speaks/goblin-speaks-example/)
 
 ## Install
 
-On a Raspberry Pi:
-
-```bash
-curl -sL https://raw.githubusercontent.com/gobbolab/goblin-speaks/main/linux/setup.sh | sudo bash
-```
-
-Then write `/etc/goblin-speaks/config.yml` (a [sample](examples/sample-config.yml) is included) and try it with `goblin-speaks menu`.
+The software drives real hardware, so [build a machine](https://gobbolab.github.io/goblin-speaks/components/overview/) first. Then see [Raspberry Pi Setup](https://gobbolab.github.io/goblin-speaks/software/raspberry-pi-setup/) to install it on the Pi inside.
 
 ## Repository
 

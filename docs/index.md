@@ -8,29 +8,43 @@ description: Goblin Speaks Penny Arcade Framework documentation home.
 
 **An open source framework for building your own penny arcade amusement machine on Raspberry Pi.**
 
-Whether you're building a fortune teller, an animatronic show, an interactive game, or something else entirely, Goblin Speaks gives you the building blocks to do it.
+Whether you're building a fortune teller, an animatronic show, or something else entirely, Goblin Speaks gives you the building blocks to do it.
 The project is inspired by vintage penny arcade machines and fortune teller machines.
 It gets its name from the first machine built using the framework, the Goblin Speaks fortune teller.
 
 ![Gypsy grandma machine](images/gypsy-grandma.jpg)
 
-## How It Works
+## What it does
 
-A Goblin Speaks machine is assembled from a set of component types, each built behind a common interface so they can be mixed, matched, or replaced:
+A Goblin Speaks machine puts on a short show each time someone sets it off. In the fortune teller, a player drops in a coin, the goblin greets them and tells a fortune while its mouth and arm move, and a fortune card comes out at the end.
 
-- **Activators** trigger the show — a coin reader, a button, a motion sensor.
-- **Animatronics** bring the machine to life — articulating mouths, arms, heads.
-- **Dispensers** hand the player a physical reward — a fortune card, token, or toy.
-- **Audio** plays narration, sound effects, and music throughout the show.
+The Goblin Speaks software runs that show on a Raspberry Pi inside the machine. It waits for the trigger, plays the sounds, moves the motors in time with them, and records each play. What the machine is made of and what it does are settings, so you can build a different machine, or change the show, without writing code.
 
-You wire these together in a single config file (`/etc/goblin-speaks/config.yml`) that declares which components make up your machine and the sequence of actions to run each time it's activated.
-The framework provides several ready to use components like animatronic character frames, coin readers and card dispensers.
-Most likely your unique machine will require some components that are not provided directly by the framework.
-For this, a plugin system, allowing you to write a Python file implementing the component's interface — drop it in the plugins directory, and reference it from your config; no need to touch the framework source itself.
+!!! note "You need a machine first"
+    The software drives real hardware: motors, sensors and a speaker wired to a Raspberry Pi. Start with what you want to build ([Hardware](components/overview.md)), then [install the software](software/raspberry-pi-setup.md) on the Pi inside it.
 
-**New here? Start with [Getting Started](getting-started.md).**
+## What a machine is made of
 
-[Read more about the Software](software/overview.md) · [Read more about Components](components/overview.md)
+- **Activators** start the show: a coin reader, a button or a sensor.
+- **Animatronics** bring a character to life: a mouth that follows the speech, an arm.
+- **Dispensers** hand the player something to keep: a fortune card or a token.
+- **Audio** plays the voice and effects. Sounds are grouped into banks, such as greetings and fortunes, and each bank is played in order or at random.
+
+A **sequence** ties these together. It is a timeline: which sounds play, and when each movement or dispense starts and how long it lasts. An activator names the sequence it starts.
+
+The framework includes an animatronic body and head, and two card dispensers; see [Hardware](components/overview.md) for the build status of each part. For anything it does not provide, you can write a [plugin](software/plugins.md) in Python without changing the framework.
+
+## What the software gives you
+
+The machine serves a [web page](software/web-ui.md) to phones and laptops on the same network, where you can:
+
+- **Set up the machine:** add components and activators, and change their settings.
+- **Build sequences on a timeline:** place movements against the sounds, try them out, then save.
+- **Manage sounds:** upload them into banks, and adjust how the mouth moves for each one.
+- **Test and tune:** run each part by itself and find servo angles.
+- **Look after it:** see how many plays it has had, mark when the cards were refilled, make and restore backups, and see when there is a newer release.
+
+The same settings live in one [config file](software/configuration.md), and there is a [command line](software/cli.md) and a keyboard [test menu](software/menu.md) for working over SSH.
 
 ## See it in Action
 

@@ -23,7 +23,6 @@ validation:
 
 nav:
   - Home: index.md
-  - Getting Started: getting-started.md
   - Build a Machine:
       - Goblin Speaks Example: goblin-speaks-example.md
       - Serial Numbers: serial-numbers.md

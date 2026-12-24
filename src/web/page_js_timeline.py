@@ -208,7 +208,7 @@ function defaultsFor(info, skip) { const args = {}; for (const a of (info ? info
 function timelineView(q) {
   const L = layout(q);
   const placed = q.blocks.map((it) => ({ it, pl: placeBlock(it, L, q) }));
-  const end = Math.max(12, L.total + 4, ...placed.map((x) => extent(x.pl) + 4));      // room for “+ Item” after the last
+  const end = Math.max(12, L.total + 4, ...placed.map((x) => extent(x.pl) + 4));      // room for “+ Block” after the last
   const room = Math.max(420, (window.innerWidth || 1200) - 240 - 250 - 150 - 90);     // squeeze to fit the screen when it can
   const pps = TL.pps = Math.max(10, Math.min(160, Math.floor(Math.max(22, Math.min(50, room / Math.ceil(end))) * TL.zoom)));
   const width = Math.ceil(end) * pps;
@@ -252,7 +252,7 @@ function timelineView(q) {
       widest = Math.max(widest, t.left + t.w + 6);
     }
     const after = items.length ? Math.max(...items.map((x) => extent(x.pl))) * pps + 8 : 6;
-    lane.append(h("button", { class: "tlplus", style: "left:" + after + "px;top:3px", on: { click: onAdd } }, "+ Item"));
+    lane.append(h("button", { class: "tlplus", style: "left:" + after + "px;top:3px", on: { click: onAdd } }, "+ Block"));
     area.append(lane);
     return lane;
   };
@@ -353,7 +353,7 @@ function timelinePanel(q) {
       h("button", { class: "sm ghost bad", on: { click: () => { removeSound(q, i); removed(); } } }, "Remove this sound")]);
   }
   if (s && s.block && q.blocks.includes(s.block)) return blockPanel(q, s.block);
-  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or “+ Item” in a lane to add one.", []);
+  return panelShell("Nothing selected", "Select a block", "Click a block to change it, or “+ Block” in a lane to add one.", []);
 }
 function startFields(q, it) {        // when a block starts
   const track = trackOf(q), others = q.blocks.filter((b) => b !== it && !waitsFor(q, b, it));
@@ -444,7 +444,7 @@ const TIMELINE_HELP = [
     "Sounds picked at random differ in length: solid is the shortest, hatched is how much longer another could run. The ruler shows the latest each thing could happen.",
     "Each lane does one thing at a time. The names are below each lane, with a line up to the block."]],
   ["Adding and changing", [
-    "\u201c+ Item\u201d adds a block after what is already in that lane.",
+    "\u201c+ Block\u201d adds a block after what is already in that lane.",
     "Click a block, or its name, to change it in the panel on the right, where you can also run it by itself, duplicate it or delete it.",
     "Drag a block sideways to change how long it waits. Drag the grip on a block that runs for a number of seconds to change that number."]],
   ["When a block starts and how long it runs", [
