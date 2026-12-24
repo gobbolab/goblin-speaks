@@ -72,6 +72,14 @@ ROTATE
 
     # Enable and start the systemd service
     echo "[+] Enabling and starting goblin.service..."
+    # The first setup scripts downloaded the unit into /etc, where it overrides the packaged one for good, so that
+    # changes to the service never arrived. Move such a copy aside (a symlink, as 'systemctl mask' makes, stays).
+    OLD_UNIT=/etc/systemd/system/goblin.service
+    if [ -f "$OLD_UNIT" ] && [ ! -L "$OLD_UNIT" ]; then
+        mv -f "$OLD_UNIT" "$OLD_UNIT.old"
+        echo "[✓] Moved an old copy of goblin.service aside, to $OLD_UNIT.old"
+    fi
+
     systemctl daemon-reload
     systemctl enable goblin.service
     systemctl restart goblin.service

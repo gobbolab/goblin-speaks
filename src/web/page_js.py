@@ -320,7 +320,7 @@ const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item
   return h("div", { style: "display:contents" }, h("div", { class: "pagehead" }, h("h1", {}, "Sound Manager")), mouth, settings,
     h("div", { class: "tabs" }, h("div", { class: "t" }, data.banks.map((b) => h("button", { class: "tab" + (b.name === soundBank ? " on" : ""), on: { click: () => { soundBank = b.name; render(); } } }, b.name, h("span", { class: "muted small" }, b.sounds.length))), addBtn),
       h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), rename, remove, cfg, file, pick)),
-    h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
+    h("div", { class: "card fill" }, h("div", { class: "scroll striped" }, rows)));
 }
 // ---------- config file ----------
 async function configView() {

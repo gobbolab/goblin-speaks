@@ -61,6 +61,7 @@ if [ -z "$DEB_FILE" ]; then
     echo "[+] Downloading: $DOWNLOAD_URL"
     WORK_DIR=$(mktemp -d)
     trap 'rm -rf "$WORK_DIR"' EXIT
+    chmod 755 "$WORK_DIR"      # mktemp makes it private, and apt then warns that its own user cannot read the package
     DEB_FILE="$WORK_DIR/$(basename "$DOWNLOAD_URL")"
     if ! curl -fL -s -o "$DEB_FILE" "$DOWNLOAD_URL"; then
         echo "[!] Error: The download failed. Check the network and try again."

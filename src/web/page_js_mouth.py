@@ -92,7 +92,7 @@ async function openMouth(box, bank, file) {
   const snap = (v) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
   let drag = null;           // on the face
   face.addEventListener("pointerdown", (e) => {
-    e.preventDefault(); pause(); remember();
+    e.preventDefault(); editor.focus({ preventScroll: true }); pause(); remember();
     const i = indexAt(pos >= length ? length - step : pos);
     drag = { y: e.clientY, i, from: levels[i] || 0 }; face.setPointerCapture(e.pointerId);
   });
@@ -122,20 +122,25 @@ async function openMouth(box, bank, file) {
     hover.classList.toggle("end", share > 0.85);
   });
 
-  brush.addEventListener("change", draw);
+  brush.addEventListener("change", () => { draw(); editor.focus({ preventScroll: true }); });
+  // Space and the arrows work the editor even with one of its buttons focused; a button would otherwise take Space
+  const ours = (e) => !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && $("#modal").className !== "on"
+    && (e.target.tagName !== "BUTTON" || editor.contains(e.target));
+  const keyUp = (e) => { if (canvas.isConnected && e.key === " " && ours(e)) e.preventDefault(); };     // Firefox clicks on release
   const key = (e) => {
-    if (!canvas.isConnected) { document.removeEventListener("keydown", key); halt(); return; }
-    if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || $("#modal").className === "on") return;
+    if (!canvas.isConnected) { unlisten(); halt(); return; }
+    if (!ours(e)) return;
     if (e.key === " ") { e.preventDefault(); guard(async () => source ? pause() : play()); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); skip((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : 0.5)); }
   };
-  document.addEventListener("keydown", key);
+  const unlisten = () => { document.removeEventListener("keydown", key); document.removeEventListener("keyup", keyUp); };
+  document.addEventListener("keydown", key); document.addEventListener("keyup", keyUp);
 
   const close = () => guard(async () => {
     if (JSON.stringify(levels) !== saved && !(await ask("Close without saving?", "Your changes to this mouth track will be lost.", "Discard", true))) return;
-    halt(); document.removeEventListener("keydown", key); box.replaceChildren();
+    halt(); unlisten(); box.replaceChildren();
   });
-  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:0" },
+  const editor = h("div", { class: "card mouthcard", tabindex: "-1", style: "margin-bottom:0" },
     h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "sm ghost", on: { click: close } }, "Close")),
     h("div", { class: "mouthedit" },
       h("div", { class: "mouthside" }, face, openText, h("label", { class: "row small muted" }, "Drag changes", brush)),
@@ -147,7 +152,9 @@ async function openMouth(box, bank, file) {
         h("div", { class: "row", style: "margin-top:8px" },
           h("button", { on: { click: () => { if (hist.length) { levels.splice(0, levels.length, ...hist.pop()); draw(); } } } }, "Undo"),
           h("button", { on: { click: () => { remember(); data.loudness.forEach((v, i) => { levels[i] = v; }); draw(); } } }, "Use loudness"),
-          h("button", { class: "primary", on: { click: () => guard(async () => { await api("PUT", "mouth?" + query, { levels }); saved = JSON.stringify(levels); toast("Mouth track saved.", "good"); }) } }, "Save"))))));
+          h("button", { class: "primary", on: { click: () => guard(async () => { await api("PUT", "mouth?" + query, { levels }); saved = JSON.stringify(levels); toast("Mouth track saved.", "good"); }) } }, "Save")))));
+  box.replaceChildren(editor);
   draw(); box.scrollIntoView();
+  editor.focus({ preventScroll: true });       // so that Space plays at once, not the button that opened this
 }
 """

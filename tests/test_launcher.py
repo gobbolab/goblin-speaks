@@ -90,3 +90,19 @@ def test_a_big_log_is_rotated_at_start_and_an_unwritable_one_is_not_fatal(tmp_pa
     blocked.write_text("")
     result, runs = run_launcher(tmp_path, COUNTING + "exit 0\n", GOBLIN_LOG_FILE=str(blocked / "sub" / "g.log"))
     assert result.returncode == 0 and "not being logged" in result.stdout
+
+
+@pytest.mark.parametrize("kind", ["file", "link", "none"])
+def test_an_old_unit_in_etc_is_moved_aside_on_install(tmp_path, kind):
+    postinst = (LAUNCHER.parent / "debian" / "postinst").read_text()
+    step = re.search(r"    OLD_UNIT=.*?\n    fi\n", postinst, re.S).group(0)
+    assert postinst.index(step) < postinst.index("systemctl daemon-reload")
+    unit = tmp_path / "goblin.service"
+    if kind == "file":
+        unit.write_text("stale")
+    elif kind == "link":
+        unit.symlink_to("/dev/null")        # masked on purpose
+    step = step.replace("/etc/systemd/system/goblin.service", str(unit))
+    subprocess.run(["bash", "-ec", step], check=True, capture_output=True, timeout=30)
+    assert unit.is_symlink() == (kind == "link") and unit.exists() == (kind == "link")
+    assert (tmp_path / "goblin.service.old").exists() == (kind == "file")

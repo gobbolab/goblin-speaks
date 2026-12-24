@@ -9,7 +9,7 @@ row to a lane: blocks that could overlap in a lane are not valid, and an edit th
 TIMELINE_JS = r"""
 // ---------- timeline editor ----------
 const TL = { sel: null, pps: 50, zoom: 1 };
-const ROW = 44, GUESS = 3, MINW = 10;
+const ROW = 44, GUESS = 3, MINW = 10, TAG = 18;      // TAG: the height of a row of labels
 function actionOf(component, action) { const i = compInfo(component); return i ? i.actions.find((a) => a.name === action) || null : null; }
 function hasArgOf(a, name) { return !!(a && a.args.some((x) => x.name === name)); }
 function bankOf(ref) { return String(ref).split("/")[0]; }
@@ -154,6 +154,37 @@ function packRows(list, a, b) {      // greedy rows so overlapping blocks do not
   return { placed, count: Math.max(1, rows.length) };
 }
 function labelFor(b) { return isSound(b) ? String(b.sound) : String(b.action).replace(/_/g, " "); }
+let tagPen;
+function textWidth(text) {
+  tagPen = tagPen || document.createElement("canvas").getContext("2d");
+  tagPen.font = "11px " + getComputedStyle(document.body).fontFamily;
+  return Math.ceil(tagPen.measureText(text).width);
+}
+// Where each label goes under a lane: each {x: where its line comes down, w: its width} gets a row and its left edge.
+// A label is centred on its line, or else runs to one side of it. One that fits in the top row without reaching
+// anybody else's line goes there. The crowded ones are then stepped down, from the last to the first: each takes the
+// highest row where it covers no label, no line going further down, and no line not yet placed. So no label covers
+// another and no line crosses a label, however many there are.
+function placeTags(list) {
+  const order = list.slice().sort((a, b) => a.x - b.x), placed = [];
+  let prev = -5;
+  for (const l of order) l.x = prev = Math.max(l.x, prev + 8);     // tiny blocks drawn over each other keep their own line
+  const lefts = (l) => [l.x - l.w / 2, l.x - 3, l.x - l.w + 3].map((left) => Math.max(0, left));
+  const fits = (l, row, left) => {
+    const right = left + l.w, covers = (x) => x > left - 3 && x < right + 3;
+    return !order.some((o) => o !== l && o.row === undefined && covers(o.x))
+      && !placed.some((o) => (o.row === row && left < o.left + o.w + 6 && o.left < right + 6)
+        || (o.row > row && covers(o.x)) || (o.row < row && l.x > o.left - 3 && l.x < o.left + o.w + 3));
+  };
+  const place = (l, row, left) => { l.row = row; l.left = left; placed.push(l); };
+  for (const l of order) l.row = undefined;
+  for (const l of order) { const left = lefts(l).find((x) => fits(l, 0, x)); if (left !== undefined) place(l, 0, left); }
+  for (const l of order.slice().reverse()) {
+    if (l.row !== undefined) continue;
+    for (let row = 0; l.row === undefined; row++) { const left = lefts(l).find((x) => fits(l, row, x)); if (left !== undefined) place(l, row, left); }
+  }
+  return placed.reduce((n, l) => Math.max(n, l.row + 1), 0);
+}
 const titleOf = (q, b) => "Block " + (q.blocks.indexOf(b) + 1) + " · " + labelFor(b);
 function pickAction(lane, title, ok) {
   const info = compInfo(lane.name);
@@ -186,12 +217,13 @@ function timelineView(q) {
   labels.append(h("div", { class: "tlh", title: "The ruler shows the latest each thing could happen" }, "latest possible")); area.append(ruler);
   const wrong = new Set(SEQ.findings.filter((f) => f.level === "error").map((f) => q.blocks[Number(f.block) - 1]));
 
-  const piece = (cls, solid, tail, text) => h("div", { class: "tlpart" },
-    h("div", { class: "tlsolid " + cls, style: "width:" + Math.max(MINW, solid * pps) + "px" }, solid * pps >= 44 ? text : ""),
+  let widest = width;                // labels may run past the last block
+  const piece = (cls, solid, tail) => h("div", { class: "tlpart" },
+    h("div", { class: "tlsolid " + cls, style: "width:" + Math.max(MINW, solid * pps) + "px" }),
     tail > 0.01 ? h("div", { class: "tltail " + cls, style: "width:" + tail * pps + "px" }) : null);
   const blockBox = (cls, x, row) => {
     const { it, pl } = x, sel = TL.sel && TL.sel.block === it, seconds = ownSeconds(it);
-    const parts = pl.parts.map((p, i) => piece(cls, p.solid, p.tail, i === 0 ? labelFor(it) + (seconds != null ? " · " + seconds + " s" : "") : ""));
+    const parts = pl.parts.map((p) => piece(cls, p.solid, p.tail));
     const blk = h("div", { class: "tlitem movable" + (sel ? " sel" : "") + (wrong.has(it) ? " bad" : ""), title: titleOf(q, it), style: "left:" + pl.left * pps + "px;top:" + (3 + row * ROW) + "px" }, ...parts);
     const grip = h("span", { class: "tlgrip", title: "Drag to change how long" });
     if (it.until == null && seconds != null) blk.append(grip);
@@ -200,10 +232,25 @@ function timelineView(q) {
   };
   const addLane = (head, items, onAdd, box) => {
     const packed = packRows(items, (x) => x.pl.left, (x) => endOf(x.pl));      // more than one row only if invalid
-    const height = packed.count * ROW + 6;
+    const blocks = packed.count * ROW + 2;
+    const tags = packed.placed.map(({ it: x, row }) => {
+      const text = x.it ? labelFor(x.it) + (ownSeconds(x.it) != null ? " · " + ownSeconds(x.it) + " s" : "") : String(x.ref);
+      const wide = Math.max(MINW, x.pl.parts[0].solid * pps);
+      return { item: x, row0: row, text, x: x.pl.left * pps + wide / 2, w: textWidth(text) + 14 };
+    });
+    const height = blocks + placeTags(tags) * TAG + 6;
     labels.append(h("div", { class: "tlname", style: "height:" + height + "px" }, ...head));
     const lane = h("div", { class: "tllane", style: "height:" + height + "px" });
-    packed.placed.forEach(({ it: x, row }) => lane.append(box(x, row)));
+    for (const t of tags) {          // the block, its label below, and a line up from the label to the block
+      const blk = box(t.item, t.row0), under = 3 + t.row0 * ROW + 38, top = blocks + t.row * TAG + 2;
+      const more = (blk.className.match(/ (sel|bad)\b/g) || []).join("");
+      const line = h("i", { class: "tlline" + more, style: "left:" + t.x + "px;top:" + under + "px;height:" + (top - under) + "px" });
+      const tag = h("div", { class: "tltag" + more, title: blk.title, style: "left:" + t.left + "px;top:" + top + "px;width:" + t.w + "px" }, t.text);
+      tag.addEventListener("click", () => pick(t.item.it ? { block: t.item.it } : { bank: t.item.bank }));
+      blk.moves = [line, tag];          // they go along while it is dragged
+      lane.append(line, blk, tag);
+      widest = Math.max(widest, t.left + t.w + 6);
+    }
     const after = items.length ? Math.max(...items.map((x) => extent(x.pl))) * pps + 6 : 6;
     lane.append(h("button", { class: "tlplus", style: "left:" + after + "px;top:3px", title: "Add after what is here", on: { click: onAdd } }, "+ Item"));
     area.append(lane);
@@ -215,7 +262,7 @@ function timelineView(q) {
   addLane([h("b", {}, "Play Sounds"), h("span", { class: "badge" }, "pinned")], sounds, () => addSound(q), (x, row) => {
     if (x.it) return blockBox("snd", x, row);
     const blk = h("div", { class: "tlitem" + (TL.sel && TL.sel.bank === x.bank ? " sel" : ""), title: x.ref, style: "left:" + x.pl.left * pps + "px;top:" + (3 + row * ROW) + "px" },
-      piece("snd", x.pl.parts[0].solid, x.pl.parts[0].tail, x.ref));
+      piece("snd", x.pl.parts[0].solid, x.pl.parts[0].tail));
     blk.addEventListener("click", () => pick({ bank: x.bank }));
     return blk;
   });
@@ -224,6 +271,7 @@ function timelineView(q) {
     if (lane.other && !mine.length) continue;
     addLane([h("b", {}, lane.title), h("span", { class: "muted mono small" }, lane.sub)], mine, () => addBlock(q, lane), (x, row) => blockBox("act", x, row));
   }
+  area.style.width = widest + "px";
   root.append(labels, h("div", { class: "tlscroll" }, area));
   return root;
 }
@@ -237,7 +285,7 @@ function dragItem(blk, grip, it, pl) {            // sideways: change the wait; 
     const move = (ev) => {
       const d = Math.round((ev.clientX - x0) / pps * 2) / 2; if (d) moved = true;
       if (resize) { it.args[key] = Math.max(0.5, len0 + d); const s = blk.children[0] && blk.children[0].children[0]; if (s) s.style.width = Math.max(22, it.args[key] * pps) + "px"; }
-      else { it.wait = Math.max(0, wait0 + d); blk.style.left = (pl.base + it.wait) * pps + "px"; }
+      else { it.wait = Math.max(0, wait0 + d); blk.style.left = (pl.base + it.wait) * pps + "px"; for (const e of blk.moves || []) e.style.transform = "translateX(" + (it.wait - wait0) * pps + "px)"; }
     };
     const up = () => {
       window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up);
@@ -397,7 +445,7 @@ function timelineBox() {
       h("button", { class: "sm", title: "Zoom out", on: { click: () => { TL.zoom = Math.max(0.4, TL.zoom / 1.5); redraw(); } } }, "−"),
       h("button", { class: "sm", title: "Fit to the screen", on: { click: () => { TL.zoom = 1; redraw(); } } }, "Fit"),
       h("button", { class: "sm", title: "Zoom in, to see short blocks", on: { click: () => { TL.zoom = Math.min(6, TL.zoom * 1.5); redraw(); } } }, "+"),
-      h("span", { class: "muted small" }, "Read left to right. A block\u2019s left edge is when it starts; its width is how long it lasts when that is known; click a block to see its name. Sounds picked at random can be shorter (solid) or longer (hatched), so the ruler shows the latest each thing could happen.")),
+      h("span", { class: "muted small" }, "Read left to right. A block\u2019s left edge is when it starts; its width is how long it lasts when that is known; each block is named below its lane. Sounds picked at random can be shorter (solid) or longer (hatched), so the ruler shows the latest each thing could happen.")),
     h("div", { class: "tlscrollx" }, timelineView(q))), timelinePanel(q));
 }
 """

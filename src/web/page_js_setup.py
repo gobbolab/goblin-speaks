@@ -118,7 +118,7 @@ function cleaned(q) {           // as it is saved: nothing empty
 }
 const seqNow = () => cleaned(SEQ.seq);
 const seqEmpty = () => { const q = seqNow(); return Array.isArray(q) ? !q.length : !(q.sounds || q.blocks); };
-const seqDirty = () => SEQ.isNew || JSON.stringify(seqNow()) !== SEQ.saved;
+const seqDirty = () => SEQ.isNew || !!(SEQ.raw && SEQ.raw.edited) || JSON.stringify(seqNow()) !== SEQ.saved;
 function compInfo(name) { const c = (SEQ.setup.components || []).find((x) => x.name === name); return c ? classInfo(c.type, c.class) : null; }
 function redraw() { SEQ.ui.draw && SEQ.ui.draw(); }
 function changed() { clearTimeout(SEQ.timer); SEQ.timer = setTimeout(runCheck, 350); SEQ.ui.buttons && SEQ.ui.buttons(); }
@@ -131,7 +131,7 @@ async function runCheck() {
     const clashes = overlaps(res.findings);
     if (SEQ.ok && clashes.length > SEQ.ok.clashes) { undoEdit(clashes[clashes.length - 1]); return; }
     SEQ.ok = { seq: JSON.stringify(SEQ.seq), clashes: clashes.length };
-    const before = JSON.stringify(SEQ.findings); SEQ.findings = res.findings; if (before !== JSON.stringify(res.findings)) redraw();
+    const before = JSON.stringify(SEQ.findings); SEQ.findings = res.findings; if (before !== JSON.stringify(res.findings)) { if (SEQ.raw) { applyFindings(); SEQ.ui.buttons && SEQ.ui.buttons(); } else redraw(); }      // a redraw would take the cursor out of the YAML
   } catch (e) {}
 }
 const overlaps = (findings) => findings.filter((f) => /could overlap|is over before/.test(f.text));
@@ -141,6 +141,18 @@ function undoEdit(clash) {           // back to before the change that made two 
   if (at >= 0) TL.sel = SEQ.seq.blocks[at] ? { block: SEQ.seq.blocks[at] } : null;
   toast("Not changed. Block " + clash.block + ": " + clash.text, "bad");
   changed(); redraw();
+}
+async function applyYaml() {          // take up what was typed or pasted as YAML; does nothing if nothing was
+  if (!(SEQ.raw && SEQ.raw.edited)) return;
+  let read;
+  try { read = editable((await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).sequence); }
+  catch (e) { SEQ.raw.error = e.message; redraw(); throw e; }
+  SEQ.seq = read; SEQ.raw.edited = false; SEQ.ok = null; TL.sel = null; changed();
+}
+async function backToTimeline() {
+  try { await applyYaml(); }
+  catch (e) { if (!(await ask("Discard the YAML changes?", "It cannot be read: " + e.message, "Discard", true))) return; }
+  SEQ.raw = null; redraw();
 }
 function applyFindings() {
   const where = (f) => f.block === "sounds" ? "The sounds: " : f.block ? "Block " + f.block + ": " : "";
@@ -203,10 +215,9 @@ async function sequencesView(arg) {
     const body = h("div", { class: "scroll", style: "padding:10px 12px" });
     if (SEQ.raw) {
       const area = h("textarea", { class: "yaml", spellcheck: "false" }); area.value = SEQ.raw.text;
-      area.addEventListener("input", () => { SEQ.raw.text = area.value; });
-      body.append(...[h("p", { class: "muted small", style: "margin:0 0 8px" }, "The sequence as YAML. Copy it to share it, or paste one here to import it."), area, SEQ.raw.error ? h("div", { class: "bad" }, SEQ.raw.error) : null,
-        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", on: { click: () => guard(async () => { try { SEQ.seq = editable((await api("POST", "sequences/from_yaml", { text: SEQ.raw.text })).sequence); SEQ.raw = null; SEQ.ok = null; TL.sel = null; changed(); draw(); } catch (e) { SEQ.raw.error = e.message; draw(); } }) } }, "Use this"),
-          h("button", { on: { click: () => { SEQ.raw = null; draw(); } } }, "Back to the timeline"))].filter(Boolean));
+      area.addEventListener("input", () => { SEQ.raw.text = area.value; SEQ.raw.edited = true; SEQ.raw.error = ""; drawButtons(); drawNav(); });
+      body.append(...[h("p", { class: "muted small", style: "margin:0 0 8px" }, "The sequence as YAML. Copy it to share it, or paste one here to import it. Changes are taken up when you go back to the timeline, run or save."), area,
+        SEQ.raw.error ? h("div", { class: "bad" }, SEQ.raw.error) : null].filter(Boolean));
     } else if (Array.isArray(SEQ.seq)) {
       body.append(h("p", { class: "bad" }, "This is a list of steps, which is not a valid sequence. Press YAML, rewrite it with “sounds” and “blocks”, and save."));
     } else body.append(timelineBox());
@@ -217,14 +228,15 @@ async function sequencesView(arg) {
     scrolled().forEach((e, i) => { if (e && at[i]) { e.scrollLeft = at[i][0]; e.scrollTop = at[i][1]; } });
   };
   const drawButtons = () => {
-    const errors = seqErrors(), dirty = seqDirty(), busy = !!(S.busy || S.playing), old = Array.isArray(SEQ.seq);
+    const typed = !!(SEQ.raw && SEQ.raw.edited), errors = typed ? 0 : seqErrors(), dirty = seqDirty(), busy = !!(S.busy || S.playing), old = Array.isArray(SEQ.seq);
     const b = (text, cls, fn, off, tip) => h("button", { class: "sm " + (cls || ""), disabled: !!off, title: tip || "", on: { click: () => guard(fn) } }, text);
     buttons.replaceChildren(...[
       errors ? h("span", { class: "bad small" }, errors + (errors === 1 ? " problem" : " problems")) : null,
-      b("▶ Run", "", async () => { await api("POST", "sequences/run", { sequence: seqNow() }); toast("Running (not saved)…"); setTimeout(poll, 300); }, errors || busy || old || seqEmpty(), errors ? "Fix the problems first" : "Try this sequence, saved or not"),
+      b("▶ Run", "", async () => { await applyYaml(); await api("POST", "sequences/run", { sequence: seqNow() }); toast("Running (not saved)…"); setTimeout(poll, 300); }, errors || busy || old || seqEmpty(), errors ? "Fix the problems first" : "Try this sequence, saved or not"),
       b("■ Stop", "", async () => { await api("POST", "stop"); setTimeout(poll, 300); }),
-      b("YAML", "ghost", async () => { SEQ.raw = { text: old ? JSON.stringify(SEQ.seq, null, 2) : (await api("POST", "sequences/to_yaml", { sequence: seqNow() })).text }; draw(); }),
+      SEQ.raw ? b("Timeline", "ghost", backToTimeline) : b("YAML", "ghost", async () => { SEQ.raw = { text: old ? JSON.stringify(SEQ.seq, null, 2) : (await api("POST", "sequences/to_yaml", { sequence: seqNow() })).text }; draw(); }),
       SEQ.isNew ? null : b("Duplicate", "ghost", async () => {
+        await applyYaml();
         const r = await form("Duplicate sequence", "", "Create a copy", [{ name: "name", label: "Name of the copy", value: SEQ.name + " 2" }]); if (!r) return;
         const n = r.name.trim(); if (!n || names.includes(n)) throw new Error("Choose a name that is not used yet.");
         startSequence(n, clone(SEQ.seq)); }, old),
@@ -239,6 +251,7 @@ async function sequencesView(arg) {
         toast("Deleting and reloading…"); const res = await api("POST", "sequences/delete", { name: SEQ.name }); SEQ.name = null; toast(res.message, "good"); await poll(); go(""); }),
       b("Revert", "ghost", async () => { if (SEQ.isNew) return; loadSeq(SEQ.name); draw(); }, !dirty || SEQ.isNew),
       b("Save and reload", "primary", async () => {
+        await applyYaml();
         toast("Saving and reloading the machine…");
         const sequence = seqNow();
         const res = SEQ.isNew ? await api("POST", "sequences", { name: SEQ.name, sequence }) : await api("PUT", "sequences/" + enc(SEQ.name), { sequence, stamp: SEQ.stamp });
