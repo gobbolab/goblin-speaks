@@ -1,4 +1,5 @@
 from .page_js_setup import SETUP_JS
+from .page_js_mouth import MOUTH_JS
 from .page_js_timeline import TIMELINE_JS
 
 JS = r"""
@@ -311,31 +312,6 @@ const rows = bank.sounds.length ? bank.sounds.map((s) => h("div", { class: "item
       h("span", { class: "row", style: "padding-bottom:4px" }, h("span", { class: "muted small" }, bank.mode), rename, remove, cfg, file, pick)),
     h("div", { class: "card fill" }, h("div", { class: "scroll" }, rows)));
 }
-async function openMouth(box, bank, file) {
-  const data = await api("GET", "mouth?bank=" + enc(bank) + "&file=" + enc(file));
-  const levels = data.levels.slice(), hist = [], canvas = h("canvas", {});
-  if (!levels.length) for (let i = 0; i < Math.ceil(data.seconds / data.step); i++) levels.push(0);
-  const paint2 = () => {
-    const w = canvas.width = canvas.clientWidth * devicePixelRatio, ht = canvas.height = canvas.clientHeight * devicePixelRatio, c = canvas.getContext("2d");
-    c.clearRect(0, 0, w, ht); const n = Math.max(levels.length, 1), bw = w / n;
-    for (let i = 0; i < data.loudness.length; i++) { c.fillStyle = "#2d3548"; const v = data.loudness[i]; c.fillRect(i * bw, ht * (1 - v), Math.max(1, bw - 1), ht * v); }
-    for (let i = 0; i < n; i++) { const v = levels[i] || 0; c.fillStyle = "#6fcf97"; c.fillRect(i * bw, ht * (1 - v), Math.max(1, bw - 1), ht * v); }
-  };
-  let down = false;
-  const at = (e) => { const r = canvas.getBoundingClientRect(); const i = Math.floor((e.clientX - r.left) / r.width * levels.length); const v = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)); if (i >= 0 && i < levels.length) { levels[i] = Math.round(v * 20) / 20; paint2(); } };
-  canvas.addEventListener("pointerdown", (e) => { hist.push(levels.slice()); down = true; canvas.setPointerCapture(e.pointerId); at(e); });
-  canvas.addEventListener("pointermove", (e) => { if (down) at(e); });
-  canvas.addEventListener("pointerup", () => { down = false; });
-  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:0" }, h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "sm ghost", on: { click: () => box.replaceChildren() } }, "Close")),
-    h("p", { class: "muted small", style: "margin:0 0 8px" }, "Drag across the bars to set how open the mouth is. The dim bars are how loud the sound is. Each bar is " + data.step + " seconds."), canvas,
-    h("div", { class: "row", style: "margin-top:8px" },
-      h("button", { on: { click: () => guard(() => api("POST", "sounds/play", { bank, file })) } }, "▶ Play"),
-      h("button", { on: { click: () => { if (hist.length) { levels.splice(0, levels.length, ...hist.pop()); paint2(); } } } }, "Undo"),
-      h("button", { on: { click: () => { hist.push(levels.slice()); data.loudness.forEach((v, i) => { levels[i] = v; }); paint2(); } } }, "Use loudness"),
-      h("button", { class: "primary", on: { click: () => guard(async () => { await api("PUT", "mouth?bank=" + enc(bank) + "&file=" + enc(file), { levels }); toast("Mouth track saved.", "good"); }) } }, "Save"))));
-  paint2(); box.scrollIntoView();
-}
-
 // ---------- config file ----------
 async function configView() {
   const data = await api("GET", "config/text");
@@ -428,6 +404,6 @@ async function init() {
   setInterval(poll, 2000);
   render();
 }
-""" + SETUP_JS + TIMELINE_JS + """
+""" + SETUP_JS + TIMELINE_JS + MOUTH_JS + """
 init();
 """

@@ -1,0 +1,150 @@
+"""The mouth editor in the Sound Manager: the bars of a sound's mouth track, and a face that moves with them.
+
+The sound plays in the browser (Web Audio, so pausing and skipping are exact), not on the machine. The track is a
+list of 0 (shut) to 1 (wide open), one every `step` seconds; it is edited by dragging across the bars, or by
+dragging the face's jaw up or down at the moment shown."""
+MOUTH_JS = r"""
+// ---------- mouth editor ----------
+const MOUTH_DROP = 46, MOUTH_DRAG = 130;      // how far the drawn jaw opens, and the pixels of drag from shut to wide
+const MOUTH_FACE = `<svg viewBox="0 0 200 240" role="img" aria-label="Mouth preview">
+<path d="M46 82 4 46l20 64 28 10zM154 82l42-36-20 64-28 10z" fill="#5f9e4a"/>
+<path d="M100 22c44 0 66 34 66 76 0 22-6 36-14 52H48c-8-16-14-30-14-52 0-42 22-76 66-76z" fill="#77b85c"/>
+<ellipse cx="74" cy="88" rx="15" ry="11" fill="#f4e58a"/><ellipse cx="126" cy="88" rx="15" ry="11" fill="#f4e58a"/>
+<circle cx="76" cy="89" r="5" fill="#1b1d12"/><circle cx="124" cy="89" r="5" fill="#1b1d12"/>
+<path d="M54 68l34 12M146 68l-34 12" stroke="#3f6b31" stroke-width="7" stroke-linecap="round"/>
+<path d="M100 88l13 34-13 8-13-8z" fill="#5f9e4a"/>
+<rect class="cavity" x="56" y="146" width="88" height="3" fill="#2a0d12"/>
+<path d="M56 146h88l-9 11-8-11-9 8-9-8H91l-9 8-9-8-8 11z" fill="#efe9d2"/>
+<g class="jaw"><path d="M48 149h8l9-10 8 10 10-7 9 7h16l10-7 9 7 8-10 9 10h8c-6 30-28 50-52 50s-46-20-52-50z" fill="#6aa852"/></g>
+</svg>`;
+
+async function openMouth(box, bank, file) {
+  const query = "bank=" + enc(bank) + "&file=" + enc(file);
+  const data = await api("GET", "mouth?" + query);
+  const levels = data.levels.slice(), hist = [], step = data.step, canvas = h("canvas", {});
+  if (!levels.length) for (let i = 0; i < Math.ceil(data.seconds / step); i++) levels.push(0);
+  const length = Math.max(data.seconds, step);
+  let ctx = null, buffer = null, source = null, startedAt = 0, pos = 0, saved = JSON.stringify(levels);
+
+  const face = h("div", { class: "mouthface", title: "Drag down to open the mouth, up to close it" });
+  face.innerHTML = MOUTH_FACE;
+  const cavity = face.querySelector(".cavity"), jaw = face.querySelector(".jaw");
+  const openText = h("div", { class: "muted small" }), clock = h("div", { class: "mouthclock" });
+  const brush = h("select", { title: "How much of the sound a drag on the face changes, from the moment shown" },
+    [["0.05", "0.05 s"], ["0.1", "0.1 s"], ["0.25", "0.25 s"], ["0.5", "0.5 s"]].map(([v, t]) => h("option", { value: v }, t)));
+  brush.value = "0.1";
+  const playButton = h("button", { class: "primary", on: { click: () => guard(async () => source ? pause() : play()) } });
+  const span = () => Math.max(1, Math.round(Number(brush.value) / step));
+
+  const now = () => {
+    if (!source) return pos;
+    const late = ctx.outputLatency || ctx.baseLatency || 0;         // what is heard is a little behind the clock
+    return Math.min(length, Math.max(pos, pos + ctx.currentTime - startedAt - late));
+  };
+  const indexAt = (t) => Math.max(0, Math.min(levels.length - 1, Math.floor(t / step + 1e-6)));
+  function draw() {
+    const t = now(), i = indexAt(t), level = t >= length && source ? 0 : levels[i] || 0;
+    cavity.setAttribute("height", 3 + level * MOUTH_DROP);
+    jaw.setAttribute("transform", "translate(0 " + level * MOUTH_DROP + ")");
+    openText.textContent = "Open " + Math.round(level * 100) + "%";
+    clock.textContent = t.toFixed(2) + " / " + length.toFixed(2) + " s";
+    playButton.textContent = source ? "❚❚ Pause" : "▶ Play";
+    const w = canvas.clientWidth * devicePixelRatio, ht = canvas.clientHeight * devicePixelRatio;
+    if (canvas.width !== w || canvas.height !== ht) { canvas.width = w; canvas.height = ht; }
+    const c = canvas.getContext("2d"), n = levels.length, bw = w / n;
+    c.clearRect(0, 0, w, ht);
+    if (!source) { c.fillStyle = "rgba(255,255,255,.09)"; c.fillRect(i * bw, 0, Math.min(n - i, span()) * bw, ht); }    // what a drag on the face changes
+    for (let k = 0; k < data.loudness.length; k++) { c.fillStyle = "#2d3548"; const v = data.loudness[k]; c.fillRect(k * bw, ht * (1 - v), Math.max(1, bw - 1), ht * v); }
+    for (let k = 0; k < n; k++) { const v = levels[k] || 0; c.fillStyle = "#6fcf97"; c.fillRect(k * bw, ht * (1 - v), Math.max(1, bw - 1), ht * v); }
+    c.fillStyle = "#fff"; c.fillRect(Math.min(w - 2, t / length * w), 0, 2, ht);
+  }
+
+  // -- playing --
+  function halt() { if (!source) return; const s = source; source = null; s.onended = null; try { s.stop(); } catch (e) {} }
+  function pause() { pos = now(); halt(); draw(); }
+  async function play() {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    if (!buffer) {
+      const r = await fetch("/api/sounds/file?" + query);
+      if (!r.ok) throw new Error("Could not load the sound (" + r.status + ").");
+      try { buffer = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { throw new Error("This browser cannot play " + file + "."); }
+    }
+    halt();
+    if (pos >= Math.min(length, buffer.duration) - 0.01) pos = 0;
+    source = ctx.createBufferSource(); source.buffer = buffer; source.connect(ctx.destination);
+    source.onended = () => { source = null; pos = length; draw(); };
+    startedAt = ctx.currentTime; source.start(0, pos);
+    tick();
+  }
+  function tick() {
+    if (!canvas.isConnected) { halt(); return; }
+    draw(); if (source) requestAnimationFrame(tick);
+  }
+  async function seek(t) {
+    const playing = !!source; halt();
+    pos = Math.max(0, Math.min(length, Math.round(t / step) * step));
+    if (playing && pos < length) await play(); else draw();
+  }
+  const skip = (by) => guard(() => seek(now() + by));
+  const move = (label, by, title) => h("button", { title, on: { click: () => skip(by) } }, label);
+
+  // -- editing --
+  const remember = () => hist.push(levels.slice());
+  const set = (from, count, v) => { for (let k = from; k < Math.min(levels.length, from + count); k++) levels[k] = v; };
+  const snap = (v) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
+  let drag = null;           // on the face
+  face.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); pause(); remember();
+    const i = indexAt(pos >= length ? length - step : pos);
+    drag = { y: e.clientY, i, from: levels[i] || 0 }; face.setPointerCapture(e.pointerId);
+  });
+  face.addEventListener("pointermove", (e) => { if (drag) { set(drag.i, span(), snap(drag.from + (e.clientY - drag.y) / MOUTH_DRAG)); draw(); } });
+  for (const k of ["pointerup", "pointercancel"]) face.addEventListener(k, () => { drag = null; });
+
+  let painting = false;      // on the bars
+  const paint = (e) => {
+    const r = canvas.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * levels.length);
+    if (i >= 0 && i < levels.length) { levels[i] = snap(1 - (e.clientY - r.top) / r.height); if (!source) pos = i * step; draw(); }
+  };
+  canvas.addEventListener("pointerdown", (e) => { remember(); painting = true; canvas.setPointerCapture(e.pointerId); paint(e); });
+  canvas.addEventListener("pointermove", (e) => { if (painting) paint(e); });
+  for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => { painting = false; });
+
+  const ruler = h("div", { class: "mouthruler", title: "Click or drag to go to a moment" });
+  for (let s = 0, every = Math.max(1, Math.ceil(length / 15)); s < length; s += every) ruler.append(h("span", { style: "left:" + s / length * 100 + "%" }, s + " s"));
+  let scrubbing = false;
+  const scrub = (e) => { const r = ruler.getBoundingClientRect(); guard(() => seek((e.clientX - r.left) / r.width * length)); };
+  ruler.addEventListener("pointerdown", (e) => { scrubbing = true; ruler.setPointerCapture(e.pointerId); scrub(e); });
+  ruler.addEventListener("pointermove", (e) => { if (scrubbing) scrub(e); });
+  for (const k of ["pointerup", "pointercancel"]) ruler.addEventListener(k, () => { scrubbing = false; });
+
+  brush.addEventListener("change", draw);
+  const key = (e) => {
+    if (!canvas.isConnected) { document.removeEventListener("keydown", key); halt(); return; }
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || $("#modal").className === "on") return;
+    if (e.key === " ") { e.preventDefault(); guard(async () => source ? pause() : play()); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); skip((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : 0.5)); }
+  };
+  document.addEventListener("keydown", key);
+
+  const close = () => guard(async () => {
+    if (JSON.stringify(levels) !== saved && !(await ask("Close without saving?", "Your changes to this mouth track will be lost.", "Discard", true))) return;
+    halt(); document.removeEventListener("keydown", key); box.replaceChildren();
+  });
+  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:0" },
+    h("div", { class: "head" }, h("h2", {}, "Mouth movements: " + file), h("button", { class: "sm ghost", on: { click: close } }, "Close")),
+    h("div", { class: "mouthedit" },
+      h("div", { class: "mouthside" }, face, openText, h("label", { class: "row small muted" }, "Drag changes", brush)),
+      h("div", { class: "mouthmain" },
+        h("p", { class: "muted small", style: "margin:0 0 8px" }, "Drag the face down to open the mouth or up to close it, at the moment shown. Or drag across the bars (" + step + " s each); the dim ones are how loud the sound is. Space plays and pauses, the arrow keys move 0.5 s (with Shift, 1 s)."),
+        ruler, canvas,
+        h("div", { class: "row mouthmove" }, move("−1 s", -1, "Back 1 second"), move("−0.5 s", -0.5, "Back half a second"), move("‹", -step, "Back one bar"), playButton,
+          move("›", step, "Forward one bar"), move("+0.5 s", 0.5, "Forward half a second"), move("+1 s", 1, "Forward 1 second"), clock),
+        h("div", { class: "row", style: "margin-top:8px" },
+          h("button", { on: { click: () => { if (hist.length) { levels.splice(0, levels.length, ...hist.pop()); draw(); } } } }, "Undo"),
+          h("button", { on: { click: () => { remember(); data.loudness.forEach((v, i) => { levels[i] = v; }); draw(); } } }, "Use loudness"),
+          h("button", { class: "primary", on: { click: () => guard(async () => { await api("PUT", "mouth?" + query, { levels }); saved = JSON.stringify(levels); toast("Mouth track saved.", "good"); }) } }, "Save"))))));
+  draw(); box.scrollIntoView();
+}
+"""

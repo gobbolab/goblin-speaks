@@ -87,6 +87,13 @@ textarea { width:100%; flex:1; min-height:200px; background:#0f1116; border:1px 
 .angle { font-size:48px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; line-height:1.1; }
 input[type=range] { width:100%; accent-color:var(--accent); }
 canvas { width:100%; height:200px; background:#0f1116; border:1px solid var(--line); border-radius:6px; touch-action:none; display:block; }
+.mouthedit { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; padding:0 12px 12px; }
+.mouthside { width:220px; display:flex; flex-direction:column; align-items:center; gap:6px; margin:0 auto; }
+.mouthmain { flex:1; min-width:320px; }
+.mouthface { width:220px; cursor:ns-resize; touch-action:none; user-select:none; } .mouthface svg { width:100%; display:block; }
+.mouthruler { position:relative; height:20px; cursor:pointer; touch-action:none; user-select:none; font-size:11px; color:#8c94a7; }
+.mouthruler span { position:absolute; top:2px; border-left:1px solid var(--line); padding-left:3px; white-space:nowrap; }
+.mouthmove { margin-top:8px; flex-wrap:wrap; } .mouthclock { font-variant-numeric:tabular-nums; margin-left:8px; }
 .tabs { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:-11px; flex:none; gap:8px; flex-wrap:wrap; }
 .tabs .t { display:flex; gap:2px; }
 .tab { padding:0 12px; height:28px; display:inline-flex; align-items:center; gap:6px; border-radius:6px 6px 0 0; color:var(--muted); background:none; border:1px solid transparent; border-bottom:0; }

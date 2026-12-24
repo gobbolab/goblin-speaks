@@ -17,7 +17,7 @@ The sidebar lists the same things as the menu, plus the tools. On a phone it fol
 | --- | --- |
 | **Dashboard** | Play a sequence with one tap, see the play counts (today, 7 days, total, since the last refill), **Mark refill**, and jump to any component with its live status. **+ New sequence**, **+ Add component** and **+ Add activator** are here, as is editing and removing activators. |
 | **Each component** (card dispenser, animatronic body, …) | Its status, its test actions with **Run** and **Stop**, **Adjust…** for servo angles (a slider, step buttons and mark buttons), and its settings as a form with changed values highlighted. **Save and reload** keeps your comments. |
-| **Sound Manager** | The sound player, which is part of the machine rather than a component: its **Settings** (the sounds folder, mouth tracks), and the banks as tabs, with **+ New bank**, **Rename** and **Remove** for the one shown. Renaming also renames its folder and updates the sequences that play it; removing is refused while a sequence still plays the bank, and asks whether to delete its sound files too (they are kept by default). Each change saves the config (keeping your comments) and reloads the machine. For each sound: play, lip-sync, download, delete (with its saved mouth track; refused while a sequence plays that exact sound by name), upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and edit a sound's mouth track by dragging across its bars. |
+| **Sound Manager** | The sound player, which is part of the machine rather than a component: its **Settings** (the sounds folder, mouth tracks), and the banks as tabs, with **+ New bank**, **Rename** and **Remove** for the one shown. Renaming also renames its folder and updates the sequences that play it; removing is refused while a sequence still plays the bank, and asks whether to delete its sound files too (they are kept by default). Each change saves the config (keeping your comments) and reloads the machine. For each sound: play, lip-sync, download, delete (with its saved mouth track; refused while a sequence plays that exact sound by name), upload new ones (**Upload sounds…** opens a file picker; choose one or many, and they upload as soon as you confirm), and **Edit mouth** for its mouth track (see [below](#mouth-editor)). |
 | **Config file** | The whole config as text. **Check** lists the problems; **Save and reload** writes exactly the text (keeping the old file as `config.yml.bak`) and reloads the machine. A config with errors is not saved. |
 | **Backups** | Make a [backup](backup-and-updates.md), download it, restore one from the machine, or **Restore from a backup file…** to pick one from your computer (it is read as soon as you choose it, and you confirm what to restore before anything changes). |
 | **Updates** | The releases, **Update to newest**, **Go back to** the previous one, or install a named one. |
@@ -27,6 +27,14 @@ Actions are listed by short names (`Beam Check`, not its longer description); on
 The log at the bottom third of every page is the machine's own output, live; it can be made taller or hidden. Action and settings lists scroll on their own, so the log is always in view. Test actions that need a keyboard (the ones the menu shows as "Run test") are not available on the page.
 
 The page is a client of a JSON API that scripts can use too; see the [Web API](api.md).
+
+### Mouth editor
+
+A face moves its mouth with the track while the sound plays. The sound plays in your browser, not on the machine, so you can pause and step through it exactly.
+
+* **Moving around:** play and pause, back and forward 1 s, 0.5 s or one bar (0.05 s), or click the time ruler. Space plays and pauses; the arrow keys move 0.5 s, or 1 s with Shift.
+* **Changing the mouth:** drag the face down to open it or up to close it at the moment shown (**Drag changes** sets how much of the sound that covers), or drag across the bars. **Undo** takes back one drag at a time.
+* **Save** keeps the track. To try it on the goblin itself, use **Lip-sync** on the sound.
 
 ## Passwords and the network
 
