@@ -108,7 +108,7 @@ jobs:
             'components:' \
             '  card_dispenser: {type: dispenser, class: two_motor_card}' \
             'sequences:' \
-            '  deal: [{component: card_dispenser, action: dispense}]' \
+            '  deal: {blocks: [{component: card_dispenser, action: dispense}]}' \
             | sudo tee /etc/goblin-speaks/config.yml
           # the full-screen menu on a pretend terminal: it must draw, then quit on 'q'
           export TERM=xterm-256color
@@ -119,7 +119,7 @@ jobs:
           dist/goblin-speaks/goblin-speaks check --config /etc/goblin-speaks/config.yml
           cp /etc/goblin-speaks/config.yml migrated.yml
           dist/goblin-speaks/goblin-speaks migrate --config migrated.yml
-          grep -q "^config_version: 2$" migrated.yml
+          grep -q "^config_version: 3$" migrated.yml
           # the play log, backup and web page from the built binary (each is code PyInstaller must have bundled)
           export GOBLIN_DATA_DIR="$RUNNER_TEMP/goblin-data" GOBLIN_BACKUP_DIR="$RUNNER_TEMP/goblin-backups"
           dist/goblin-speaks/goblin-speaks logs --path
